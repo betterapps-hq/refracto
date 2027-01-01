@@ -18,7 +18,7 @@ import { useAskAdministratorStyles } from "./AskAdministrator.styles.ts"
 export interface AskAdministratorProps extends Pick<ButtonProps, "appearance"> {
   steps: LastSteps
   /** What GitHub calls the check. */
-  check: string
+  check: string | null
 }
 
 /** For someone who can't change the rules. Refracto sends nothing, so they choose how to ask. */

@@ -34,6 +34,10 @@ type Story = StoryObj<typeof meta>
 
 export const JustApproved: Story = {}
 
+export const OnDefaultBranch: Story = {
+  parameters: withSteps({ branch: "main", pullRequest: null, hasRunOnMain: true, workflowFile: "jobs: {}" })
+}
+
 export const ConfiguredProject: Story = {
   parameters: withSteps({
     ...merged,

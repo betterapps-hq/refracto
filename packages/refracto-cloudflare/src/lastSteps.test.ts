@@ -34,7 +34,7 @@ const approvedRun: RunRecord = {
 const laterRun: RunRecord = {
   ...run,
   id: "2026-01-03",
-  branch: "main",
+  branch: "trunk",
   results: run.results.map((result) => ({ ...result, baseline: { image: "0", violations: {} } }))
 }
 
@@ -121,6 +121,13 @@ it("reads the workflow, the required checks, and who can change them", async () 
   })
 
   expect(asked).toEqual([["ada/shop", "trunk"]])
+})
+
+it("uses the repository’s default branch for the first approval", async () => {
+  const direct = await read({ runs: [{ ...approvedRun, branch: "trunk" }] })
+  expect(direct).toMatchObject({ branch: "trunk", mainBranch: "trunk", hasRunOnMain: true })
+
+  expect(await read({ runs: [{ ...approvedRun, branch: "main" }] })).toMatchObject({ hasRunOnMain: false })
 })
 
 it("doesn’t make up who approved, or when", async () => {

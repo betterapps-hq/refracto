@@ -7,11 +7,11 @@ const merged = { ...steps, ...MERGED }
 
 describe("the check", () => {
   it("has the name that Refracto writes until the workflow is merged", () => {
-    expect(describeCheck(steps)).toEqual({ name: CHECK, isMerged: false, isRequired: false })
+    expect(describeCheck(steps)).toEqual({ name: CHECK, merge: "pending", isRequired: false })
   })
 
   it("counts once the main branch requires it", () => {
-    expect(describeCheck(merged)).toEqual({ name: CHECK, isMerged: true, isRequired: false })
+    expect(describeCheck(merged)).toEqual({ name: CHECK, merge: "merged", isRequired: false })
     expect(describeCheck({ ...merged, requiredChecks: ["Test", CHECK] }).isRequired).toBe(true)
   })
 
@@ -27,16 +27,27 @@ describe("the check", () => {
 
     expect(describeCheck({ ...merged, workflowFile, requiredChecks: ["Visual tests"] })).toEqual({
       name: "Visual tests",
-      isMerged: true,
+      merge: "merged",
+      isRequired: true
+    })
+  })
+
+  it("skips the pull request for direct setup and only names a check it found", () => {
+    const direct = { ...steps, branch: "main", pullRequest: null }
+
+    expect(describeCheck(direct)).toEqual({ name: null, merge: "unnecessary", isRequired: false })
+    expect(describeCheck({ ...direct, workflowFile: MERGED.workflowFile, requiredChecks: [CHECK] })).toEqual({
+      name: CHECK,
+      merge: "unnecessary",
       isRequired: true
     })
   })
 
   it("isn't merged while only another project of the repository is", () => {
-    const other = { ...merged, address: "/projects/forms" }
+    const other = { ...steps, workflowFile: MERGED.workflowFile, address: "/projects/forms" }
 
     // Its folder has the same name as that project's, so the job gets a number.
-    expect(describeCheck(other)).toEqual({ name: "design-system-2 / Result", isMerged: false, isRequired: false })
+    expect(describeCheck(other)).toEqual({ name: "design-system-2 / Result", merge: "pending", isRequired: false })
   })
 })
 

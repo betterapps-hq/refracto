@@ -48,37 +48,48 @@ export function StepList({ steps, check }: StepListProps) {
       icon: <CheckmarkCircle24Filled />,
       title: "First pictures approved",
       text: describeApproval(steps.approval, ageOf)
-    },
-    check.isMerged
-      ? {
-          id: "merge",
-          isDone: true,
-          icon: <Merge24Regular />,
-          title: "Pull request merged",
-          text: describeMerge(steps, ageOf)
-        }
-      : {
-          id: "merge",
-          isDone: false,
-          icon: <Merge24Regular />,
-          title: "Merge the pull request",
-          text: describePullRequest(steps),
-          action: (
-            <Button as="a" appearance="primary" href={pullRequestUrl(steps)} target="_blank" rel="noreferrer">
-              Open pull request
-            </Button>
-          )
-        },
+    }
+  ]
+
+  if (check.merge !== "unnecessary") {
+    all.push(
+      check.merge === "merged"
+        ? {
+            id: "merge",
+            isDone: true,
+            icon: <Merge24Regular />,
+            title: "Pull request merged",
+            text: describeMerge(steps, ageOf)
+          }
+        : {
+            id: "merge",
+            isDone: false,
+            icon: <Merge24Regular />,
+            title: "Merge the pull request",
+            text: describePullRequest(steps),
+            action: (
+              <Button as="a" appearance="primary" href={pullRequestUrl(steps)} target="_blank" rel="noreferrer">
+                Open pull request
+              </Button>
+            )
+          }
+    )
+  }
+
+  all.push(
     {
       id: "check",
       isDone: false,
       icon: <ShieldCheckmark24Regular />,
       title: `Require the check on ${mainBranch}`,
-      text: check.isMerged ? check.name : `${check.name}, as soon as the pull request is merged`,
+      text:
+        check.merge === "pending"
+          ? `${check.name}, as soon as the pull request is merged`
+          : (check.name ?? "Select the check that runs Refracto in your GitHub workflow."),
       action: <RequireCheck steps={steps} check={check} />
     },
     describeTeam(audience)
-  ]
+  )
 
   const [done, open] = partition(all, ({ isDone }) => isDone)
 
@@ -103,7 +114,7 @@ export function StepList({ steps, check }: StepListProps) {
 
 function RequireCheck({ steps, check }: StepListProps) {
   // GitHub only offers checks that ran before, so merging comes first.
-  const appearance = check.isMerged ? "primary" : "secondary"
+  const appearance = check.merge === "pending" ? "secondary" : "primary"
 
   return steps.canRequireChecks ? (
     <Button as="a" appearance={appearance} href={branchRulesUrl(steps)} target="_blank" rel="noreferrer">

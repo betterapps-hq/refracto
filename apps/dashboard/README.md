@@ -25,15 +25,16 @@ Once, and again when the token expires:
 1. In Cloudflare, under **Manage account > Account API tokens**, create a token from the template **Edit Cloudflare
    Workers**, and add the permission **Account > D1 > Edit**, which the template leaves out. Limit it to this account
    and to the zones `refracto.dev` and `refracto.page`.
-2. In a terminal, run this and paste the token when it asks:
+2. Restrict the `refracto` environment in GitHub to deployments from the `main` branch. Run the commands below and paste
+   the token and the Cloudflare account ID at their respective prompts.
 
    ```sh
    gh secret set REFRACTO_CLOUDFLARE_API_TOKEN --repo betterapps-hq/refracto --env refracto
+   gh secret set REFRACTO_R2_ACCOUNT_ID --repo betterapps-hq/refracto --env refracto
    ```
 
-3. On GitHub, open **Actions > Refracto deploy** and choose **Run workflow**.
-
-Until then, the workflow does nothing and says so. Only `main` can use the token.
+3. Open **Actions > Refracto deploy** on GitHub and choose **Run workflow** on `main`. Check that the database,
+   deployment and dashboard health check steps pass. The workflow fails before building if either secret is missing.
 
 ## The database
 

@@ -21,6 +21,10 @@ creates two workflows. Commit both workflows, the configuration, package manifes
 workflow must be on the default branch. The dashboard checks GitHub identity and writes to its own storage. Keep storage
 credentials out of the repository.
 
+After you approve the first screenshots, Refracto saves the baselines in dashboard storage. If you set up the workflow
+on the default branch, you can go straight to the branch rules and require the Refracto check. If you used a pull
+request, merge it first.
+
 The CLI and capture workflow both read `projectId` and the optional `dashboard` from this config. Sign in with
 `npx refracto login` and run `npx refracto` to publish your current Storybook, including uncommitted changes, to
 `/projects/<projectId>/storybooks/production/`. Use `--storybook-dir storybook-static` for a prebuilt site. See

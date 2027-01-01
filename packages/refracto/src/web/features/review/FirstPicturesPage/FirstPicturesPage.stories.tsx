@@ -77,7 +77,7 @@ export const Saving: Story = {
   parameters: { source: () => ({ submitReview: neverAnswers }) },
   play: async (context) => {
     await approve(context)
-    await context.canvas.findByRole("progressbar", { name: "Saving in the pull request" })
+    await context.canvas.findByRole("progressbar", { name: "Saving approval" })
     await waitFor(() => {
       if (screen.queryByRole("dialog")) {
         throw new Error("The dialog is still open.")

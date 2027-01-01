@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Skip the pull request step when Refracto is set up on the default branch.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

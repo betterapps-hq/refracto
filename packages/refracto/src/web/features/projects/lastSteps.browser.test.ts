@@ -54,6 +54,24 @@ describe("the last steps", () => {
     await expect.poll(() => merged.getByRole("link", { name: "Open pull request" }).count()).toBe(0)
   })
 
+  it("go straight to branch rules after a custom workflow ran on the default branch", async () => {
+    const { page } = await openApp(
+      PAGE,
+      withSteps({
+        mainBranch: "trunk",
+        branch: "trunk",
+        pullRequest: null,
+        hasRunOnMain: true,
+        workflowFile: "jobs: {}"
+      })
+    )
+
+    await expect
+      .poll(isShown(step(page, "Require the check on trunk").getByRole("link", { name: "Open branch rules" })))
+      .toBe(true)
+    expect(await page.getByText(/pull request|design-system \/ Result/i).count()).toBe(0)
+  })
+
   it("help someone who can’t change the rules to ask", async () => {
     const { page } = await openApp(PAGE, withSteps({ ...MERGED, canRequireChecks: false }))
     await page.getByRole("button", { name: "Ask an administrator" }).click()

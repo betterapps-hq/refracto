@@ -7,9 +7,9 @@ const RESULT = "Result"
 
 export interface CheckState {
   /** What GitHub calls it, such as "design-system / Result". */
-  name: string
-  /** Whether the workflow is on the main branch. */
-  isMerged: boolean
+  name: string | null
+  /** A workflow can run on the default branch without a setup pull request. */
+  merge: "pending" | "merged" | "unnecessary"
   /** Whether nothing gets into the main branch without it. */
   isRequired: boolean
 }
@@ -17,20 +17,32 @@ export interface CheckState {
 export function describeCheck(steps: LastSteps): CheckState {
   const { workflowFile, address, folder, requiredChecks } = steps
   const job = workflowFile === null ? null : findCheck(workflowFile, address, folder)
-  // Until then, it is the name that Refracto writes into the file.
-  const name = job ?? `${nameJob(folder, workflowFile === null ? [] : listJobIds(workflowFile))} / ${RESULT}`
+  const merge = mergeStep(steps, job)
+  const onMain = merge !== "pending"
 
-  return { name, isMerged: job !== null, isRequired: job !== null && requiredChecks.includes(name) }
+  // Predict the generated job only for a setup branch. A custom workflow may use a different check.
+  const name = onMain ? job : `${nameJob(folder, workflowFile === null ? [] : listJobIds(workflowFile))} / ${RESULT}`
+
+  return { name, merge, isRequired: job !== null && requiredChecks.includes(job) }
 }
 
-/**
- * Whether a change could still be merged without a review. A project that has runs on main without this workflow has one of its
- * own, and nobody can tell what its check is called.
- */
-export function blocksNothing(steps: LastSteps): boolean {
-  const { isMerged, isRequired } = describeCheck(steps)
+function mergeStep(steps: LastSteps, job: string | null): CheckState["merge"] {
+  if (steps.branch === steps.mainBranch) {
+    return "unnecessary"
+  }
 
-  return steps.approval !== null && !isRequired && (isMerged || !steps.hasRunOnMain)
+  if (steps.merge || (steps.pullRequest && job)) {
+    return "merged"
+  }
+
+  return job || (steps.hasRunOnMain && !steps.pullRequest) ? "unnecessary" : "pending"
+}
+
+/** Only prompt for a missing required check when we can identify it. */
+export function blocksNothing(steps: LastSteps): boolean {
+  const { name, isRequired, merge } = describeCheck(steps)
+
+  return steps.approval !== null && !isRequired && name !== null && !(steps.hasRunOnMain && merge === "pending")
 }
 
 /** Where someone finds the pull request of a branch, while nobody knows its number. */
@@ -41,6 +53,8 @@ export function pullRequestUrl({ pullRequest, repositoryUrl, branch }: LastSteps
 export const branchRulesUrl = ({ repositoryUrl }: LastSteps) => `${repositoryUrl}/settings/rules`
 
 /** What someone sends to a person who can change the rules of the repository. */
-export function askForCheck(check: string, { mainBranch, repository }: LastSteps): string {
-  return `Could you make “${check}” a required check on ${mainBranch} in ${repository}? Then no visual change gets merged before someone has looked at it.`
+export function askForCheck(check: string | null, { mainBranch, repository }: LastSteps): string {
+  const subject = check === null ? "the Refracto check" : `“${check}”`
+
+  return `Could you make ${subject} a required check on ${mainBranch} in ${repository}? Then no visual change gets merged before someone has looked at it.`
 }

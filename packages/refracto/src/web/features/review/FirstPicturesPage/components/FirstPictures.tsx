@@ -111,7 +111,7 @@ export function FirstPictures({ run, access }: FirstPicturesProps) {
         {isSending ? (
           <div className={classes.saving}>
             <Title2 as="h2" id="saving" className={classes.title}>
-              {access?.repository ? "Saving in the pull request" : "Saving"}
+              Saving approval
             </Title2>
             <ProgressBar aria-labelledby="saving" thickness="large" />
           </div>

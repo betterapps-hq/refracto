@@ -1,0 +1,37 @@
+{
+  "private": true,
+  "name": "refracto-monorepo",
+  "license": "SEE LICENSE IN LICENSE",
+  "engines": {
+    "node": ">=26.12.0 <27",
+    "pnpm": ">=12.0.0 <13.0.0"
+  },
+  "scripts": {
+    "build": "vp run -r build",
+    "dev": "vp run -r dev",
+    "verify": "vp run check && vp run test:coverage",
+    "check": "vp run check:format && vp run check:lint && vp run check:types && vp run check:unused",
+    "check:change": "beachball check",
+    "check:format": "vp fmt --check",
+    "check:lint": "vp lint --type-aware --deny-warnings",
+    "check:types": "vp run -r check:types",
+    "check:unused": "knip",
+    "test": "vp run -r --concurrency-limit 2 test",
+    "test:coverage": "vp run -r --concurrency-limit 2 test:coverage",
+    "change": "beachball change",
+    "prepare": "vp config --no-agent",
+    "guidance:sync": "playbook-sync",
+    "guidance:check": "playbook-sync --check",
+    "guidance:update": "pnpm update @betterapps/playbook --latest && playbook-sync"
+  },
+  "devDependencies": {
+    "@oxlint/plugins": "1.89.0",
+    "@vitest/expect": "5.0.5",
+    "beachball": "^2.65.5",
+    "eslint-plugin-storybook": "11.1.0",
+    "knip": "^6.16.1",
+    "vite-plus": "catalog:",
+    "@betterapps/playbook": "github:betterapps-hq/playbook"
+  },
+  "packageManager": "pnpm@12.10.1"
+}

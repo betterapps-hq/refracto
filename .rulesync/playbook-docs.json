@@ -1,0 +1,14 @@
+{
+  "best-practices/README.md": "13db0afddffeac73711acb8e6d3649efaac7b394b2e4c221f4138cf9d619469f",
+  "best-practices/api-layer.md": "52315209a8c710ce954560efe1981014e0eb52d33912dd167cd41ab74af447b3",
+  "best-practices/cloud-infrastructure.md": "52315209a8c710ce954560efe1981014e0eb52d33912dd167cd41ab74af447b3",
+  "best-practices/conventions.md": "54c3fccfadaf406ad4079087c402dee70f695710ccfec3ee57900008df4a33b2",
+  "best-practices/documentation.md": "52315209a8c710ce954560efe1981014e0eb52d33912dd167cd41ab74af447b3",
+  "best-practices/folder-structure.md": "52315209a8c710ce954560efe1981014e0eb52d33912dd167cd41ab74af447b3",
+  "best-practices/hooks.md": "8e56f2bf3bb2a4a55f124882a50dd4a5d3a873b5387fe9d2d66dada09392c363",
+  "best-practices/principles.md": "fed4c0c6ef1fee6e20f0872d4d8bab2c7e493906fcb4b9c669d3830fa09b75cb",
+  "best-practices/pull-requests.md": "52315209a8c710ce954560efe1981014e0eb52d33912dd167cd41ab74af447b3",
+  "best-practices/react.md": "18deee6b433d94adb6fc3204da42ee3eb30fbd408b0f734191e1b21860809dfd",
+  "best-practices/tech-stack.md": "ecc975e9d368fd7a3bab751e964a4d8f37f5feaad28972d66dc6f1df66a74b83",
+  "best-practices/typescript.md": "498945a3a9ce10b1aab8bd40cffd07e21ee9161c374b896647b903c0c97529ea"
+}

@@ -1,0 +1,17 @@
+node_modules/
+dist/
+coverage/
+storybook-static/
+.cloudflare/
+.wrangler/
+.vite/
+.vite-hooks/_/
+.env
+.env.*
+!.env.example
+.dev.vars
+.dev.vars.*
+*.local
+*.log
+*.tsbuildinfo
+.DS_Store

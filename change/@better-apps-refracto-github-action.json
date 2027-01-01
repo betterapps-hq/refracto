@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Publish the Refracto Visual Testing Action and accept a prebuilt Storybook directory or artifact in both GitHub integrations.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

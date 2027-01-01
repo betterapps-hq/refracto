@@ -151,7 +151,7 @@ export async function runStorybook<Finished>(options: RunOptions<Finished>): Pro
 
   const share = part ? takePart(wholePlan, part) : wholePlan
   const { farm, blobs } = options
-  const settingsReady = identifySettings(options)
+  const settingsReady = identifySettings(options, farm ? "farm" : "local")
   const manifestReady = farm && options.renderer ? options.renderer() : Promise.resolve(null)
 
   const lookup =

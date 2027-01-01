@@ -5,13 +5,11 @@ set -euo pipefail
 mode=$1
 version=$(jq -r .version packages/refracto/package.json)
 if [[ "$mode" == --publish ]]; then
-  # Beachball leaves the original checkout in place after it pushes the version commit.
-  version=$(git show origin/main:packages/refracto/package.json | jq -r .version)
   [[ "$version" != 0.0.0 ]]
   # npm can accept a release several minutes before installs see it.
   deadline=$((SECONDS + 600))
   for package in refracto refracto-cli refracto-container; do
-    spec=$(git show "origin/main:packages/$package/package.json" | jq -r '.name + "@" + .version')
+    spec=$(jq -r '.name + "@" + .version' "packages/$package/package.json")
     until tarball=$(npm view "$spec" dist.tarball --prefer-online --fetch-retries=0 --fetch-timeout=10000 --silent) &&
       curl --silent --fail --head --max-time 15 "$tarball" > /dev/null; do
       if (( SECONDS >= deadline )); then

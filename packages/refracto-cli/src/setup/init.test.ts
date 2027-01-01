@@ -117,6 +117,7 @@ describe("where screenshots run", () => {
     expect(login).toHaveBeenCalledOnce()
     expect(findProject).toHaveBeenCalledWith(signIn, path.join(root, "apps/web"), expect.any(Number))
     const workflow = await read(WORKFLOW_PATH)
+    expect(workflow).toContain("name: Refracto review")
     expect(workflow).toContain("betterapps-hq/refracto-github-action@v0")
     expect(workflow).toContain("folder: apps/web")
     expect(workflow).not.toMatch(/project-id:|capture-on:|dashboard:|private/)

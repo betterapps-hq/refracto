@@ -26,7 +26,7 @@ jobs:
           node-version-file: .nvmrc
           package-manager-cache: false
       - run: npm install --global "$(jq --raw-output .packageManager package.json)"
-      - run: pnpm install --frozen-lockfile --filter "@repo/refracto-cloudflare..."
+      - run: pnpm install --frozen-lockfile --filter "@better-apps/refracto-cloudflare..."
       - name: Maintain hosted PR history
         env:
           GITHUB_TOKEN: ${{ github.token }}

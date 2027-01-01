@@ -117,6 +117,7 @@ jobs:
             contents: read
             actions: read
             id-token: write
+        name: Refracto review (web-2)
         runs-on: ubuntu-latest
         timeout-minutes: 30
         steps:

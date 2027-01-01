@@ -26,7 +26,7 @@
       "ignoreDependencies": ["pixelmatch", "@storybook/addon-a11y", "@storybook/addon-vitest"]
     },
     "packages/refracto-cloudflare": {
-      "entry": ["src/farm/farmWorker.ts!", "src/setUpNovu.ts!", "src/worker.ts!"],
+      "entry": ["starter/*.ts!", "src/setUpNovu.ts!"],
       "ignoreDependencies": ["cloudflare"]
     },
     "packages/refracto-container": {
@@ -34,7 +34,7 @@
     },
     "apps/dashboard": {
       "entry": ["cloudflare.config.ts!", "firstRows.ts!"],
-      "ignoreDependencies": ["@better-apps/refracto", "@repo/refracto-cloudflare"]
+      "ignoreDependencies": ["@better-apps/refracto", "@better-apps/refracto-cloudflare"]
     }
   }
 }

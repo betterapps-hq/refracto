@@ -70,7 +70,7 @@ it("uses the caller's check for a Refracto step and ignores other steps' folders
           folder: apps/admin
 `
 
-  expect(findCheck(file, "/projects/shop")).toBe("shop")
+  expect(findCheck(file, "/projects/shop")).toBe("Refracto review (shop)")
   expect(hasJobFor(file, "packages/shop")).toBe(true)
   expect(hasJobFor(file, "apps/admin")).toBe(false)
   expect(hasJobFor(file, "")).toBe(false)
@@ -80,7 +80,7 @@ it("matches config-based captures by folder and respects an explicit project ove
   const root = joinLines(writeWorkflow({ ...options, projectFromConfig: true, folder: "", captureOn: null }))
   const both = joinLines(writeWorkflow({ ...options, projectFromConfig: true, existing: root }))
 
-  expect(findCheck(both, "/projects/root", "")).toBe("refracto")
+  expect(findCheck(both, "/projects/root", "")).toBe("Refracto review")
   expect(findCheck(both, "/projects/shop", "packages/shop")).toBe("shop / Result")
   expect(findCheck(both, "/projects/forms", "packages/forms")).toBeNull()
   expect(findCheck(joinLines(writeWorkflow(options)), "/projects/forms", "packages/shop")).toBeNull()

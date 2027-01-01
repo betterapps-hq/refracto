@@ -1,8 +1,7 @@
 import { Button, Skeleton, SkeletonItem, Spinner } from "@fluentui/react-components"
 import { useTimeout } from "@mantine/hooks"
-import { useNavigate } from "@tanstack/react-router"
 import { parseAsStringLiteral, useQueryState } from "nuqs"
-import { useEffect, useState, type ReactNode } from "react"
+import { useEffect, useEffectEvent, useRef, useState, type ReactNode } from "react"
 import { TERMINAL_PAGE, type WaitingTerminal } from "../../../../../review/terminalSignIn.ts"
 import { describeError } from "../../../../shared/api/describeError.ts"
 import {
@@ -18,7 +17,7 @@ import { NotWorking } from "../../components/NotWorking.tsx"
 import { SignInLayout } from "../../components/SignInLayout.tsx"
 import { SignInWays } from "../../components/SignInWays.tsx"
 import { SIGN_IN_PROBLEMS } from "../../signInProblems.ts"
-import { keepCode } from "../keptCode.ts"
+import { keepCode, readKeptCode } from "../keptCode.ts"
 import { useTerminalPageStyles } from "../TerminalPage.styles.ts"
 import { findProblem } from "../terminalProblem.ts"
 import { ConnectButton } from "./ConnectButton.tsx"
@@ -60,12 +59,31 @@ export function ConfirmTerminal({ code, terminal, endsAt, hasFailed, onEnd }: Co
   const [message, setMessage] = useState(hasFailed ? words.failed : null)
   const [isLeaving, setIsLeaving] = useState(false)
   const [lifeMs] = useState(() => endsAt - Date.now())
-  const navigate = useNavigate()
+  const [returnId] = useQueryState("terminalSignIn")
+  const [nextId] = useState(() => crypto.randomUUID())
+  const page = isConnection ? TERMINAL_PAGE : `${TERMINAL_PAGE}?terminalSignIn=${nextId}`
+
+  // A link alone must never authorize a terminal. Only a sign-in chosen in this tab for this code can finish it.
+  const [returning] = useState(() => {
+    const kept = readKeptCode()
+
+    return !isConnection && !problem && !!returnId && kept?.code === code && kept.returnId === returnId
+  })
+
+  const answered = useRef(false)
 
   const end = (reason: TerminalEnd) => onEnd({ name: "ended", end: reason, isConnection })
 
-  // Someone who still has to sign in leaves this page, and comes back to it.
+  // Drop the return ID on arrival, even if the provider canceled or the account lookup failed.
   useEffect(() => keepCode(code, endsAt), [code, endsAt])
+
+  const finishSignIn = useEffectEvent(() => void handleAnswer(true))
+  useEffect(() => {
+    if (returning && account && !accountError && !answered.current) {
+      answered.current = true
+      finishSignIn()
+    }
+  }, [returning, account, accountError])
 
   useTimeout(
     () => {
@@ -112,7 +130,7 @@ export function ConfirmTerminal({ code, terminal, endsAt, hasFailed, onEnd }: Co
     return <NotWorking onRetry={isSignedOut ? findWays : findAccount} />
   }
 
-  if (isLoading && originalArgs?.isApproved) {
+  if ((returning && !originalArgs && !isSignedOut) || (isLoading && originalArgs?.isApproved)) {
     return <SignInLayout icon={<Spinner size="large" aria-hidden />} title="Signing in…" scene={<FirstScene />} />
   }
 
@@ -124,8 +142,9 @@ export function ConfirmTerminal({ code, terminal, endsAt, hasFailed, onEnd }: Co
       {isSignedOut ? (
         <SignInWays
           ways={ways}
-          page={TERMINAL_PAGE}
-          onEmail={() => navigate({ to: "/sign-in", search: { by: "email", page: TERMINAL_PAGE } })}
+          page={page}
+          onChoose={() => keepCode(code, endsAt, isConnection ? undefined : nextId)}
+          onEmail={() => location.assign(`/sign-in?${new URLSearchParams({ by: "email", page })}`)}
         />
       ) : (
         <Answers account={account} isCanceling={isLoading} isLeaving={isLeaving} onCancel={() => handleAnswer(false)}>

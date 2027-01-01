@@ -13,6 +13,7 @@ export interface SignInWaysProps {
   ways: readonly SignInWay[] | undefined
   /** Where people get to after signing in. */
   page: string
+  onChoose?: () => void
   onEmail: () => void
 }
 
@@ -22,7 +23,7 @@ const PROVIDERS = {
 }
 
 /** A button for each way to sign in. */
-export function SignInWays({ ways, page, onEmail }: SignInWaysProps) {
+export function SignInWays({ ways, page, onChoose, onEmail }: SignInWaysProps) {
   const classes = useSignInWaysStyles()
   const [leavingFor, setLeavingFor] = useState<SignInProvider | null>(null)
 
@@ -33,6 +34,7 @@ export function SignInWays({ ways, page, onEmail }: SignInWaysProps) {
 
   function handleLeave(event: MouseEvent, provider: SignInProvider) {
     if (isPlainClick(event)) {
+      onChoose?.()
       setLeavingFor(provider)
     }
   }
@@ -51,7 +53,10 @@ export function SignInWays({ ways, page, onEmail }: SignInWaysProps) {
             size="large"
             icon={<Mail20Regular />}
             disabledFocusable={leavingFor !== null}
-            onClick={onEmail}
+            onClick={() => {
+              onChoose?.()
+              onEmail()
+            }}
           >
             Sign in with email
           </Button>

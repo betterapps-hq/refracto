@@ -39,7 +39,7 @@ export type ReviewDecision =
 /** An approved image, and what it ignores. The two are only ever approved together. */
 type ApprovedPicture = Pick<BaselineEntry, "image" | "ignored">
 
-/** The branch and commit that git has checked out. The baselines are files in it, so an approval lands there. */
+/** The branch and commit the run captured. */
 export type Checkout = Pick<RunRecord, "branch" | "commit">
 
 export interface FlakyMark {

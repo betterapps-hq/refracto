@@ -38,7 +38,7 @@ function TerminalSteps({ linkedCode }: { linkedCode: string }) {
   const isConnection = connection !== null || connects !== null
 
   const [step, setStep] = useState<Step>(() => {
-    const code = linkedCode || readKeptCode()
+    const code = linkedCode || readKeptCode()?.code
 
     if (!code) {
       return { name: "enter" }
@@ -61,7 +61,7 @@ function TerminalSteps({ linkedCode }: { linkedCode: string }) {
   }
 
   function retry() {
-    const code = linkedCode || readKeptCode()
+    const code = linkedCode || readKeptCode()?.code
     setStep(code ? { name: "confirm", code, hasFailed: false } : { name: "ended", end: "expired", isConnection: true })
   }
 

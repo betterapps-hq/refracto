@@ -67,18 +67,24 @@ describe("signing in from a terminal", () => {
     expect(server.answers).toEqual([{ code: "WDJBMJHT", isApproved: false }])
   })
 
-  it("keeps the code for someone who signs in with GitHub first", async () => {
+  it("finishes the requested terminal sign-in after GitHub returns", async () => {
     const { server, signIn } = createServer({ isSignedIn: false })
     const { page } = await openApp(LINK, { signIn })
     await page.getByRole("link", { name: "Sign in with GitHub" }).click()
-    await page.getByRole("button", { name: "Sign in", exact: true }).click()
     await heading(page, "You’re signed in").waitFor()
 
     expect(server.answers).toEqual([{ code: "WDJBMJHT", isApproved: true }])
   })
 
-  it("keeps the code for someone who signs in with email first", async () => {
-    const { signIn } = createServer({ isSignedIn: false })
+  it("does not accept a return link that nobody chose in this tab", async () => {
+    const { server, signIn } = createServer()
+    const { page } = await openApp(`/terminal?terminalSignIn=untrusted#${DEMO_TERMINAL_CODE}`, { signIn })
+    await page.getByRole("button", { name: "Sign in", exact: true }).waitFor()
+    expect(server.answers).toEqual([])
+  })
+
+  it("finishes the requested terminal sign-in after email verification", async () => {
+    const { server, signIn } = createServer({ isSignedIn: false })
     const { page } = await openApp(LINK, { signIn })
     await page.getByRole("button", { name: "Sign in with email" }).click()
     await page.getByLabel("Email address").fill("alex@contoso.com")
@@ -86,8 +92,8 @@ describe("signing in from a terminal", () => {
     await heading(page, "Check your email").waitFor()
     await page.keyboard.type(DEMO_CODE)
 
-    await expect.poll(isShown(page.getByRole("button", { name: "Sign in", exact: true }))).toBe(true)
-    expect(pathOf(page)()).toBe("/terminal")
+    await heading(page, "You’re signed in").waitFor()
+    expect(server.answers).toEqual([{ code: "WDJBMJHT", isApproved: true }])
   })
 
   it("keeps the code for someone who uses another account", async () => {

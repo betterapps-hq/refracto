@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Finish terminal sign-in when you return from GitHub, Google, or email verification.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

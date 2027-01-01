@@ -31,7 +31,7 @@ export interface ConnectFlags {
 /** What tests replace. */
 const PARTS = { keys: systemKeys, ...BROWSER_PARTS }
 
-/** Connects the person's own account at GitHub, so that their approvals are commits in their name. */
+/** Connects GitHub so Refracto can check repository access before a review. */
 export async function connect({ json = false, browser = true, off = false }: ConnectFlags, parts = PARTS) {
   const signIn = await readSignIn(parts.keys)
 

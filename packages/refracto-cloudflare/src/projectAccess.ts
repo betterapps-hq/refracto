@@ -44,7 +44,7 @@ export const refuseWith = ({ status, message, reason }: Refusal) => refuse(statu
 
 const deny = (reason: Reason, message: string): Refusal => ({ isGranted: false, status: 403, message, reason })
 
-/** Decides whether someone's own account at the repository's host may change the repository. An approval is a commit. */
+/** Reviews require write access to the linked repository. */
 export async function canCommit(
   reviewer: Reviewer,
   host: Pick<RepositoryHost, "address" | "name" | "readAccess">,

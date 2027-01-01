@@ -19,7 +19,7 @@ export function AccessMessage({ access: { repository, refusal } }: AccessMessage
           action={{ label: "Connect GitHub", href: connectUrl(`${location.pathname}${location.search}`) }}
         >
           {refusal?.reason === "notConnected"
-            ? "Approvals are saved on GitHub, in your name."
+            ? "Connect GitHub so Refracto can check your write access to this repository."
             : "Your connection to GitHub has expired."}
         </InlineMessage>
       )

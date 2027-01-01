@@ -176,8 +176,9 @@ place leaves the other alone. Tests cover both.
 When one of them says no, `reason` names why: `wrongCode`, `tooManyTries`, `expired`, `used`, `declined`, `stopped`, or
 `otherPerson`.
 
-**Approving needs GitHub.** An approval is a commit in the person's own name, so `refracto connect` connects their account
-with the same kind of code. Only the person who is signed in at the terminal can say yes to it.
+**Approving needs GitHub.** Refracto checks that you have write access to the repository and saves your approval in
+dashboard storage. Use `refracto connect` to link your GitHub account. Only the person signed in at the terminal can
+confirm the connection.
 
 ```text
 Terminal                     Server                       Browser and GitHub

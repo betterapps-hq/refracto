@@ -1,7 +1,0 @@
-{
-  "type": "minor",
-  "comment": "Set up managed or self-hosted projects by ID and publish Storybook with a login or project token.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

@@ -2,6 +2,29 @@
   "name": "@better-apps/refracto",
   "entries": [
     {
+      "date": "Fri, 01 Jan 2027 13:58:05 GMT",
+      "version": "0.2.0",
+      "tag": "@better-apps/refracto_v0.2.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "f11bf1fdb4f31207f62d69cded7d487f5764a5e9",
+            "comment": "Store approved baselines in the dashboard and authorize Storybook publishing separately from CI."
+          }
+        ],
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "c8ac8b61c763b911ed5532247760365422cd8f00",
+            "comment": "Show the Refracto banner on the GitHub Action listing and in shared dashboard links."
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 01 Jan 2027 09:36:37 GMT",
       "version": "0.1.0",
       "tag": "@better-apps/refracto_v0.1.0",

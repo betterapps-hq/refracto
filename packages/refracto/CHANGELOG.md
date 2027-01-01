@@ -1,8 +1,20 @@
 # Change Log - @better-apps/refracto
 
-<!-- This log was last generated on Fri, 01 Jan 2027 09:36:37 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 01 Jan 2027 13:58:05 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.0
+
+Fri, 01 Jan 2027 13:58:05 GMT
+
+### Minor changes
+
+- Store approved baselines in the dashboard and authorize Storybook publishing separately from CI. (ajcraswell@gmail.com)
+
+### Patches
+
+- Show the Refracto banner on the GitHub Action listing and in shared dashboard links. (ajcraswell@gmail.com)
 
 ## 0.1.0
 

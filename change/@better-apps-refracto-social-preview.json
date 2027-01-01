@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Show the Refracto banner on the GitHub Action listing and in shared dashboard links.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

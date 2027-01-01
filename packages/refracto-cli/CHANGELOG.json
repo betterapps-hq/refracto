@@ -2,6 +2,33 @@
   "name": "@better-apps/refracto-cli",
   "entries": [
     {
+      "date": "Fri, 01 Jan 2027 13:58:05 GMT",
+      "version": "0.2.0",
+      "tag": "@better-apps/refracto-cli_v0.2.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cli",
+            "commit": "f11bf1fdb4f31207f62d69cded7d487f5764a5e9",
+            "comment": "Set up managed or self-hosted projects by ID and publish Storybook with a login or project token."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cli",
+            "comment": "Bump @better-apps/refracto to v0.2.0",
+            "commit": "not available"
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cli",
+            "comment": "Bump @better-apps/refracto-container to v0.1.1",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 01 Jan 2027 09:36:37 GMT",
       "version": "0.1.0",
       "tag": "@better-apps/refracto-cli_v0.1.0",

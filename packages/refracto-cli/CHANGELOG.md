@@ -1,8 +1,18 @@
 # Change Log - @better-apps/refracto-cli
 
-<!-- This log was last generated on Fri, 01 Jan 2027 09:36:37 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 01 Jan 2027 13:58:05 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.0
+
+Fri, 01 Jan 2027 13:58:05 GMT
+
+### Minor changes
+
+- Set up managed or self-hosted projects by ID and publish Storybook with a login or project token. (ajcraswell@gmail.com)
+- Bump @better-apps/refracto to v0.2.0
+- Bump @better-apps/refracto-container to v0.1.1
 
 ## 0.1.0
 

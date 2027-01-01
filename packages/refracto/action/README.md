@@ -187,7 +187,7 @@ name: Refracto publish
 on:
   workflow_run:
     workflows: [Refracto]
-    types: [in_progress, completed]
+    types: [requested, completed]
 
 jobs:
   dashboard:
@@ -201,6 +201,10 @@ jobs:
     with:
       address: https://refracto.example.com/projects/shop
 ```
+
+The publisher starts when GitHub requests the first capture, so you can open Storybook while screenshots are still being
+taken. GitHub skips the `requested` event for reruns, so the publisher saves those results on `completed`. If your
+publisher uses `in_progress`, change its `types` line to match the example above.
 
 The publishing job runs trusted code from the default branch. It checks the artifacts, uploads through the dashboard API
 and links the review from the pull request. GitHub issues a short-lived identity token for the project address. The

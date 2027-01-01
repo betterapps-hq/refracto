@@ -5,7 +5,7 @@ name: Refracto publish
 on:
   workflow_run:
     workflows: [Refracto]
-    types: [in_progress, completed]
+    types: [requested, completed]
 
 permissions: {}
 

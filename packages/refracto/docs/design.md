@@ -992,7 +992,8 @@ GitHub has an event for a workflow that starts when another one has finished, an
 was built after a minute and a half, and could be opened after three to four. A job in the first workflow can't publish
 it either, because that workflow runs the pull request's code, so it must never see the keys.
 
-So the second workflow starts together with the first one, on `workflow_run` with `in_progress`. GitHub takes it from the
+The publisher starts on `workflow_run` with `requested`. A capture can enter `in_progress` several times as jobs
+queue and start. Subscribing to those transitions used to start extra publishers. GitHub takes the publisher from the
 main branch, as before. `refracto ci follow` waits there for what the first one uploads, and treats it as data. While the first
 machine builds the Storybook, the second one installs Refracto. This changes nothing about the first workflow, and the
 review is there sooner, because everything is installed by the time the pictures are done.
@@ -1015,8 +1016,9 @@ review is there sooner, because everything is installed by the time the pictures
   would take a minute of it, but the Storybook would come with the results.
 - **Asking GitHub every 5 seconds is free.** An answer that says "not modified" doesn't count towards the limit of 1,000
   requests an hour.
-- **Later attempts are saved at the end.** GitHub doesn't document that it announces the start of a run that someone
-  starts again. If it doesn't, the Storybook arrives together with the results.
+- **Each project publishes once per attempt.** The first publisher watches for cancellation even while the capture is
+  queued. The `completed` event skips the publishing job on that first attempt. GitHub sends no `requested` event for a
+  rerun, so `completed` publishes its Storybook and results together.
 
 **Storybook publishing.** A project ID selects the destination. A signed-in reviewer or a project token can request
 a 30-minute upload session. The CLI uploads assets and replaces the project’s Storybook manifest only after every

@@ -49,6 +49,10 @@ creates two workflows. Commit both workflows, the configuration, package manifes
 workflow must be on the default branch. The dashboard checks GitHub identity and writes to its own storage. Keep storage
 credentials out of the repository.
 
+In `.github/workflows/refracto-publish.yml`, use `types: [requested, completed]` under `workflow_run`. This starts one
+publisher per project when GitHub requests the first capture or finishes a rerun. If you set up Refracto earlier,
+replace `in_progress` with `requested` in that file.
+
 ### Unattended setup
 
 Use one command per Storybook. Replace `shop123` with the project ID from the dashboard.

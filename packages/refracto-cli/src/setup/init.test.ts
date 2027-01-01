@@ -122,6 +122,7 @@ describe("where screenshots run", () => {
     expect(workflow).not.toMatch(/project-id:|capture-on:|dashboard:|private/)
     expect(await read("apps/web/refracto.config.ts")).toContain('projectId: "shop"')
     const publish = await read(".github/workflows/refracto-publish.yml")
+    expect(publish).toContain("types: [requested, completed]")
     expect(publish).toContain("folder: apps/web")
     expect(publish).toContain("address: " + dashboard)
     expect(publish).not.toContain(signIn.token)

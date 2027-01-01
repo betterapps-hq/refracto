@@ -303,7 +303,7 @@ async function readGit(folder: string, ...args: string[]): Promise<string | null
   return code === 0 ? output.trim() : null
 }
 
-/** Only trusted code on the default branch can publish a completed capture. */
+/** Only trusted code on the default branch can follow a capture and publish its results. */
 export function publisherFile({ folder, publisher }: SetupPlan, { dashboardUrl }: CaptureSettings): SetupFile {
   if (publisher?.split(/\r?\n/).some((line) => line.trim() === `address: ${quote(dashboardUrl)}`)) {
     return { path: PUBLISH_PATH, content: null }
@@ -314,7 +314,7 @@ export function publisherFile({ folder, publisher }: SetupPlan, { dashboardUrl }
 on:
   workflow_run:
     workflows: [Refracto]
-    types: [in_progress, completed]
+    types: [requested, completed]
 
 jobs:`
 

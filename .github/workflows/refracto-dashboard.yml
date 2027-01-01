@@ -38,16 +38,15 @@ permissions:
 jobs:
   save:
     name: Save the run
-    # GitHub only promises to say that a run starts for its first attempt. Later ones are saved when they have ended.
-    # A run that someone started from the dashboard is there already. When it is canceled before it begins, only its end says
-    # so.
+    # Follow the first attempt from the request, even if it is cancelled while queued. GitHub sends no request
+    # for a rerun, so save that attempt when it ends. A normal first completion needs no runner.
     if: >-
-      github.event.action == 'in_progress' || github.event.workflow_run.run_attempt > 1 ||
-      (github.event.workflow_run.event == 'workflow_dispatch' && github.event.workflow_run.conclusion == 'cancelled')
+      (github.event.action == 'requested' && github.event.workflow_run.run_attempt == 1) || (github.event.action ==
+      'completed' && github.event.workflow_run.run_attempt > 1)
     runs-on: ubuntu-latest
     # Longer than the run that it follows.
     timeout-minutes: 120
-    # When GitHub starts this twice for the same run, the second one finds the run saved.
+    # Serialize manual retries of the same publisher for this project and capture attempt.
     concurrency:
       group: >-
         refracto-dashboard-${{ inputs.folder }}-${{ github.event.workflow_run.id }}-${{

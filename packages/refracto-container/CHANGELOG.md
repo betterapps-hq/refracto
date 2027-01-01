@@ -1,8 +1,16 @@
 # Change Log - @better-apps/refracto-container
 
-<!-- This log was last generated on Fri, 01 Jan 2027 13:58:05 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 01 Jan 2027 21:24:22 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.1.2
+
+Fri, 01 Jan 2027 21:24:22 GMT
+
+### Patches
+
+- Bump @better-apps/refracto to v0.2.1
 
 ## 0.1.1
 

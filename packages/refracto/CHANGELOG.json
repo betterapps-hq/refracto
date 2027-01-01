@@ -2,6 +2,33 @@
   "name": "@better-apps/refracto",
   "entries": [
     {
+      "date": "Fri, 01 Jan 2027 21:24:22 GMT",
+      "version": "0.2.1",
+      "tag": "@better-apps/refracto_v0.2.1",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "fa3cbd2f03a3009594601784feb97ee2131db0fb",
+            "comment": "Skip the pull request step when Refracto is set up on the default branch."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "59757d25f96cadea14db312a305e36b20fcfaf05",
+            "comment": "Start one dashboard publisher per project and capture attempt, including reruns."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "82e631780ed4626b64b72e195bd66293afeec5ca",
+            "comment": "Finish terminal sign-in when you return from GitHub, Google, or email verification."
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 01 Jan 2027 13:58:05 GMT",
       "version": "0.2.0",
       "tag": "@better-apps/refracto_v0.2.0",

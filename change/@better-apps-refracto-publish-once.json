@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Start one dashboard publisher per project and capture attempt, including reruns.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

@@ -2,6 +2,33 @@
   "name": "@better-apps/refracto-cli",
   "entries": [
     {
+      "date": "Fri, 01 Jan 2027 21:24:22 GMT",
+      "version": "0.2.1",
+      "tag": "@better-apps/refracto-cli_v0.2.1",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cli",
+            "commit": "59757d25f96cadea14db312a305e36b20fcfaf05",
+            "comment": "Generate a publishing workflow that starts once per project on the first capture and when a rerun finishes."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cli",
+            "comment": "Bump @better-apps/refracto to v0.2.1",
+            "commit": "not available"
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cli",
+            "comment": "Bump @better-apps/refracto-container to v0.1.2",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 01 Jan 2027 13:58:05 GMT",
       "version": "0.2.0",
       "tag": "@better-apps/refracto-cli_v0.2.0",

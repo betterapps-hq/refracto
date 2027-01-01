@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Generate a publishing workflow that starts once per project on the first capture and when a rerun finishes.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

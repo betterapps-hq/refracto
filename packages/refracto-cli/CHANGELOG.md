@@ -1,8 +1,18 @@
 # Change Log - @better-apps/refracto-cli
 
-<!-- This log was last generated on Fri, 01 Jan 2027 13:58:05 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 01 Jan 2027 21:24:22 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.1
+
+Fri, 01 Jan 2027 21:24:22 GMT
+
+### Patches
+
+- Generate a publishing workflow that starts once per project on the first capture and when a rerun finishes. (ajcraswell@gmail.com)
+- Bump @better-apps/refracto to v0.2.1
+- Bump @better-apps/refracto-container to v0.1.2
 
 ## 0.2.0
 

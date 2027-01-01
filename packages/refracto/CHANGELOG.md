@@ -1,8 +1,18 @@
 # Change Log - @better-apps/refracto
 
-<!-- This log was last generated on Fri, 01 Jan 2027 13:58:05 GMT and should not be manually modified. -->
+<!-- This log was last generated on Fri, 01 Jan 2027 21:24:22 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.1
+
+Fri, 01 Jan 2027 21:24:22 GMT
+
+### Patches
+
+- Skip the pull request step when Refracto is set up on the default branch. (ajcraswell@gmail.com)
+- Start one dashboard publisher per project and capture attempt, including reruns. (ajcraswell@gmail.com)
+- Finish terminal sign-in when you return from GitHub, Google, or email verification. (ajcraswell@gmail.com)
 
 ## 0.2.0
 

@@ -65,6 +65,8 @@ jobs:
         if: inputs.mode == 'preview' || inputs.mode == 'prepare'
         run: |
           pnpm exec beachball bump
+          # Beachball updates the lockfile. Refresh pnpm's installed workspace before the build.
+          pnpm install --frozen-lockfile
           jq -r '"\(.name) \(.version)"' packages/refracto*/package.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build
         if: inputs.mode != 'action'

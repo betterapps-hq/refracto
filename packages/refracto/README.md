@@ -10,23 +10,17 @@ the [benchmark](docs/benchmark.md) shows how fast it is.
 
 ## Get started
 
-Install it with its command line, [`@better-apps/refracto-cli`](../refracto-cli/README.md), and with
-[`@better-apps/refracto-container`](../refracto-container/README.md), which gives everyone on the team the same pixels:
+From your Git repository, run the [setup wizard](../refracto-cli/README.md#add-refracto-to-a-repository) with Node 24 or
+later.
 
 ```sh
-pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli @better-apps/refracto-container playwright@~1.62.0
+npx @better-apps/refracto-cli init
 ```
 
-Add `refracto.config.ts` next to the project's `package.json`:
-
-```ts
-import { defineConfig } from "@better-apps/refracto"
-import { containerRunner } from "@better-apps/refracto-container"
-
-export default defineConfig({
-  runner: containerRunner()
-})
-```
+Choose your Storybook and where to process screenshots in CI. After you confirm, `init` installs the missing packages
+and writes `refracto.config.ts` and the GitHub Actions workflow. The generated config uses
+[`containerRunner()`](../refracto-container/README.md) to keep browser rendering consistent across machines. If you omit
+`runner`, Refracto uses your local browsers.
 
 Then run these commands from the folder that has the `.storybook` folder:
 

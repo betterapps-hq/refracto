@@ -1,51 +1,53 @@
 ![Refracto — Visual testing for Storybook](https://app.refracto.dev/assets/refracto-social.png)
 
-Refracto takes a screenshot of every story in your Storybook and compares it with an approved picture. This repository
-runs it in your pull requests. The check fails until someone approves what changed.
-
-By default, the workflow uses the capture farm configured on your dashboard. For standalone setup, select GitHub Actions
-in `refracto init` or run `refracto init --yes --capture-on github`. GitHub runners can take and compare screenshots
-without a Refracto account or a farm.
-
-Your Storybook can use any builder, such as Vite, webpack, or Rsbuild. The workflow builds it with your own script, such
-as `build-storybook`. You need Node 24 or later.
+Refracto compares Storybook screenshots with approved baselines on every pull request. Review visual changes before
+merging, whether you build Storybook with Vite, webpack, or another builder.
 
 ## Set up your project
 
-1. Install Refracto. Playwright has to be this version, because it talks to the browser in the image:
+From your Git repository, run the setup wizard with Node 24 or later.
 
-   ```sh
-   pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli @better-apps/refracto-container playwright@~1.62.0
-   ```
+```sh
+npx @better-apps/refracto-cli init
+```
 
-2. Add `refracto.config.ts` next to the project's `package.json`:
+If the repository has several Storybooks, select one. Then choose where to take and compare screenshots in CI.
 
-   ```ts
-   import { defineConfig } from "@better-apps/refracto"
-   import { containerRunner } from "@better-apps/refracto-container"
+- **Refracto’s managed cloud (recommended)** generates a job that uses the GitHub Action. Sign in or enter your
+  dashboard project URL when prompted.
+- **GitHub Actions runners** can split captures across multiple machines using the reusable workflow. You can use this
+  option without a Refracto account or dashboard.
+- **Your own worker farm** uses the reusable workflow with your farm’s HTTPS address and dashboard project URL.
 
-   export default defineConfig({
-     runner: containerRunner()
-   })
-   ```
+Review the plan and confirm. `refracto init` installs missing packages, creates `refracto.config.ts` and adds a job to
+`.github/workflows/refracto.yml`. To send reviews to a dashboard, also add the
+[publishing workflow](#a-dashboard-for-your-team).
 
-3. Take the first pictures on your computer, which needs Docker, Podman, WSL 3, or Apple's container tool. Look at them,
-   then approve them:
+For unattended setup on GitHub runners, run `npx @better-apps/refracto-cli init --yes --capture-on github`.
 
-   ```sh
-   pnpm exec refracto run
-   pnpm exec refracto open
-   ```
+### Approve your first baselines
 
-4. Commit `refracto.config.ts` and the `.refracto` folder. Git leaves the pictures out by itself.
+Start Docker, Podman, WSL 3, or Apple’s container tool. From the Storybook project folder, run the following commands.
 
-With npm, use `npm install --save-dev` and `npx`.
+```sh
+npx refracto run
+npx refracto open
+```
+
+Review and approve the screenshots. Commit `.refracto/baselines`, the generated config and workflow, and the changes to
+your package manifest and lockfile.
+
+### Why the generated config uses a container
+
+`runner: containerRunner()` keeps the browser environment consistent across laptops and GitHub runners. If you omit
+`runner`, Refracto uses your machine’s browsers, which can render text differently on each operating system. The
+workflow’s `capture-on` setting controls where CI runs the comparisons.
 
 ## Managed capture with the GitHub Action
 
-Choose Refracto’s worker farm in `refracto init` to generate this workflow. Replace the example dashboard URL with your
-project URL. The Action runs in the caller’s checkout on one Linux runner. The farm splits the screenshots across its
-own machines.
+Choose Refracto’s managed cloud in `refracto init` to generate this workflow. Replace the example dashboard URL with
+your project URL. The Action runs in the caller’s checkout on one Linux runner. The farm splits the screenshots across
+its own machines.
 
 ```yaml
 name: Refracto

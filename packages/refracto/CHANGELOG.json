@@ -1,0 +1,1026 @@
+{
+  "name": "@better-apps/refracto",
+  "entries": [
+    {
+      "date": "Fri, 01 Jan 2027 09:36:37 GMT",
+      "version": "0.1.0",
+      "tag": "@better-apps/refracto_v0.1.0",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "4e53a19f070ca1064e7ddd6147e58742432f36e0",
+            "comment": "Publish the GitHub Action and reusable workflows with the npm package version."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Publish the Refracto Visual Testing Action and accept a prebuilt Storybook directory or artifact in both GitHub integrations."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture fewer unchanged stories in projects with webpack."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out unchanged stories that load files from other websites through a service worker, such as the one of Mock Service Worker."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "A run says when a test was still running as its story ran out of time, so a test that passed before that counts as passed."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Join parts from a newer version of Refracto, without the fields that this version doesn't know."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out unchanged stories in a webpack or Rspack build that still has a module that no code uses anymore. Before, one such module made Refracto capture every story."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show the first frame of a video on a page that is slow to draw, instead of sometimes an old one."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Hide the name of Storybook's test runner from stories, so that they look the way people see them."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Say that a taken folder may be a project that you can't open, instead of naming another organization."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Take pictures of stories that are larger than their window without the page noticing."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add error codes for teams and people"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Get the results of a farm run at once when an answer gets stuck on its way. It could take 15 seconds longer before."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Warn when a website answers too late, so that a picture is missing a file."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Ignore differences in color that are too small to see."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add machines sooner when a small run on a farm gets slow ones"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show a wall of components beside the ways to sign in."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Finish farm runs sooner when two machines are slow with the same story. Up to four free machines try it."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Serve the Storybook at the same address in every run, so that a story that shows its address no longer looks changed."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show every story on the last page of large reviews and reopen screenshots when you undo ignoring their last accessibility issue."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "A run is saved in small files that runs share, and a decision only reads and saves what it is about. Runs in the format before aren’t read anymore"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Use the farm again right after GitHub didn't answer, instead of failing for four minutes. Without a key, the error on your own computer now only asks for the key."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Everything in the dashboard that leads to another page is a link now, so it opens in a new tab with a middle click, its address can be copied, and screen readers announce it as a link"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give Chromium up to three seconds to recover when it refuses a picture on a busy machine."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out unchanged stories when webpack or Rspack only gives their files other numbers."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Approve thousands of pictures in a moment, and open runs without accessibility checks faster."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "The server reads runs in slices for every page, list, and search, and writes long answers bit by bit"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open a review in the hosted dashboard without reading every picture first."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Report a story whose page hangs after its picture was taken, instead of waiting for it forever."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Say that someone needs an invitation when they sign in without an account and nobody can make one by themselves"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open runs and components in a new tab with a middle click, show every run's status in the same way, and show no scrollbar below the note of a review."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Keep the run's menu, comments button, and reviewers open while a run loads, and show the loading buttons where they stay."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Keep to the time limit on a farm when most pictures are new. Machines capture more stories at once while they wait for each to settle."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out stories with the newest webpack, too, which writes its files in another way for newer browsers."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Finish a run on a farm when a machine stops while it asks for work. Its stories could go back to that same machine."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Fix failed stories on a farm for projects with much code. A machine only opens more pages once it has measured that it has room for them."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show the name that each mode has in the config, instead of its theme."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Wait for charts, counters, and timers of up to one second, and hold moving images still."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Use the Functional Source License (FSL-1.1-MIT) instead of the MIT license. Using, changing, and hosting it stays free."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Look up everything that the list of runs needs at the same time, and read only the started runs that can still take pictures"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Get everything ready that appears on a busy page before its first picture is taken, so that fewer stories need a second capture."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open runs with many changes quickly in the hosted dashboard, also after `refracto run` and when approved pictures are missing."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Report a story as failed when a part of it loads late and then breaks, instead of saving Storybook's error as its picture."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Get enough machines from a farm for apps that take long to start, and for runs that turn out much larger than expected. They no longer take minutes."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out unaffected stories in more webpack and Rspack builds that have files which nothing loads."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add the error code `invitationEnded`"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let someone without an account sign in with their invitation."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture apps with code files above 3 MB up to five times faster on Linux, because pages keep that code from story to story."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show red stripes in a comparison where a story ignores an element. An ignored element that makes the page longer, or that has a forced opacity, no longer counts as a change."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Name the right package for `refracto init` on the page that sets up a project."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let a server hide the address of whoever wrote or reviewed a run, and still tell people apart."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Say that only guests who already have an account can't be invited yet, instead of all guests."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Know who you are in a team by your email address, so you can leave it or make one on a hosted dashboard."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give the first story of each page more time, because it also starts the code of the whole Storybook. Large apps no longer fail on a busy machine."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Keep the clock still until the story is drawn, so that a story that shows the current time down to the millisecond looks the same in every picture."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out more unchanged stories that share a picture from a website that chooses its format for each browser."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out more unchanged stories that share a font or picture from another website."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture any project on a farm in time: it measures how the project and the cloud behave instead of using fixed numbers."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give a farm the stories of a large Storybook seconds sooner, and stop only a few machines when a story stops each one that captures it."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Compare pictures about three times as fast, and take less time to find the stories that can have changed."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "The list of runs only reads the started runs that have no results yet, and Accessibility asks for all of its weeks at once"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Leave out unaffected stories in Storybooks for Next.js that webpack built, instead of capturing every story."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Keep a farm machine's browser open when its warm-up breaks off. Before, the machine could lose it in the middle of a story."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Compare the price with Chromatic's for public code too, and leave the templates of generators out of the list of Storybooks."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture stories that leave a fake clock on, instead of failing them because their fonts or images didn't load."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Use fewer machines on a farm: it expects the next run to be as fast as the last one, instead of learning that over several runs."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Save runs of up to about 1,250 stories in the dashboard, and say how large a refused one is"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Decisions about a run read its results in slices, and an approval of any size reaches GitHub as one commit in little memory"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Free the address of a farm machine's warm-up when the machine can't use it, so that the Storybook of this run can have the same one."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Stop asking for a review once a pull request is merged or closed, leave replaced runs out of the list, and show pictures for runs without changes."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Save runs with a short line for each changed story and with counts of what is open, approved, and rejected. An approval then only reads the pages that it changes, however large the run is. Runs from before this version no longer show"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let a farm start with the stories that surely changed while other websites are still asked for their files, and replace a machine that hangs."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open the review only from the buttons of the pull request comment."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Find the script that builds the Storybook by what it runs, too, such as `storybook:build`."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Point the arrows for accessibility issues up and down like in a review, and give the filters in the library Fluent's normal shape"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add instructions that let an AI agent check its own visual changes."
+          }
+        ],
+        "minor": [
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Keep each step of an interaction test in a run, with what a failed one expected and received, and the accessibility rules that each story passes."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show a page that connects someone’s GitHub account to their terminal."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show a page where people check the code from their terminal and let it sign in."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let the hosted dashboard sign people in from a terminal, with a code that they confirm in the browser."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show each step of an interaction test, why a test failed, and the accessibility checks that a story passes."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "See how the latest run stands with `refracto status`, or with `--json` for scripts and agents."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give stories the same made-up names and numbers every time when their library starts from the time at which it loads."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Hold videos still in captures: a video shows its poster, its first frame, or a gray area if it can't be played."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let people take their review back in the dashboard, and refuse it once the branch has changed"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Start a run for any branch from the dashboard, and start a failed run again."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "See where a picture changed, why a story failed, and what to fix in `refracto status --json`."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "List every problem of a story in `refracto status --json`, and which ones someone rejected."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "See in `refracto status --json` how old a result is, and when a difference may not come from a change."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Load small copies of wide pictures in lists, and make the magnifier show more."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Turn off a part of what holds pictures still, or add your own, with the `stabilizers` setting. Stories can ask `isRefracto()` from `@better-apps/refracto/story` whether they are being captured."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add the error codes `branchNotFound`, `notStarted`, and `settingsUnreadable`"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show how to sign in with GitHub, Google, or a code by email, and say when signing out didn't work."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show content that the browser leaves out until someone scrolls to it (`content-visibility: auto`). Pages with a lot of it are also captured much faster."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Runs follow a project's settings: ignore small changes, call a story flaky after several unstable runs, and let new accessibility issues pass. Change them in the review app, which opens a pull request."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let a dashboard save comments, and refuse an approval while a comment blocks it. The app says why someone can't resolve or block, and only promises an email that goes out."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Search for projects, teams, pull requests, commits, components, and stories, and find what you opened recently."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Set up new projects on a hosted dashboard."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give each project of a repository a comment and statuses of its own on pull requests, when the dashboard has several projects."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Say how a run went in one column of the list of runs, instead of two that said nearly the same."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show lists of runs without reading the results of each run. A run store also takes `after`, to find only newer runs."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Each run can have its own Storybook, so \"Open in Storybook\" works for every run in a hosted dashboard."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "`runsIn` can list the versions of the newest runs, which tells whether any has changed without reading one."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Load a review in parts, and approve everything that is ready at once"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let a run have several reviewers. Approvals only count once every required one has approved, and everyone decides for themselves until then."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "The server says why it refuses a decision, and accessibility issues can be ignored before the picture is approved."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Stop asking for a review of a run once a newer run of its branch has results, and keep the decisions that weren't sent yet."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show the guests of a project in its settings, and invite them there."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show the names of projects and teams in full, and let the list of projects take in new runs by itself"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add a page with the projects of each team, their newest pictures, and what each one needs."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Name people who can approve to someone who can only look."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show a project's name, folder, and who can open it in its settings."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Say \"organization\" instead of \"company\" in the app, the docs, and the names in code."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "The `refracto` command is in its own package, `@better-apps/refracto-cli`. Install both in a project."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture a story on the screen that it chooses in Storybook with the global `viewport`, such as a phone."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Load nearby stories and pictures as you scroll through large reviews, Library and Accessibility. Search the whole run and see approved and rejected stories in review order"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open every project from the Projects page, and show who is signed in there."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add the workflow of a new project in a pull request, with one click."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show everyone in an organization, change their roles and teams, and invite several people or guests at once."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show an organization's name, its email domains, and what new people can do in the settings."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show an organization's teams, who is in each one, and which projects they can open."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "List notifications behind a bell at the top right, instead of an inbox page."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture only the stories that can have changed, with `--only-changed` and in pull requests."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture only the stories you name with `refracto run <stories>`, and see the pictures of those that pass."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Set up an organization after the first sign-in."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add the page for a new project, where people choose a repository and its Storybook."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Call a run on main by the title of the pull request that was merged."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show what is left to set up after the first pictures are approved, until the check is required."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Join, save, and report a run of several machines without having all of its results in memory. A reporter of your own now gets the run in slices."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Ignore content that changes by itself: nothing in an element with data-refracto-ignore or the class refracto-ignore counts as a change."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Keep capture traces and cached stories on disk for large runs. Send farm tasks in batches and use the same Refracto version on all machines in a CI run"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let admins rename a project and choose who can open it on a hosted dashboard."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Ignore accessibility issues in the terminal with `refracto ignore`, which needs a reason. `refracto reject` rejects them together with the images."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Mark a story as flaky, so that a changed picture or a failure in it doesn't block the merge."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Publish the Storybooks of forks with `takesForks`, for dashboards that give each run an address of its own."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show the names of runs, stories, components, repositories, and branches in full in every list and on every card"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture only the stories that can have changed in any Storybook that Vite, webpack, or Rspack built, such as those of Next.js, Angular, and Rsbuild."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Approve the first pictures of a project at once, also when some stories already fail."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "First release: visual review of a Storybook in pull requests, without any cloud storage."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Follow the first run of a new project."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Get the pictures of a pull request from GitHub with `refracto status --run <number>`. A run now saves the approved picture of each story that needs a review with its results."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Find runs by branch, author, state, commit, or pull request, page by page, and save the pull request with each run."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let admins delete a project together with its runs and pictures on a hosted dashboard."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Compare any two pictures with `refracto diff`, and save what changed in red."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Let an organization prove its email domains, and let everyone with an address there join."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open the Storybook from the pull request and the dashboard while pictures are still being taken."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Create projects from a hosted dashboard."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Publish through the dashboard with GitHub identity and choose GitHub runners or a remote capture farm."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Decide on every screenshot that changed instead of on whole stories, and open a review straight on the comparison."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Show the connected GitHub account in the settings, where people can change or disconnect it."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Add the error code componentNotFound for the command line."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Open the Library, the Accessibility page, a component, and the search by reading one run instead of the newest 30. The history of a component and the weekly number of issues now go back further than those runs."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Ask people who sign in with GitHub right away whether Refracto may save their approvals, and say in the approval dialog why it needs their permission."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Offer to connect GitHub when a review needs it, and send the review by itself afterwards."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Find every command with `refracto`, approve with `refracto approve`, and use every command from a script or an agent with `--json`. Commands for workflows are in `refracto ci`."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Approved pictures have a file for each component, so approvals stay quick in large projects and rarely conflict. The old single file isn't read anymore."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture on a farm: many machines in your own cloud share a run, and get ready while the Storybook is built."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Process captured results and write CI parts in batches. Update the CLI together with the project package"
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "A run tells the command line which project it is about, how many stories and modes it has, and each story as soon as it is captured."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Choose browsers for a project or a single mode and review each browser’s screenshots separately."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give the title of the review to do first the whole width of its card, and leave out the progress bar."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Set up a new project with the workflow that takes its pictures."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Capture any finished Storybook, whatever built it, such as webpack or Rsbuild."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Build the Storybook with the project's own script and package manager: pnpm, npm, Yarn, or Bun. `buildScript` names the script, `refracto ci build` only builds, and the settings `builder` and `packageManager` are gone."
+          }
+        ],
+        "none": [
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Say that the hosted dashboard signs people in with WorkOS."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Save this repository's own runs under the package's new name."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Changing people is no longer on the list of what isn't available."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Give the readers of finished files one interface, one list, and the same tests."
+          }
+        ]
+      }
+    }
+  ]
+}

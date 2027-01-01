@@ -10,8 +10,6 @@ the [benchmark](docs/benchmark.md) shows how fast it is.
 
 ## Get started
 
-Refracto isn't on npm yet. Until it is, only this repository can use it, with `"workspace:*"` as the version.
-
 Install it with its command line, [`@better-apps/refracto-cli`](../refracto-cli/README.md), and with
 [`@better-apps/refracto-container`](../refracto-container/README.md), which gives everyone on the team the same pixels:
 

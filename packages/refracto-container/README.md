@@ -24,8 +24,6 @@ Add three development dependencies. `playwright` has to be the version that driv
 pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli @better-apps/refracto-container playwright@~1.62.0
 ```
 
-Neither package is on npm yet. Until they are, only this repository can use them, with `"workspace:*"` as the version.
-
 Then add a `refracto.config.ts` next to the project's `package.json`:
 
 ```ts

@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Use Clack for interactive setup and recommend Refracto’s managed cloud.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

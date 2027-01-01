@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Publish the GitHub Action and reusable workflows with the npm package version.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

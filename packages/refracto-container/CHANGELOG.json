@@ -1,0 +1,58 @@
+{
+  "name": "@better-apps/refracto-container",
+  "entries": [
+    {
+      "date": "Fri, 01 Jan 2027 09:36:37 GMT",
+      "version": "0.1.0",
+      "tag": "@better-apps/refracto-container_v0.1.0",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-container",
+            "commit": "9b388fe0086846affd00e48eb15ef493df800ae0",
+            "comment": "Keep checking browser downloads and startup without requiring a new checksum for every change to the image."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto-container",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Put the licenses of Node.js and all system libraries into the image, and say where the source code is. The image is now called refracto-capture-linux."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto-container",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Use the Functional Source License (FSL-1.1-MIT) instead of the MIT license. Using, changing, and hosting it stays free."
+          }
+        ],
+        "minor": [
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto-container",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Run Chromium, Firefox, WebKit and Microsoft Edge together in one pinned Linux image."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto-container",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "First release: every computer captures in the same Linux image."
+          },
+          {
+            "author": "email not defined",
+            "package": "@better-apps/refracto-container",
+            "commit": "6bbe82ad543a8889685a5605c4f039182f419ec7",
+            "comment": "Tell Refracto which image draws the stories, so that it knows when an earlier result no longer counts."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-container",
+            "comment": "Bump @better-apps/refracto to v0.1.0",
+            "commit": "not available"
+          }
+        ]
+      }
+    }
+  ]
+}

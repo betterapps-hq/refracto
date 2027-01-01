@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Generate a GitHub Action step for managed capture and the reusable workflow for GitHub runners and self-hosted farms.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

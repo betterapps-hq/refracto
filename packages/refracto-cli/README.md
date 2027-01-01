@@ -5,10 +5,10 @@ The `refracto` command, for people, scripts, and agents. It captures and reviews
 
 ## Install it
 
-It isn't on npm yet. In a project, install it next to Refracto:
+Install the CLI alongside Refracto in your project.
 
 ```sh
-pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli playwright
+pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli playwright@~1.62.0
 ```
 
 Then run `pnpm exec refracto` to see every command. The README of Refracto explains

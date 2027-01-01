@@ -4,7 +4,7 @@ import { findPublishedImage, type PublishedImage } from "./publishedImage.ts"
 
 /**
  * Gets the image for screenshots onto this computer, and returns what the container tool calls it. Downloading takes
- * seconds and building takes minutes. Both give the same files, because the build checks every one of them.
+ * seconds and building takes minutes.
  */
 export async function prepareImage(
   tool: ContainerTool,

@@ -2,10 +2,7 @@ import { createHash } from "node:crypto"
 import type { BrowserName } from "@better-apps/refracto/contracts/captureRunner"
 import type { Browser } from "playwright"
 
-/**
- * The hash of the test page's picture, as every computer should draw it. The files in the image can't differ, but the
- * browser picks some of its drawing code to suit the processor.
- */
+/** The browser can choose different drawing code depending on the processor. */
 const CHROMIUM = "85ade02a9931e396e8d3a60e0ba55dc8181247088e42cb2a88e616b006d86f47"
 
 export const expectedDrawing: Record<BrowserName, string> = {

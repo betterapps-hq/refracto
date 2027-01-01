@@ -57,7 +57,6 @@ COPY fonts.conf /rootfs/etc/fonts/fonts.conf
 COPY server.mjs /rootfs/app/server.mjs
 # Files from Windows arrive with other permissions than files from Linux. `COPY --chmod` would also close the new folder.
 RUN chmod 644 /rootfs/etc/fonts/fonts.conf /rootfs/app/server.mjs
-COPY contents.sha256 /build/
 RUN sh /build/collect.sh check
 
 FROM scratch

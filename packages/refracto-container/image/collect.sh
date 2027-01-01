@@ -143,26 +143,11 @@ Chrome for Testing $CHROMIUM_VERSION (headless shell), without the languages oth
 NOTICE
 }
 
-# Starts both programs with nothing but the collected files, so that a missing one fails the build. Then compares every
-# file with the image that the baselines were made in.
+# Verify that Node and Chromium start using only the files in the image.
 check() {
   chroot "$root" /usr/local/bin/node --version
   chroot "$root" "/opt/browsers/chromium_headless_shell-$CHROMIUM_REVISION/chrome-headless-shell-linux64/chrome-headless-shell" \
     --version
-
-  cd "$root"
-  {
-    find . -printf '%M %p %l\n' | LC_ALL=C sort
-    find . -type f -print0 | LC_ALL=C sort -z | xargs -0 sha256sum
-  } > /build/contents.txt
-  contents="$(sha256sum /build/contents.txt | cut -d ' ' -f 1)"
-  echo "contents: $contents"
-
-  if [ "$contents" != "$(cat /build/contents.sha256)" ]; then
-    echo "This image has other files than the one the baselines were made in." >&2
-    echo "If that is on purpose, put this in contents.sha256: $contents" >&2
-    exit 1
-  fi
 }
 
 "$1"

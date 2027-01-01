@@ -46,14 +46,14 @@ symbols, Debian administration tools and GStreamer's inference plugin. It indexe
 checks that each media plugin can load its dependencies.
 
 The first run on a computer gets the image. It downloads the one that was published with this version. When there is
-none, or the download fails, it builds the image, which takes longer. Both ways give the same files. Later runs reuse
-the cached image and remove the container when they finish.
+none, or the download fails, it builds the image, which takes longer. Later runs reuse the cached image and remove the
+container when they finish.
 
 ## How the pixels stay the same
 
-- **Every file in the image is pinned.** The [Dockerfile](image/Dockerfile) names exact versions and checksums, and
-  takes its packages from one day's copy of Debian. After building, it compares a hash of every file with
-  [`contents.sha256`](image/contents.sha256) and fails if anything differs.
+- **The browser and system dependencies are pinned.** The [Dockerfile](image/Dockerfile) uses a dated Debian snapshot.
+  The build checks each browser and Playwright download against [downloads.sha256](image/downloads.sha256) before
+  unpacking it.
 - **There is one image, also for Macs.** A Mac with Apple silicon runs the same image for Intel processors as everyone
   else, and translates it. An image for ARM would hold another build of the browser.
 - **Refracto never falls back to your own browser.** If your computer can't run containers, the run stops and says what
@@ -83,10 +83,8 @@ A browser upgrade needs new approvals for that browser. Font changes can affect 
 1. Change the versions in the [Dockerfile](image/Dockerfile) and the checksums in
    [`downloads.sha256`](image/downloads.sha256). Match the Chromium, Firefox and WebKit revisions to the `playwright`
    version in this repository. Pin the Edge package separately.
-2. Run `pnpm build:image`. It fails and prints the new hash for [`contents.sha256`](image/contents.sha256).
-3. Add that hash and build again.
-4. Run `pnpm test:browser`. If the drawing check fails, put the hash it found in
-   [`checkDrawing.ts`](src/checkDrawing.ts).
+2. Run `pnpm build:image` and then `pnpm test:browser`. If the drawing check fails, review the rendering change before
+   updating the expected hash in [checkDrawing.ts](src/checkDrawing.ts).
 
 ## Use it in CI
 

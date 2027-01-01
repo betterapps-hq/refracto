@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Keep checking browser downloads and startup without requiring a new checksum for every change to the image.",
+  "packageName": "@better-apps/refracto-container",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

@@ -27,7 +27,7 @@ export async function hasImage(tool: ContainerTool, image: string, run: RunTool 
   return code === 0
 }
 
-/** Builds the image. The build itself fails if a single file differs from the image the baselines were made in. */
+/** Builds the image from the pinned browser and system dependencies. */
 export async function buildImage(tool: ContainerTool, image: string, run: RunTool = runTool): Promise<void> {
   const { code, output } = await run(tool.command, ["build", ...tool.platformArgs, "--tag", image, IMAGE_DIR])
 

@@ -4,6 +4,12 @@ The settings of <https://app.refracto.dev>. `.github/workflows/refracto-deploy.y
 has passed. To host a dashboard of your own, see
 [`packages/refracto-cloudflare`](../../packages/refracto-cloudflare/README.md).
 
+## Link previews
+
+The dashboard and the GitHub Action README use the same
+[social preview](https://app.refracto.dev/assets/refracto-social.png). The image lives in
+`packages/refracto/src/web/public/assets` so link previews can load it without signing in.
+
 ## Capture and publish
 
 `REFRACTO_CAPTURE_ON` selects `refracto` (default), `github`, or a self-hosted HTTPS farm origin. Set the repository

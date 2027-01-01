@@ -1,4 +1,4 @@
-# Refracto Visual Testing
+![Refracto — Visual testing for Storybook](https://app.refracto.dev/assets/refracto-social.png)
 
 Refracto takes a screenshot of every story in your Storybook and compares it with an approved picture. This repository
 runs it in your pull requests. The check fails until someone approves what changed.

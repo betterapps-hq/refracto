@@ -18,15 +18,27 @@ its storage settings have been checked.
 
 ## Publish
 
-1. Run [Refracto image](../.github/workflows/refracto-image.yml) on the new repository. Make the GHCR package
-   readable by consumers. Record the printed image name and digest in
-   [publishedImage.ts](../packages/refracto-container/src/publishedImage.ts). Until then the CLI builds locally.
-2. Run [Package publication](../.github/workflows/release.yml) after setting `NPM_TOKEN` and configuring access
-   for Beachball to push version bumps and tags. Protected branches may require `RELEASE_TOKEN`.
-3. To release the Action independently, run
-   `node packages/refracto/action/publishAction.ts --export <new-directory>`. Commit the exported files to the
-   Action repository. Tag the exact release and update its major tag, for example `v0.1.0` and `v0`.
-   Marketplace listing is optional. Follow [GitHub’s publishing instructions](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace).
-4. For automatic copying during npm publication, set `REFRACTO_ACTION_REPOSITORY` and grant the publishing workflow
-   access to the Action repository through `REFRACTO_ACTION_TOKEN`. Limit that access to contents and workflows
-   in the destination repository. These settings belong to the maintainer.
+Run [Package publication](../.github/workflows/release.yml) on `main`. The `release` environment is limited to that branch.
+
+- `preview` is the default. It installs the three tarballs in a test project, runs the generated Action against a
+  prebuilt Storybook, previews the Beachball versions and tests the Git push with `--dry-run`.
+- `publish` checks Action access and the capture image, publishes to npm through Beachball, then pushes the Action
+  and both reusable workflows to `betterapps-hq/refracto-github-action`. The exact tag (for example `v0.1.0`)
+  stays fixed. The major tag (`v0`) moves with each release.
+- `action` retries the Action publication for the version already on npm. To retry only the GitHub release record,
+  run **Release the Action** in the Action repository with the exact tag.
+
+For changes to the Action or reusable workflows, include a change file for `@better-apps/refracto`.
+To inspect the exported files locally, run `node packages/refracto/action/publishAction.ts --export <new-directory>`.
+
+### Release settings
+
+1. Store the private half of a write-enabled deploy key for the Action repository as `REFRACTO_ACTION_DEPLOY_KEY`
+   in the product repository’s `release` environment. Customers need no release credentials.
+2. Set `NPM_TOKEN` there for npm publication. Beachball pushes the version commit and tags with the workflow token.
+   If branch rules require separate push access, configure `RELEASE_TOKEN`.
+3. After changes to the capture image, run [Refracto image](../.github/workflows/refracto-image.yml), make the GHCR
+   package public and record the printed digest in [publishedImage.ts](../packages/refracto-container/src/publishedImage.ts).
+
+[GitHub Marketplace listing](https://docs.github.com/en/actions/how-tos/create-and-publish-actions/publish-in-github-marketplace)
+is optional.

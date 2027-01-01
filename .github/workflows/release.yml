@@ -2,33 +2,47 @@ name: Package publication
 
 on:
   workflow_dispatch:
+    inputs:
+      mode:
+        description: Preview, publish packages and Action, or retry the Action for the published version
+        type: choice
+        options: [preview, publish, action]
+        default: preview
+        required: true
 
-# Never run two publishes at once; don't cancel an in-flight release.
 concurrency:
   group: release
   cancel-in-progress: false
 
 permissions:
-  # Beachball pushes the version-bump commit, changelogs, and tags back to main.
-  contents: write
-
-env:
-  NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
-  # Turbo Remote Cache (see CI workflow) speeds up the build before publishing.
-  TURBO_TOKEN: ${{ secrets.TURBO_TOKEN }}
-  TURBO_TEAM: ${{ vars.TURBO_TEAM }}
+  contents: read
 
 jobs:
   release:
-    name: Publish packages
+    name: Refracto (${{ inputs.mode }})
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
+    environment:
+      name: release
+      deployment: false
+    permissions:
+      contents: write
     steps:
       - uses: actions/checkout@v7
         with:
-          # Beachball needs full history to compute bumps and push tags.
           fetch-depth: 0
-          # Use a token that can push back to a protected main if needed.
-          token: ${{ secrets.RELEASE_TOKEN || secrets.GITHUB_TOKEN }}
+          persist-credentials: ${{ inputs.mode == 'publish' }}
+          token: ${{ secrets.RELEASE_TOKEN || github.token }}
+      - name: Check the release settings
+        if: inputs.mode == 'publish'
+        env:
+          HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
+        run: |
+          if [[ "$HAS_TOKEN" != true ]]; then
+            echo "::error::Set NPM_TOKEN in the release environment before publishing."
+            exit 1
+          fi
+          [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
@@ -45,11 +59,13 @@ jobs:
           restore-keys: ${{ runner.os }}-pnpm-
       - run: pnpm install --frozen-lockfile
       - name: Build
+        if: inputs.mode != 'action'
         run: pnpm build
         env:
           NODE_OPTIONS: --max-old-space-size=6144
       # Node doesn't run TypeScript from `node_modules`, so other projects get JavaScript.
       - name: Build Refracto for npm
+        if: inputs.mode != 'action'
         run: |
           pnpm exec tsc --project packages/refracto/tsconfig.build.json
           bash packages/refracto/native/build.sh
@@ -58,8 +74,10 @@ jobs:
           pnpm exec tsc --project packages/refracto-container/tsconfig.build.json
           pnpm --filter @better-apps/refracto-cli run build
       - name: Try the packed packages in a project of their own
+        if: inputs.mode != 'action'
         run: |
-          project=$(mktemp --directory)
+          project="$RUNNER_TEMP/release-test"
+          mkdir "$project"
           for package in refracto refracto-cli refracto-container; do
             pnpm --dir "packages/$package" pack --pack-destination "$project"
           done
@@ -69,35 +87,51 @@ jobs:
           node -e 'require("./node_modules/@better-apps/refracto/dist/native/encode-linux-x64.node")'
           npx --no-install refracto --help
           npx --no-install refracto-container name
-      # Without this, every machine that uses the new version would have to build the image itself.
-      - name: Check that the image for screenshots is published
-        if: env.NODE_AUTH_TOKEN != ''
-        run: node packages/refracto-container/src/cli.ts published
-      - name: Configure git identity
+      - name: Prepare a consumer project with a prebuilt Storybook
+        if: inputs.mode == 'preview'
+        run: |
+          mv "$RUNNER_TEMP/release-test" ./release-test
+          node packages/refracto/action/publishAction.ts --export ./.refracto-action
+          pnpm --filter @better-apps/refracto-cli run build:storybook --output-dir "$PWD/release-test/storybook"
+          cp packages/refracto-cli/refracto.config.ts release-test/
+          mkdir -p release-test/.refracto
+          cp -R packages/refracto-cli/.refracto/baselines release-test/.refracto/
+          cd release-test
+          npm pkg set type=module
+      - name: Try the generated Action with the packed CLI
+        if: inputs.mode == 'preview'
+        uses: ./.refracto-action
+        with:
+          folder: release-test
+          storybook-dir: storybook
+          node-version: "26.15.1"
+          capture-on: github
+          # Generated tarballs change independently of the tracked lockfile used for the Action cache.
+          install: "npm ci --no-audit --no-fund # ${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Preview the version bump
+        if: inputs.mode == 'preview'
+        run: |
+          pnpm exec beachball bump
+          jq -r '"\(.name) \(.version)"' packages/{refracto,refracto-cli,refracto-container}/package.json | tee -a "$GITHUB_STEP_SUMMARY"
+      - name: Check Action repository access before publishing
+        if: inputs.mode != 'action'
+        env:
+          DEPLOY_KEY: ${{ secrets.REFRACTO_ACTION_DEPLOY_KEY }}
+        run: bash packages/refracto/action/publish.sh --dry-run
+      - name: Check the published capture image
+        if: inputs.mode == 'publish'
+        run: docker manifest inspect "$(node packages/refracto-container/src/cli.ts published)" > /dev/null
+      - name: Publish npm packages and push the version commit
+        if: inputs.mode == 'publish'
+        env:
+          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-      # Bumps versions, writes changelogs, tags, pushes to main, and publishes to
-      # npm. No-ops when there are no change files, so the follow-up push it
-      # creates does not loop.
-      - name: Publish
-        if: env.NODE_AUTH_TOKEN != ''
-        run: pnpm exec beachball publish --yes --message "applying package updates [skip ci]"
-      # Other projects call the workflow from a small public repository. It gets the same version as the package on npm.
-      - name: Publish the Refracto Action and workflows
-        if: env.NODE_AUTH_TOKEN != ''
+          pnpm exec beachball publish --yes --message "applying package updates [skip ci]"
+          git fetch origin main
+      - name: Publish the Action and reusable workflows
+        if: inputs.mode == 'publish' || inputs.mode == 'action'
         env:
-          REPOSITORY: ${{ vars.REFRACTO_ACTION_REPOSITORY }}
-          # It only needs to change files and workflows in that repository.
-          GH_TOKEN: ${{ secrets.REFRACTO_ACTION_TOKEN }}
-        run: |
-          if [ -z "$REPOSITORY" ] || [ -z "$GH_TOKEN" ]; then
-            echo "::notice::The Refracto Action and workflows weren't published, because its public repository isn't set up."
-            exit 0
-          fi
-          # Beachball changed the version on the main branch.
-          git pull --ff-only
-          node packages/refracto/action/publishAction.ts "$REPOSITORY"
-      - name: Report skipped publication
-        if: env.NODE_AUTH_TOKEN == ''
-        run: echo "::notice::Package publication skipped because NPM_TOKEN is not configured."
+          DEPLOY_KEY: ${{ secrets.REFRACTO_ACTION_DEPLOY_KEY }}
+        run: bash packages/refracto/action/publish.sh --publish

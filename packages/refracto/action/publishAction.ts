@@ -2,6 +2,7 @@ import { cp, mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { runCommand } from "../src/project/processes.ts"
+import { ACTION_REPOSITORY } from "../src/review/workflowPath.ts"
 import { createAction } from "./createAction.ts"
 
 const SOURCE = path.join(import.meta.dirname, "..", "..", "..")
@@ -10,13 +11,12 @@ const SOURCE = path.join(import.meta.dirname, "..", "..", "..")
 export const PUBLIC_FILES = {
   ".github/workflows/dashboard.yml": ".github/workflows/refracto-dashboard.yml",
   ".github/workflows/review.yml": ".github/workflows/refracto-review.yml",
+  ".github/workflows/release.yml": "packages/refracto/action/release.yml",
   "README.md": "packages/refracto/action/README.md",
   LICENSE: "packages/refracto/LICENSE"
 }
 
-/** The GitHub CLI answers when git asks for a password. So the token is in no address, no file, and no error message. */
 const CLONE_SETTINGS = [
-  "credential.https://github.com.helper=!gh auth git-credential",
   "user.name=github-actions[bot]",
   "user.email=41898282+github-actions[bot]@users.noreply.github.com",
   "core.autocrlf=false"
@@ -26,7 +26,7 @@ export interface Publication {
   /** The address of the public repository. */
   remote: string
   version: string
-  /** Prepares everything, and leaves out the push. */
+  /** Ask Git to check the push without changing any remote refs. */
   isTrial?: boolean
 }
 
@@ -35,6 +35,10 @@ export interface Publication {
  * `v1` moves to the newest version. Returns false when the repository already has this version.
  */
 export async function publishAction({ remote, version, isTrial = false }: Publication): Promise<boolean> {
+  if (!/^\d+\.\d+\.\d+$/.test(version)) {
+    throw new Error("The Action requires a stable package version.")
+  }
+
   const directory = await mkdtemp(path.join(tmpdir(), "refracto-action-"))
   const git = (...args: string[]) => runGit(directory, args)
 
@@ -42,6 +46,10 @@ export async function publishAction({ remote, version, isTrial = false }: Public
     await git("clone", ...CLONE_SETTINGS.flatMap((setting) => ["--config", setting]), remote, ".")
 
     if (await git("tag", "--list", `v${version}`)) {
+      if (isTrial) {
+        await git("push", "--dry-run", "origin", "HEAD:main")
+      }
+
       return false
     }
 
@@ -52,11 +60,23 @@ export async function publishAction({ remote, version, isTrial = false }: Public
     await git("commit", "--allow-empty", "--message", `v${version}`)
     const major = `v${version.split(".")[0]}`
     await git("tag", `v${version}`)
+    const latest = await git("tag", "--list", `${major}.*.*`, "--sort=-version:refname")
+
+    if (latest.split("\n")[0] !== `v${version}`) {
+      throw new Error(`Refusing to move ${major} back to v${version}.`)
+    }
+
     await git("tag", "--force", major)
 
-    if (!isTrial) {
-      await git("push", "--atomic", "origin", "HEAD:main", `refs/tags/v${version}`, `+refs/tags/${major}`)
-    }
+    await git(
+      "push",
+      ...(isTrial ? ["--dry-run"] : []),
+      "--atomic",
+      "origin",
+      "HEAD:main",
+      `refs/tags/v${version}`,
+      `+refs/tags/${major}`
+    )
 
     return true
   } finally {
@@ -87,27 +107,23 @@ async function runGit(directory: string, args: readonly string[]): Promise<strin
 }
 
 if (import.meta.main) {
-  const [repository, option] = process.argv.slice(2)
+  const [mode, argument] = process.argv.slice(2)
 
-  if (repository === "--export" && option) {
-    const target = path.resolve(option)
+  if (mode === "--export" && argument) {
+    const target = path.resolve(argument)
     await mkdir(target)
     await exportAction(target)
     process.stdout.write(`Wrote the Action and workflows to ${target}.\n`)
     process.exit(0)
   }
 
-  if (!repository || repository.startsWith("-") || (option && option !== "--dry-run")) {
-    console.error(
-      "Usage: node packages/refracto/action/publishAction.ts <owner/name> [--dry-run] | --export <new-directory>"
-    )
+  if ((mode !== "--dry-run" && mode !== "--publish") || !argument) {
+    console.error("Usage: publishAction.ts --dry-run <version> | --publish <version> | --export <new-directory>")
     process.exit(1)
   }
 
-  const manifest = await readFile(path.join(SOURCE, "packages/refracto/package.json"), "utf8")
-  const { version }: { version: string } = JSON.parse(manifest)
-  const isTrial = option === "--dry-run"
-  const isNew = await publishAction({ remote: `https://github.com/${repository}.git`, version, isTrial })
+  const isTrial = mode === "--dry-run"
+  const isNew = await publishAction({ remote: `git@github.com:${ACTION_REPOSITORY}.git`, version: argument, isTrial })
   const outcome = isTrial ? "would get" : "now has"
-  process.stdout.write(`${repository} ${isNew ? outcome : "already has"} v${version}.\n`)
+  process.stdout.write(`${ACTION_REPOSITORY} ${isNew ? outcome : "already has"} v${argument}.\n`)
 }

@@ -42,5 +42,5 @@ jobs:
             echo '```ts'
             printf 'const PUBLISHED_IMAGE: PublishedImage | null = {\n  builtFrom: "%s",\n  address: "%s"\n}\n' "$name" "$digest"
             echo '```'
-            echo "Everyone can download it, as long as this repository is public."
+            echo "Check that the container package is public before publishing to npm."
           } | tee -a "$GITHUB_STEP_SUMMARY"

@@ -62,7 +62,16 @@ it.concurrent("changes nothing when the version is already there, or in a trial"
   expect(await git(published, "show-ref")).toBe(before)
 })
 
-it.each(Object.entries(PUBLIC_FILES).filter(([file]) => file.endsWith(".yml")))(
+it.concurrent("refuses to move an existing major tag backwards", async () => {
+  const remote = path.join(directory, "older")
+  await cp(published, remote, { recursive: true })
+  const before = await git(remote, "show-ref")
+
+  await expect(publishAction({ remote, version: "1.1.0" })).rejects.toThrow("Refusing to move v1 back")
+  expect(await git(remote, "show-ref")).toBe(before)
+})
+
+it.each(Object.entries(PUBLIC_FILES).filter(([file]) => /\/(review|dashboard)\.yml$/.test(file)))(
   "publishes %s without anything that only this repository has",
   async (_file, source) => {
     const content = await readFile(path.join(import.meta.dirname, "../../..", source), "utf8")

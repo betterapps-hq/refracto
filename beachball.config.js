@@ -2,7 +2,7 @@
 
 /**
  * Beachball manages versioning and changelogs for the workspace packages.
- * Contributors run `pnpm change` to add change files; `pnpm release` bumps
+ * Contributors run `pnpm change` to add change files. The release workflow bumps
  * versions, updates changelogs, and publishes.
  *
  * @type {import("beachball").BeachballConfig}

@@ -18,10 +18,11 @@ You need something that runs Linux containers:
 
 It makes no difference which one each person has. The browser, the fonts, and the settings are all in the image.
 
-Add three development dependencies. `playwright` has to be the version that drives the browser in the image:
+Run `npx @better-apps/refracto-cli init` to install the packages and configure the container runner. For manual setup,
+install the packages below. The Playwright client must match the image’s major and minor version.
 
 ```sh
-pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli @better-apps/refracto-container playwright@~1.62.0
+npm install --save-dev @better-apps/refracto @better-apps/refracto-cli @better-apps/refracto-container playwright@~1.62.0
 ```
 
 Then add a `refracto.config.ts` next to the project's `package.json`:

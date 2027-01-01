@@ -34,8 +34,13 @@ npx refracto run
 npx refracto open
 ```
 
-Review and approve the screenshots. Commit `.refracto/baselines`, the generated config and workflow, and the changes to
-your package manifest and lockfile.
+Review and approve the screenshots. Commit the generated config and workflow, your package manifest and lockfile, and
+the following files from `.refracto/`.
+
+- `baselines/` holds JSON records of approved screenshot hashes and accessibility results. These stay in Git even when
+  the dashboard stores the screenshots in cloud storage.
+- `.gitignore` keeps screenshots, local runs, caches, and Storybook builds out of Git.
+- `settings.json` is optional. Commit it if you customize the project’s checks.
 
 ### Why the generated config uses a container
 
@@ -223,7 +228,7 @@ Set `fork-storybooks: true` only when every preview has its own isolated origin.
 
 ## Approve a change
 
-Check out the branch and run `pnpm exec refracto run`, then `pnpm exec refracto open`. Commit the changed files in
+Check out the branch and run `npx refracto run`, then `npx refracto open`. Commit the changed files in
 `.refracto/baselines`, and the check runs again.
 
 ## Versions

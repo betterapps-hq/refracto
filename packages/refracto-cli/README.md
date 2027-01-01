@@ -5,13 +5,13 @@ The `refracto` command, for people, scripts, and agents. It captures and reviews
 
 ## Install it
 
-Install the CLI alongside Refracto in your project.
+To [set up a project](#add-refracto-to-a-repository), run the wizard from your Git repository.
 
 ```sh
-pnpm add --save-dev @better-apps/refracto @better-apps/refracto-cli playwright@~1.62.0
+npx @better-apps/refracto-cli init
 ```
 
-Then run `pnpm exec refracto` to see every command. The README of Refracto explains
+Then run `npx refracto` to see every command. The README of Refracto explains
 [each of them](../refracto/README.md#commands), and
 [how to use them from a script](../refracto/README.md#use-it-from-a-script).
 

@@ -40,24 +40,13 @@ Storybook only says so once the story is there, so Refracto opens it a second ti
 size, and the review app shows it. The project's own default, in `initialGlobals`, changes nothing: that is what modes are
 for.
 
-Local and cloud runs use this same pipeline. They differ only in the adapters named in the config:
+Local and hosted runs use the same pipeline. Hosted projects identify the dashboard project in a public config.
+The dashboard checks GitHub identity for CI. Storybook uploads use a signed-in account or a project upload token.
+Only the dashboard and its farm have direct access to storage.
 
 ```ts
-// refracto.config.ts: local
-export default defineConfig({
-  runner: localRunner(),
-  blobs: localFolder()
-})
-
-// The same project, captured in the image that the whole team shares, with images and runs in Cloudflare R2
-const bucket = r2({ accountId, bucket: "refracto", accessKeyId, secretAccessKey })
-const objects = projectObjects(bucket, { organization: "acme", project: "shop" })
-
-export default defineConfig({
-  runner: containerRunner(),
-  blobs: imagesIn(objects),
-  records: { ...localFiles(), ...runsIn(objects) } // baselines stay in git
-})
+// Managed project. A self-hosted project also specifies its dashboard origin.
+export default { projectId: "shop" }
 ```
 
 ## Structure
@@ -166,7 +155,7 @@ interface RunStore {
 interface BaselineStore {
   loadBaselines(scope: BaselineScope, keys?: readonly string[]): Promise<BaselineManifest | null> // keys: only those are needed
   findPreviousBaselines(scope: BaselineScope, keys?: readonly string[]): Promise<readonly BaselineManifest[]> // same system and browser, other environments, newest first
-  updateBaselines(scope: BaselineScope, changes: AsyncIterable<BaselineChange>): Promise<string | null> // the new commit
+  updateBaselines(scope: BaselineScope, changes: AsyncIterable<BaselineChange>): Promise<string | null> // hosted snapshots return null
 }
 /**
  * A run in slices. Each one is the run with only some of its results, and with only what people decided about those. All
@@ -247,8 +236,8 @@ Everything outside of `adapters/github/` asks a contract and doesn't know which 
 | `PullRequests` | Where do the statuses and the comment go? |
 | `RepositoryList` | Which repositories can this person see, and [what is in them](#finding-the-storybooks-in-a-repository)? |
 
-- **What is the same for every host exists once.** `gitBaselines` has the rules for approvals, and starts again when someone
-  else committed first. `reviewComment.ts` decides what a comment says. An adapter only reads, writes, and draws.
+- **What is the same for every host exists once.** `storedBaselines` has the rules for approvals, and starts again when someone
+  else saved first. `reviewComment.ts` decides what a comment says. An adapter only reads, writes, and draws.
 - **Few places choose a host.** `ciProviders.ts` has the list for build machines. On a server, only `worker.ts` and
   `farmWorker.ts` name one.
 - **What only one host can do isn't part of a contract.** Only two commands know GitHub. `refracto ci follow` needs a
@@ -273,11 +262,11 @@ the contract is wrong and changes first.
 | `BaselineScope` carries the whole environment, not only its ID | A store has to match the system and browser without taking an ID apart |
 | Each result holds the environment it was compared with and the violations accepted before the run, instead of the run holding one previous environment | Stories in the same run can have their newest approved image in different environments |
 | `BaselineEntry.image` can be null | Someone can ignore a new story's accessibility issues before they approve its image |
-| `BaselineEntry.failure` was added, and only for stories that fail | A failure that is already on main doesn't block other branches, and CI starts from a fresh clone, so it only knows what is committed |
-| `BaselineEntry.flaky` was added, and only for stories that someone marked | A flaky story shouldn't block any branch, so the mark has to be committed like an approval |
+| `BaselineEntry.failure` was added, and only for stories that fail | A failure that is already on main doesn't block other branches, and CI reads the approved snapshot for the branch |
+| `BaselineEntry.flaky` was added, and only for stories that someone marked | A flaky story shouldn't block any branch, so the dashboard saves the mark in the approved snapshot |
 | `BaselineEntry.ignored` was added, and only for stories that mark an element | The comparison needs the approved image without those elements. A run on main can draw that one again, but not the one with them |
-| `BaselineStore` can load the baselines of some keys, and `BranchFiles` commits many files at once | Each component has a file of its own, and an approval should neither read all of them nor make a commit for each |
-| A decision gets the run in slices, and its approvals go to GitHub in groups that end up in one commit | A run can have more results than fit into memory. Whether a run is approved only becomes clear after its last result, so a decision reads the slices several times and never keeps them |
+| `BaselineStore` reads and updates a branch snapshot | A conditional write protects concurrent reviews, including reviews that span multiple browsers |
+| A decision reads a run in slices | Whether a run is approved only becomes clear after its last result. A decision can read the slices several times without holding the whole run in memory |
 | `RunStore` gained `openRun` and `openRuns`, and the server's lists come one by one (`StreamedSource`) | A page about all results of a run would otherwise hold them all. The answer is the same JSON, but it's written while the slices pass by, and a page that needs the best few keeps only those |
 | `Reporter.write` also receives the summary | Otherwise each reporter would decide for itself whether a run passed |
 | A store that several machines use has `started`, next to its runs | The dashboard shows a run while its pictures are taken. A run without results isn't a `RunRecord`, and keeping it apart means that nothing else has to expect one |
@@ -286,7 +275,7 @@ the contract is wrong and changes first.
 ### Checks on the foundation
 
 - Adding an adapter to an existing area needs no engine change. The container and R2 were the test. The container needed none.
-  R2 split `RecordStore` in two, because runs live in the bucket and baselines in git, and gave `read` an optional length, so
+  R2 stores both runs and approved snapshots. Its `read` accepts an optional length so
   that the dashboard can learn a picture's size without downloading it.
 - Even that took about 7 seconds for the 190 pictures of a run with 93 changed stories. A Worker waits for six files at a time,
   and Cloudflare runs several copies of it, which don't share what they remember. So a run is saved with the sizes of its
@@ -351,7 +340,7 @@ each thing it loads or does. Two sources exist: `createLocalSource` reads the ru
   comes back, as with `refracto reject <story>`. `decisionOrder.test.ts` checks these rules for every order of decisions.
 - **A required reviewer holds the approvals back.** The hosted dashboard saves who was asked in its database, by pull request, so
   the next run asks them again. What they said is saved in the run, together with its decisions, so two people who answer at
-  the same moment can't overwrite each other. The run commits nothing until the last required one has approved every picture.
+  the same moment can't overwrite each other. The snapshot stays unchanged until the last required one has approved every picture.
   `answers.ts` has these rules. Until someone has answered, `showOwnDecisions.ts` shows them the pictures as undecided, because
   an approval that is there already is easy to repeat without looking.
 - **Whoever rejected something can always change their mind.** Nobody else can lift their rejection, so "Change your review"
@@ -385,10 +374,7 @@ each thing it loads or does. Two sources exist: `createLocalSource` reads the ru
   page larger, both sheets go on in the colors at the picture's edge, because its size isn't a change. Lists show the story as
   people know it, and so do accessibility issues, which can be about an ignored element. In a fresh clone, a run on main
   brings back the picture without the elements, so a story that changes after that can be compared and approved.
-- **"Open in Storybook" only opens the build of the run on screen.** The hosted dashboard has one for each run. On your own
-  computer, Refracto keeps one Storybook, `.refracto/storybook`, and notes in it which run it was built for. A new build
-  removes the note first, so a build that fails belongs to no run. In a run without a Storybook the link is turned off and
-  says why. While the Storybook is on its way, it says "Uploading".
+- **Open in Storybook** opens the project’s published site from the library and a specific CI build from a run.
 - **An accessibility issue is one rule in one story**, with every element that breaks it outlined. Baselines remember
   ignored ones the same way.
 - **Nobody approves an accessibility issue.** People can only ignore it, and they have to say why, in the app and in the
@@ -465,27 +451,23 @@ partial approvals, or further upgrades happen first. A story that no environment
 
 1. The run fails with exit code 1 and says why, for example: "Chromium changed from 151 to 152. 940 of 1,000 stories look
    the same as before. 60 look different."
-2. `refracto review` shows the stories that look different first, one at a time, largest difference first. Each needs its
-   own decision.
+2. Review the changed stories in the dashboard.
 3. One confirmation then approves the stories that look the same. Issues that were ignored in the previous environment stay
    ignored, because a new browser version doesn't make them new.
 4. Approving writes to the new environment's manifest. Runs pass or fail against that manifest alone, except for failures: a
    story that failed on main in the previous environment is still known to fail, until the new manifest has the story.
 
-`refracto approve --all` leaves out the stories that look different, and those whose old image isn't on this machine, so nobody
-can approve them without naming them. It still approves changed, removed, and simply new stories, except a changed story whose
-approved image isn't on this machine and a new story whose two captures disagreed.
 Upgrading the browser in its own pull request keeps upgrade differences apart from design changes.
 
 ## Where data lives
 
 | Data | Location | In git? |
 |---|---|---|
-| Images, named by the SHA-256 of the PNG file | `.refracto/images/`, or `images/` in R2 | No, unless a team commits its local folder |
+| Images, named by the SHA-256 of the PNG file | `images/` in project storage | No |
 | Small copies of images wider than 640 pixels, as WebP | Beside the images, or `previews/` in R2 | No |
-| Baselines, with a file for each component: one sorted line per story and mode, with its image hash, its ignored accessibility issues, and how it fails on main | `.refracto/baselines/<environment>/<component>.json` | Yes |
-| [What runs let pass](#what-a-projects-runs-let-pass) | `.refracto/settings.json` | Yes |
-| Run records and review decisions, in [small files](#how-a-run-is-saved) | `.refracto/runs/`, or beside the images in R2 | No |
+| Hosted baselines for all browsers of a branch | `baselines/main` or `baselines/<branch hash>` in project storage | No |
+| [What runs let pass](#what-a-projects-runs-let-pass) | `refracto.settings.json` | Yes |
+| Run records and review decisions, in [small files](#how-a-run-is-saved) | `runs/` in project storage | No |
 
 In R2, each project has a folder of its own, `<organization>/<project>/`, and the folders are inside it. `projectObjects`
 limits a store to that folder. The code that reads runs, images, and Storybooks only gets the limited store and never learns
@@ -546,18 +528,16 @@ Workers look up a story’s baseline when they take it. A farm gets its tasks in
 baselines to find removed stories. The plan, keys, current baselines and shared file and host information still grow
 with the project.
 
-`refracto run`, `refracto ci merge` and local `refracto status` read the results in slices. The CLI keeps counts and short
+`refracto ci capture`, `refracto ci merge` and `refracto status` read the results in slices. The CLI keeps counts and short
 lists for logs. For JSON and long status lists it sorts file locations, so a failure on the last page still appears first.
 It removes the temporary files when the command finishes or reports an error.
 
-Interactive `refracto review` reads the changed pages to put the questions in order. It keeps references to the original
-stories so going back still works after a decision. It reads each story on demand and keeps at most the current, previous
-and next views. Each decision updates the saved run. The final counts include decisions made elsewhere during the review.
+The dashboard reads a branch’s approved snapshot, falling back to main until the branch has one of its own.
+The first approval on a branch starts its snapshot from main. Each update uses the object version to avoid losing
+another reviewer’s work. A merge does not promote branch approvals. Review the next CI run on main for that.
+Hosted runs never load offline baseline files.
 
-Keeping the small baseline files in git gives each branch its own baselines, and merging a branch merges its approvals. Two
-branches conflict only when they change the same story of a component or neighboring lines. An approval reads and writes the
-files of its own components only, so it takes as long in a large project as in a small one. On GitHub, it is one commit,
-however many components are in it.
+### Offline baseline files
 
 A component's file is named after its part of the story ID. If a name has capital letters or anything else that a system could
 refuse, or is longer than 64 characters, the file gets a shorter name that ends in a hyphen and a hash. Otherwise, Windows and
@@ -821,28 +801,19 @@ A story that fails blocks the merge, unless it already fails the same way on mai
 story teaches people to ignore the check. In five saved runs of a real project, the same 14 stories failed on main and on all
 four branches.
 
-`refracto failures record` records the failures of a run on main in the baselines, like ignored issues. They reach the
-other branches the way approved images do, through a commit and a merge. The alternative was to look up the latest run on main,
-but CI has no earlier runs, and the answer would change without a commit.
+Hosted CI reads failure information from the project’s approved snapshot.
 
 - **The error has to match.** The baselines hold the kind of failure and its message, and a different one is a new failure.
   Refracto leaves out the parts that vary between runs or builds: times, ports, stack lines, generated IDs and class names, and
   the copy of the page that Testing Library adds. It keeps at most 2,000 characters.
-- **Only a run on `main` or `master` can add to the list.** On another branch, `failures record` saves nothing and says why.
-  Otherwise a branch could wave its own failures through.
-- **The list shrinks when stories are fixed.** `failures record --all` replaces it with what fails now, and approving a
-  picture of a story that no longer fails takes the story off it. A run on main says when the list is out of date.
 - **Known failures stay visible.** The terminal, both report files, and the review app list and count them apart from new
   failures. In JUnit they are skipped tests.
 - **Strict accessibility still blocks.** A story with `test: "error"` allows no issues, on any branch.
 
-The gap: whoever can commit to a branch can also edit its baselines. A pull request shows that change, as it does for images.
-
 ## Flaky stories
 
 Some stories change or fail now and then, although nobody touched them. Someone can mark such a story as flaky in the review
-app. The mark is part of the story's baselines, in every mode that has one, so it is reviewed, committed and merged like an
-approval.
+app. The mark is part of the story's baselines, in every mode that has one, so it follows the same branch rules as an approval.
 
 - **A changed picture or a failure in a flaky story doesn't block the merge.** The most common flaky story is one whose
   interaction test sometimes fails, so leaving failures out would miss the point.
@@ -871,7 +842,7 @@ review, unless [the project's settings](#what-a-projects-runs-let-pass) say othe
 
 ## What a project's runs let pass
 
-Three settings are in `.refracto/settings.json`, in the project's folder:
+Three settings are in `refracto.settings.json`, in the project's folder:
 
 | Setting | Without the file | What it does |
 |---|---|---|
@@ -879,7 +850,7 @@ Three settings are in `.refracto/settings.json`, in the project's folder:
 | `flakyAfterRuns` | `null`, for never | A story that was unstable in this many of the last 50 runs counts as flaky |
 | `blocksNewIssues` | `true` | New accessibility issues need a decision |
 
-- **They are in git,** like approvals. So a change to them is reviewed, belongs to its branch, and can be reverted. The
+- **Project settings live in Git.** So a change to them is reviewed, belongs to its branch, and can be reverted. The
   dashboard opens a pull request with the person's own GitHub account. The project's folder already has `.refracto`, and
   `refracto.config.ts` is code, which nothing should rewrite.
 - **A run applies them after it has compared everything** (`applyChecks.ts`). What it saves for `--only-changed` is from
@@ -1001,11 +972,11 @@ The publisher's `authorize` method leaves room for an answer without fixing one 
    sign-in, because GitHub loads them that way. The card's address holds the run's state, its counts, and the commit,
    and nothing else, so nobody can use it to show words of their own. Anyone who has a picture's address or hash can see
    it, so in a public repository the approved pictures are public too.
-6. **Approve.** In the dashboard, or on a computer with `refracto run` and `refracto open`. Either way the approval becomes a
-   commit with the new baselines, which starts the check again.
+6. **Approve.** Reviewers save their decisions in the dashboard. The last required approval updates the snapshot
+   for the run’s branch in project storage.
 
-**Forks.** The first workflow has no secrets, so anyone's pull request can run it. GitHub runs the second with
-code from the default branch. The dashboard checks the publishing job's GitHub identity and writes to R2 through its
+**Forks.** The capture job needs a GitHub identity for access to hosted baselines. A fork without that permission cannot
+capture against the project. GitHub runs the publishing workflow from the default branch. The dashboard checks the publishing job's GitHub identity and writes to R2 through its
 own binding. Neither workflow receives R2 keys. The publisher treats pull request results as data. GitHub says which branch and
 commit they belong to, and every run gets a new ID, so none can replace another. Refracto checks every value in a part, and
 refuses approvals, links that run code, and values it doesn't know, such as a new status. One bad value could otherwise keep
@@ -1047,22 +1018,20 @@ review is there sooner, because everything is installed by the time the pictures
 - **Later attempts are saved at the end.** GitHub doesn't document that it announces the start of a run that someone
   starts again. If it doesn't, the Storybook arrives together with the results.
 
-**Baselines stay in git**, so an approval belongs to its branch, reverting a change reverts its approval, and there is no
-database. The dashboard commits with the reviewer's own GitHub access. GitHub then decides who may push, and the commit names
-the person who approved. It never commits to the main branch, and it can't commit to a fork.
+**Storybook publishing.** A project ID selects the destination. A signed-in reviewer or a project token can request
+a 30-minute upload session. The CLI uploads assets and replaces the project’s Storybook manifest only after every
+file is present. Concurrent uploads use conditional writes. The stable link is `/projects/<id>/storybooks/production/`.
+Revoking a project token invalidates its sessions. Only CI produces screenshot runs.
 
 ## The check in other repositories
 
 Any repository calls the check with one `uses:` line. [Its README](../action/README.md) shows how.
 
-- **A hosted dashboard is a second line.** `.github/workflows/refracto-dashboard.yml` saves the runs, with the stores in the
-  project's `refracto.config.ts`. It is a workflow of its own, so that the one that runs a pull request's code needs no
-  permission to write and gets no secret.
-- **It is a reusable workflow**, because a single action can't start several machines. The source is
-  `.github/workflows/refracto-review.yml`, and this repository uses the same file. It needs nothing from here: only GitHub's
-  own actions, and the `refracto` command that the project installs.
-- **Managed cloud uses the Action.** Dashboard setup and `refracto init` generate a checkout step followed by
-  `betterapps-hq/refracto-github-action@v0`. GitHub runners and custom farms use the reusable workflow for parallel jobs.
+- **Capture** uses `betterapps-hq/refracto-github-action@v0` for managed and self-hosted farms.
+  Capture reads `projectId` and `dashboard` from the Storybook folder’s config unless the workflow overrides them.
+  Self-hosters who choose GitHub runners use the reusable `review.yml` workflow, which can start several machines.
+- **Publishing** runs in a separate `refracto-publish.yml` workflow on the default branch. It calls `dashboard.yml`
+  with the project’s dashboard address. The dashboard verifies the GitHub identity and writes to storage.
 - **Each release copies it** to a small public repository and tags it with the package's version, as Chromatic does with
   `chromaui/action`. `packages/refracto/action/publishAction.ts` does this. A change to the workflow alone also needs a
   change file for `@better-apps/refracto`, or no release picks it up.
@@ -1491,7 +1460,7 @@ and a Cloudflare Worker, so it waits for approval to create them.
 | Browsers | Chromium, Firefox, WebKit, Edge | | |
 | Capture runners | Local Playwright | One shared Linux image | The same image on cloud servers, Playwright Workspaces on Azure |
 | Blob storage | Local folder | Cloudflare R2 | Azure Blob, other S3-compatible |
-| Records | Local files | Runs in Cloudflare R2, baselines on a GitHub branch | |
+| Records | Local files | Runs, approvals and baseline snapshots in Cloudflare R2 | |
 | Dashboard | On your own computer | Cloudflare Workers, for one project or for several organizations | |
 | CI | Exit codes | GitHub Actions, for any repository | Azure DevOps, generic fallback |
 | Reports | JSON, JUnit | | SARIF |
@@ -1799,7 +1768,7 @@ Two changes cut that without losing coverage:
 - **Skip an unused step.** Axe downloads every stylesheet again for one experimental rule that is off by default. Skipping that
   made axe about 20% faster and found the same violations. It turns back on if a project enables the rule.
 
-Results are kept in `.refracto/cache/`, outside git. The cache is safe to delete, and CI can save it between runs. Each list
+Results are kept in the runner’s temporary directory, outside git. The cache is safe to delete, and CI can save it between runs. Each list
 of stabilizers has results of its own, because a stabilizer can change what axe finds without a trace in the fingerprint. Two modes
 share a result only when their fingerprints match, so dark mode and mobile are still checked. A project can turn checks off
 for one mode or completely.
@@ -1811,18 +1780,17 @@ results matched fresh ones. With 16 and 24 workers, reusing them brought capture
 
 | Command | Purpose |
 |---|---|
-| `refracto` | List every command. A typing mistake then never starts a build |
-| `refracto run` | Build, capture, compare, and report |
-| `refracto publish` | Build and publish the Storybook, without visual tests. Not built yet |
-| `refracto open` | Review runs in the browser. With `--run`, it opens one in the dashboard. `--storybook` opens the Storybook of a run |
-| `refracto failures` | List the stories that already fail on main. `failures record` puts them into the baselines |
+| `refracto` | Build and publish Storybook without starting a run |
+| `refracto --help` | List commands |
+| `refracto token` | Create an upload token or revoke it with `--revoke` |
+| `refracto ci capture` | Capture and compare in CI |
+| `refracto open` | Open the dashboard. Use `--storybook` for Storybook and `--run` for a CI build |
 | `refracto ci build`, `ci parts`, and `ci merge` | Share a run between several machines. Only workflows need them |
 | `refracto ci follow` | Internal, so the help and the README leave it out. Save a run for the dashboard while another GitHub workflow captures it. Azure DevOps needs its own way to follow a run |
 | `refracto status` | Say how the latest run stands. `--json` prints it for scripts and agents, with the paths of the pictures |
 | `refracto status --run` | Get the newest run of a pull request from GitHub, through the GitHub CLI, and say how it stands. It stays out of the list of runs, so nobody approves another branch's pictures by mistake |
-| `refracto review` | Step through changes in the terminal and decide on each one |
-| `refracto ignore` | Ignore new accessibility issues without prompts, for named stories or `--all`. It needs a `--reason` |
-| `refracto approve` and `refracto reject` | Decide on images without prompts, for named stories or `--all`. `reject` also rejects the new accessibility issues of these stories. `approve --all` skips changed stories whose approved image isn't on this machine, new stories that are unstable and, after a browser upgrade, stories that look different |
+| `refracto ignore` | Ignore new accessibility issues for named stories with `--run` and `--reason` |
+| `refracto approve` and `refracto reject` | Decide on named stories in a dashboard run with `--run` |
 | `refracto flaky` | Mark stories as flaky, or take the mark off with `--off` |
 | `approve`, `reject`, `ignore`, and `flaky` with `--run` | Send the decision to the dashboard, which checks it like one from the review app. They always need names, because `--all` would approve what nobody has seen. They suggest the ID of the run, because the number of a pull request can mean a newer run by then |
 

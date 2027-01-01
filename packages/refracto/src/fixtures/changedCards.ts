@@ -1,11 +1,7 @@
-import { gitBaselines } from "../adapters/gitBaselines.ts"
 import type { RecordStore } from "../contracts/recordStore.ts"
 import type { RunRecord } from "../contracts/runRecord.ts"
-import { memoryBranchFiles } from "./memoryBranchFiles.ts"
 import { memoryRecords } from "./memoryRecords.ts"
 import { createResult, createRun } from "./results.ts"
-
-const folder = ".refracto/baselines"
 
 /** The story that fails, where there is one. */
 export const BROKEN = "broken"
@@ -15,8 +11,7 @@ export async function changedCards(
   storyIds: readonly string[] = ["card", "icon"],
   { hasFailure = false, oldImage = "old" } = {}
 ) {
-  const { commits, files } = memoryBranchFiles("cards")
-  const records: RecordStore = { ...memoryRecords(), ...gitBaselines(files, { folder }) }
+  const records: RecordStore = memoryRecords()
 
   const broken = createResult({
     key: `${BROKEN}/default`,
@@ -63,5 +58,5 @@ export async function changedCards(
     return Object.fromEntries(Object.entries(entries).map(([key, { image }]) => [key.split("/")[0], image]))
   }
 
-  return { commits, files, records, run, readImages }
+  return { records, run, readImages }
 }

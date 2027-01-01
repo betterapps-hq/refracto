@@ -1,4 +1,3 @@
-import { omit } from "es-toolkit"
 import { imagesIn, runsIn } from "../adapters/objectStorage.ts"
 import { storybookUpload } from "../adapters/storybookUpload.ts"
 import type { ObjectStore, ObjectVersion } from "../contracts/objectStore.ts"
@@ -6,6 +5,7 @@ import { contentTypeOf } from "../engine/contentTypes.ts"
 import { proveRun } from "../farm/proveRun.ts"
 import { dashboardAddress } from "../reviewAddress.ts"
 import type { ResolvedConfig } from "./config.ts"
+import { storedBaselines } from "./storedBaselines.ts"
 
 /** A publisher never opens the customer's bucket. The dashboard resolves the project from the signed audience. */
 export function dashboardEndpoint(address: string, folder: string, action: "capture" | "publish") {
@@ -100,8 +100,7 @@ export function dashboardPublisher(address: string, folder: string, run: string,
   return (config: ResolvedConfig): ResolvedConfig => ({
     ...config,
     blobs: imagesIn(objects),
-    // Keep the checked-out baselines, but always publish through the dashboard.
-    records: { ...omit(config.records, ["publishReview"]), ...runsIn(objects) },
+    records: { ...storedBaselines({ read: (key) => objects.read(key) }), ...runsIn(objects) },
     storybooks: storybookUpload(
       objects,
       contentTypeOf,

@@ -12,7 +12,6 @@ import { plural } from "@better-apps/refracto/plural"
 import type { ReviewSubmission, Verdict } from "@better-apps/refracto/review/model"
 import { uniq } from "es-toolkit"
 import {
-  checkNames,
   findByName,
   findStories,
   listIssues,
@@ -208,7 +207,7 @@ export async function markFlakyThere(
 async function openRun(
   /** Null for a command that is about the whole run. */
   names: readonly string[] | null,
-  { run: name, project, all = false, json = false }: DecisionFlags & OtherRunFlags,
+  { run: name, project, json = false }: DecisionFlags & OtherRunFlags,
   keys: KeyStore
 ): Promise<OpenRun> {
   if (name === undefined) {
@@ -220,15 +219,11 @@ async function openRun(
 
   const typed = `${repeatOption("run", name)}${repeatProject(project)}`
 
-  if (all) {
-    throw new CommandError("Name each story. --all only works for a run on this computer.", {
+  if (names?.length === 0) {
+    throw new CommandError("Name the stories to decide on.", {
       code: "namesNeeded",
       next: `refracto status${typed} --json`
     })
-  }
-
-  if (names) {
-    checkNames(names, {}, typed)
   }
 
   const dashboard = await openDashboard(project ?? readProjectOfRun(name), keys)

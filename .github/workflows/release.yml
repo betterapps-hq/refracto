@@ -88,12 +88,12 @@ jobs:
           node packages/refracto/action/publishAction.ts --export ./.refracto-action
           pnpm --filter @better-apps/refracto-cli run build:storybook --output-dir "$PWD/release-test/storybook"
           cp packages/refracto-cli/refracto.config.ts release-test/
-          mkdir -p release-test/.refracto
-          cp -R packages/refracto-cli/.refracto/baselines release-test/.refracto/
           cd release-test
           npm pkg set type=module
       - name: Try the generated Action with the packed CLI
         if: inputs.mode == 'preview'
+        # Every screenshot in this isolated project is new and needs review.
+        continue-on-error: true
         uses: ./.refracto-action
         with:
           folder: release-test
@@ -102,6 +102,11 @@ jobs:
           capture-on: github
           # Generated tarballs change independently of the tracked lockfile used for the Action cache.
           install: "npm ci --no-audit --no-fund # ${{ github.run_id }}-${{ github.run_attempt }}"
+      - name: Check that the packed Action captured every story
+        if: inputs.mode == 'preview'
+        run: |
+          jq -e '.summary.total > 0 and .summary.new == .summary.total and .summary.failed == 0 and
+            (.results | length) == .summary.total' "$REFRACTO_DATA_DIR"/runs/*/report.json
       - name: Preview the version bump
         if: inputs.mode == 'preview'
         run: |

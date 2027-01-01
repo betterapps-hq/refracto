@@ -3,6 +3,7 @@ import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
 import type { Proposal, ProposalResult, PullRequestLink } from "@better-apps/refracto/contracts/proposals"
 import type { RepositoryAccess, RepositoryHost } from "@better-apps/refracto/contracts/repositoryHost"
 import type { RepositoryList } from "@better-apps/refracto/contracts/repositoryList"
+import { quote } from "@better-apps/refracto/review/writeWorkflow"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vite-plus/test"
 import { accountAt } from "./fixtures/accounts.ts"
 import { memoryBucket } from "./fixtures/memoryBucket.ts"
@@ -174,7 +175,7 @@ describe("the pull request", () => {
     const text = proposal?.write(null)
     expect(text).toContain("- uses: betterapps-hq/refracto-github-action@v0")
     expect(text).toContain("capture-on: refracto\n")
-    expect(text).toContain(`dashboard: ${ADDRESS}/projects/${shop}`)
+    expect(text).toContain(`project-id: ${quote(shop)}`)
   })
 
   it("writes the explicit GitHub choice in the proposed workflow", async () => {

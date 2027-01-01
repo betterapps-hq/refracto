@@ -2,6 +2,7 @@ import path from "node:path"
 import { writeFileSafely } from "@better-apps/refracto/adapters/files"
 import { CommandError } from "@better-apps/refracto/commandError"
 import { runCommand } from "@better-apps/refracto/project/processes"
+import { MANAGED } from "@better-apps/refracto/reviewAddress"
 import { isCancel } from "@clack/prompts"
 import { findTextStream, print, printJson } from "../output.ts"
 import { drawSetup, type SetupPart, type SetupView } from "../screens/drawSetup.ts"
@@ -14,12 +15,15 @@ import {
   chooseNear,
   findRepository,
   findStorybooks,
+  PUBLISH_PATH,
+  packageChoices,
   planSetup,
+  publisherFile,
   type CaptureSettings,
   type SetupFile,
   type SetupPlan
 } from "./planSetup.ts"
-import { confirmSetup, pickStorybook } from "./prompts.ts"
+import { confirmSetup, pickStorybooks } from "./prompts.ts"
 
 const FRAME_MS = 100
 
@@ -63,15 +67,24 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
     })
   }
 
-  const folder = storybooks.length === 1 ? storybooks[0]! : await pickStorybook(storybooks)
+  const selection = storybooks.length === 1 ? storybooks : await pickStorybooks(await packageChoices(root, storybooks))
 
-  if (isCancel(folder)) {
+  if (isCancel(selection) || !selection.length) {
     return STOPPED_EXIT_CODE
   }
 
-  const plan = await planSetup(root, folder)
-  const parts = listParts(plan)
-  const isThere = parts.every(({ state }) => state === "there")
+  const folders = selection.map((folder) => (folder === "." ? "" : folder))
+  const multiple = folders.length > 1
+  const plans = await Promise.all(folders.map((folder) => planSetup(root, folder, multiple)))
+  const plan = plans[0]!
+  const { folder } = plan
+  const isThere = plans.every((item) => listParts(item).every(({ state }) => state === "there"))
+
+  if (multiple && (flags.projectId || flags.dashboard?.includes("/projects/"))) {
+    throw new CommandError("Each Storybook needs its own project ID. Use --cwd to link just one package.", {
+      code: "invalidOption"
+    })
+  }
 
   if (!isThere && !yes && !canAsk) {
     throw new CommandError("Without a terminal, nobody can agree to what this adds. Say so with --yes.", {
@@ -80,28 +93,84 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
     })
   }
 
-  const files = [plan.config]
-  let capture: CaptureSettings | null = null
+  const files = plans.map((item) => item.config)
+  const projects = new Map<string, CaptureSettings>()
+  const notes: string[] = []
+  let workflow: string | undefined
+  let publisher = plan.publisher
+  let settings = flags
 
-  if (plan.workflow.write) {
-    capture = await chooseCapture(flags, root, folder, canAsk)
+  for (const item of plans) {
+    if (!item.workflow.write && item.config.content === null) {
+      continue
+    }
+
+    const capture = await chooseCapture(settings, root, item.folder, canAsk)
 
     if (!capture) {
       return STOPPED_EXIT_CODE
     }
 
-    files.push({ path: plan.workflow.path, content: plan.workflow.write(capture) })
+    if ([...projects.values()].some((known) => known.dashboardUrl === capture.dashboardUrl)) {
+      throw new CommandError("Choose a different project ID for each Storybook.", { code: "invalidOption" })
+    }
+
+    projects.set(item.folder, capture)
+    const origin = new URL(capture.dashboardUrl).origin
+    settings = { dashboard: origin, captureOn: capture.captureOn }
+    const dashboard = origin === MANAGED ? "" : `,\n  dashboard: ${JSON.stringify(origin)}`
+
+    if (item.config.content !== null) {
+      item.config.content = `export default {\n  projectId: ${JSON.stringify(capture.projectId)}${dashboard}\n}\n`
+    } else {
+      notes.push(
+        `Add projectId: "${capture.projectId}"${dashboard.replace(",\n  ", " and ")} to ${item.config.path}. Your existing settings are unchanged.`
+      )
+    }
+
+    workflow = item.workflow.write?.(capture, workflow) ?? workflow
+    publisher = publisherFile({ ...item, publisher }, capture).content ?? publisher
+  }
+
+  const capture = projects.get(folder) ?? null
+  const parts = listParts(plan).slice(0, 1)
+
+  const install = [
+    ...new Map(plans.filter((item) => item.packages.length).map((item) => [item.installAt, item])).values()
+  ]
+
+  const shared = { path: plan.workflow.path, content: workflow ?? null }
+  const publish = { path: PUBLISH_PATH, content: publisher === plan.publisher ? null : publisher }
+  files.push(shared, publish)
+
+  if (install.length) {
+    parts[0] = listParts(install[0]!)[0]!
+  }
+
+  const labels = new Map([
+    [shared, "Workflow"],
+    [publish, "Publisher"]
+  ])
+
+  for (const file of files) {
+    parts.push({
+      label: labels.get(file) ?? "Settings",
+      values: [file.path],
+      state: file.content === null ? "there" : "planned"
+    })
   }
 
   const view: SetupView = {
-    name: folder === "" ? path.basename(root) : folder,
+    name: multiple || !folder ? path.basename(root) : folder,
     step: isThere ? "done" : "ask",
     parts,
-    ...(capture && { capture: describeCapture(capture) }),
-    note: plan.wrongPlaywright
-      ? `Refracto needs Playwright 1.62, and this project has ${plan.wrongPlaywright}. Change it before the first run.`
-      : null,
-    next: listNext(plan, here),
+    ...(projects.size && {
+      capture: [...projects]
+        .map(([name, target]) => (multiple ? `${name || "."}  ` : "") + describeCapture(target))
+        .join("\n")
+    }),
+    note: notes.join("\n") || null,
+    next: multiple ? [{ command: "npx refracto", reason: "Publish all configured Storybooks" }] : listNext(plan, here),
     tick: 0
   }
 
@@ -114,13 +183,13 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
   }
 
   if (!isThere) {
-    await add(plan, files, view, terminal)
+    await add(root, install, files, view, terminal)
   }
 
   if (json) {
     printJson({
       folder: folder || ".",
-      ...(capture && { captureOn: capture.captureOn, dashboard: capture.dashboardUrl }),
+      ...(capture && { projectId: capture.projectId, captureOn: capture.captureOn, dashboard: capture.dashboardUrl }),
       added: {
         packages: plan.packages,
         files: files.flatMap(({ path: file, content }) => (content === null ? [] : [file]))
@@ -145,7 +214,7 @@ function listParts({ packages, config, workflow }: SetupPlan): SetupPart[] {
   return [
     {
       label: "Packages",
-      values: packages.length > 0 ? packages : ["@better-apps/refracto"],
+      values: packages.length > 0 ? packages : ["@better-apps/refracto-cli"],
       state: packages.length > 0 ? "planned" : "there"
     },
     file("Settings", config.path, config.content === null),
@@ -161,20 +230,24 @@ function listNext({ folder, manager }: SetupPlan, here: string): SetupView["next
 
   return [
     ...(way === "" ? [] : [{ command: `cd ${way.includes(" ") ? `"${way}"` : way}`, reason: "Go to the project" }]),
-    { command: `${run} refracto run`, reason: "Take the first pictures" },
-    { command: `${run} refracto open`, reason: "Look at them and approve them" }
+    { command: `${run} refracto`, reason: "Publish Storybook" }
   ]
 }
 
 /** Adds the packages first, because that is what can fail. Then nothing else has changed. */
-async function add(plan: SetupPlan, files: SetupFile[], view: SetupView, terminal: Terminal): Promise<void> {
-  const { folder, isWorkspaceRoot, manager, packages, root } = plan
+async function add(
+  root: string,
+  install: SetupPlan[],
+  files: SetupFile[],
+  view: SetupView,
+  terminal: Terminal
+): Promise<void> {
   const screen = showProgress({ ...view, step: "adding", parts: view.parts.map(start) }, terminal)
 
   try {
-    if (packages.length > 0) {
+    for (const { packages, manager, isWorkspaceRoot, installAt } of install) {
       const { command, args } = manager.addPackages(packages, { isWorkspaceRoot })
-      const { code, output } = await runCommand(command, args, path.join(root, folder))
+      const { code, output } = await runCommand(command, args, installAt)
 
       if (code !== 0) {
         const reason = output.trim().split("\n").slice(-REASON_LINES).join("\n")

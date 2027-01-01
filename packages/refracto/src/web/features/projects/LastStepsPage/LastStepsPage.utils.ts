@@ -16,7 +16,7 @@ export interface CheckState {
 
 export function describeCheck(steps: LastSteps): CheckState {
   const { workflowFile, address, folder, requiredChecks } = steps
-  const job = workflowFile === null ? null : findCheck(workflowFile, address)
+  const job = workflowFile === null ? null : findCheck(workflowFile, address, folder)
   // Until then, it is the name that Refracto writes into the file.
   const name = job ?? `${nameJob(folder, workflowFile === null ? [] : listJobIds(workflowFile))} / ${RESULT}`
 

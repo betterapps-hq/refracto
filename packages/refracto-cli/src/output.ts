@@ -238,7 +238,7 @@ export async function printRun(slices: SlicedRun, summary: RunSummary, reportFil
   if (summary.passed) {
     print(colors.green(run.onlyStories ? "\nNothing to review in these stories." : "\nNothing to review."))
   } else if (summary.changed + summary.new + summary.removed + summary.accessibilityFailures > 0) {
-    print(`\nRun ${colors.bold("refracto review")} to go through the results.`)
+    print(`\nRun ${colors.bold("refracto open")} to go through the results.`)
   } else {
     print("\nFix the stories that failed, then run Refracto again.")
   }
@@ -296,7 +296,7 @@ export function gatherNotes(run: RunRecord) {
       ].filter((note) => note !== null),
       outdated: outdated
         ? {
-            command: "refracto failures record --all",
+            command: "refracto runs start --all",
             reason: failing
               ? "record what fails on main, so that it doesn't block other branches."
               : "take the stories that no longer fail on main off the list."
@@ -309,7 +309,7 @@ export function gatherNotes(run: RunRecord) {
 /** Says that a run was only about named stories, and how to check the rest. Returns null for a run of every story. */
 export function describeNamedRun({ onlyStories }: RunRecord): string | null {
   return onlyStories
-    ? `This run is only about the stories you named. Use ${colors.bold("refracto run")} to check every story.`
+    ? `This run is only about the stories you named. Use ${colors.bold("refracto runs start")} to check every story.`
     : null
 }
 

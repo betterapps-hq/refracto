@@ -113,6 +113,7 @@ export function createDemoSource({ isCrowded = false }: DemoOptions = {}): Revie
     refusal: null
   }
 
+  let hasToken = false
   let details = createDemoDetails(project.name)
   const organization = createDemoOrganization()
   /** Who can open the projects that someone moved. The demo's own project has that in its details. */
@@ -385,6 +386,16 @@ export function createDemoSource({ isCrowded = false }: DemoOptions = {}): Revie
     listRepositories: async (accountId) => toNow(await newProjects.actions.listRepositories(accountId)),
     findStorybooks: async (repository) => toNow(await newProjects.actions.findStorybooks(repository)),
     loadProject: async () => ({ ...project, name: details.name }),
+    loadUploadTokenStatus: async () => ({ active: hasToken }),
+    async changeUploadToken(revoke) {
+      if (hasToken && !revoke) {
+        return null
+      }
+
+      hasToken = !revoke
+
+      return { token: revoke ? "" : "rfu_example_only_7de8c239c1b4c551dc133d937deabbcef26a9854574b2c8452" }
+    },
     loadProjectDetails: async () => ({
       ...details,
       organization: { name: organization.readName(), teams: listTeams() }

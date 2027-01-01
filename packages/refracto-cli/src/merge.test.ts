@@ -29,7 +29,7 @@ it("reports the parts as one run, and fails until every part is there", async ()
   const button = resultFor("button", { status: "unchanged", image, unstable: false })
   const card = resultFor("card", { status: "new", image, previous: null })
   const project = await createRunProject()
-  const dataDir = path.join(project.directory, ".refracto")
+  const dataDir = project.dataDir
 
   const savePart = async (index: number, result: typeof button) => {
     const part = await startPart(dataDir, { index, count: 2 }, localFolder(path.join(dataDir, "images")))
@@ -55,7 +55,7 @@ it("saves a run from another version of Refracto without the fields that only th
   const newField = { fromNewerVersion: "x" }
   const button = { ...resultFor("button", { status: "unchanged", image, unstable: false }), ...newField }
   const project = await createRunProject()
-  const dataDir = path.join(project.directory, ".refracto")
+  const dataDir = project.dataDir
   const part = await startPart(dataDir, { index: 1, count: 1 }, localFolder(path.join(dataDir, "images")))
   await part.save(sliceRun({ ...createRun([button]), ...newField }), [button.key], null)
 
@@ -70,7 +70,7 @@ it("saves a run from another version of Refracto without the fields that only th
 it("keeps what was captured for later runs, but not on a person's computer", async () => {
   const button = resultFor("button", { status: "unchanged", image, unstable: false })
   const project = await createRunProject()
-  const dataDir = path.join(project.directory, ".refracto")
+  const dataDir = project.dataDir
   const run = createRun([button])
 
   const captures = saveCaptures({
@@ -126,7 +126,7 @@ it("saves the size of each picture with the run, so that the review doesn't read
   const png = PNG.sync.write(new PNG({ width: 12, height: 8 }))
   const button = resultFor("button", { status: "new", image: hashBytes(png), previous: null })
   const project = await createRunProject()
-  const dataDir = path.join(project.directory, ".refracto")
+  const dataDir = project.dataDir
   const part = await startPart(dataDir, { index: 1, count: 1 }, localFolder(path.join(project.directory, "elsewhere")))
   await part.blobs.write(hashBytes(png), png)
   await part.save(sliceRun(createRun([button])), [button.key], null)
@@ -137,7 +137,7 @@ it("saves the size of each picture with the run, so that the review doesn't read
 
 it.each(["0/4", "5/4", "2", "1/0"])("refuses to capture part %s", async (part) => {
   const project = await createRunProject()
-  const { code, output } = await project.refracto("run", "--part", part)
+  const { code, output } = await project.refracto("ci", "capture", "--part", part)
 
   expect(code).toBe(2)
   expect(output).toContain("such as 2/4")
@@ -145,7 +145,7 @@ it.each(["0/4", "5/4", "2", "1/0"])("refuses to capture part %s", async (part) =
 
 it("finishes writing the JSON report before removing the parts it reads", async () => {
   const project = await createRunProject()
-  const dataDir = path.join(project.directory, ".refracto")
+  const dataDir = project.dataDir
   const part = await startPart(dataDir, { index: 1, count: 1 }, localFolder(path.join(dataDir, "images")))
 
   const failure = createResult({

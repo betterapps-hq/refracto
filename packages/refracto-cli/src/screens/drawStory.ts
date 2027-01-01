@@ -632,6 +632,6 @@ function listNext(
     ...(toDecide.violations
       ? [{ command: `refracto ignore ${name}${decideOptions} --reason "Fix is planned"`, reason: "" }]
       : []),
-    ...(needsFix ? [{ command: `refracto run ${name}`, reason: "Check again after a fix" }] : [])
+    ...(needsFix ? [{ command: `refracto runs start`, reason: "Check again after pushing a fix" }] : [])
   ]
 }

@@ -8,7 +8,10 @@ also [capture on many machines at once](#capture-on-a-farm).
 
 Use the [two GitHub workflows](../refracto/action/README.md#a-dashboard-for-your-team) with the dashboard's HTTPS
 address. The existing dashboard Worker handles publication at `/api/publish` or `/projects/<id>/api/publish`. It writes
-through its R2 binding. The customer repository needs no storage keys. Approved baseline manifests stay in Git.
+through its R2 binding. The customer repository needs no storage keys. The dashboard stores approved baseline snapshots
+in the project’s R2 prefix. Approve a fresh main run after deployment. Publishing Storybook works without a farm.
+Configure a lifecycle rule for expired objects under each project’s `access/uploads/` prefix. Session credentials expire
+after 30 minutes. Keep `access/upload` intact.
 
 Deploy the dashboard before switching the publishing workflow. In single-project mode set `REPOSITORY_ID` to the numeric
 GitHub repository ID to pin the repository across name reuse. Shared dashboards use the ID stored for each project. The
@@ -97,12 +100,12 @@ Worker:
 cf d1 migrations apply <database-id> --dir packages/refracto-cloudflare/migrations
 ```
 
-Looking at runs takes no GitHub account. To approve changes, people connect theirs, because an approval is a commit in
-their name. The GitHub App for this needs read and write access to **Contents**. To open the pull request with a new
-project's workflow, it also needs it to **Pull requests** and **Workflows**, and to start runs, to **Actions**. It needs
-nothing else. Its callback address is `<ADDRESS>/auth/connections/github.com/callback`. Each organization installs it on
-its own repositories. A connected account stays in the person's browser, encrypted with `SIGN_IN_SECRET`, so a new
-secret disconnects everyone.
+People can view runs through organization membership. To approve changes they connect GitHub so the dashboard can check
+repository permissions. Approvals update the project’s R2 snapshot. To open the pull request with a new project's
+workflow, the GitHub App needs write access to **Contents**, **Pull requests** and **Workflows**, and to start runs, to
+**Actions**. It needs nothing else. Its callback address is `<ADDRESS>/auth/connections/github.com/callback`. Each
+organization installs it on its own repositories. A connected account stays in the person's browser, encrypted with
+`SIGN_IN_SECRET`, so a new secret disconnects everyone.
 
 People can get notifications about mentions, answers, resolved comments, and reviews. [Novu](https://novu.co) keeps
 them. Without it, the dashboard has no bell, and everything else works. To turn them on:
@@ -149,8 +152,7 @@ To change the tables, edit `src/database/schema.ts`, or `src/database/comments.t
 In a dashboard of one project:
 
 - Whoever can see the repository on GitHub can open the dashboard and the Storybooks.
-- Whoever can push to the repository can review. An approval is a commit with the reviewer's own access, so GitHub
-  checks it again, and the rules for protected branches apply.
+- Whoever can push to the repository can review. The dashboard checks that permission before saving approvals.
 
 In a dashboard of several organizations:
 
@@ -168,10 +170,11 @@ In a dashboard of several organizations:
   everyone's name, and only their own address. Searching for someone's address doesn't tell them anything either. Text
   that people write themselves, such as comments and commit messages, stays as it is.
 - Whoever can review a project can choose who reviews its runs, and only people who can review it can be asked. While a
-  run waits for a required reviewer, approvals stay in the bucket. The last one who approves commits all of them.
+  run waits for a required reviewer, approvals stay in the bucket. The final required approval updates the branch
+  snapshot.
 - When an admin removes someone from the organization, no run waits for them anymore. If nobody else is left to wait
-  for, the approvals are committed immediately, as long as the admin can approve in that project. Otherwise, the run is
-  done once anyone who can approves it.
+  for, the dashboard saves the new baselines immediately, as long as the admin can approve in that project. Otherwise,
+  the run is done once anyone who can approves it.
 - Nobody approves with their role alone. They also have to be able to push to the repository.
 - Someone whom an admin removes can't review from that moment, and can't look after at most 5 minutes. They stay out,
   even with a new account for the same address, until an admin invites them again. Someone whom the organization
@@ -182,9 +185,11 @@ In a dashboard of several organizations:
 
 In both:
 
-- Nobody can approve changes on the main branch, or on a fork. For a fork, accept the changes on your computer.
-- Nobody can open the Storybook of a pull request from a fork, unless
-  [each run has an address of its own](#storybooks-of-forks). Its pictures and results are in the dashboard.
+- Approve the main branch’s first CI run to establish shared baselines. Branch approvals stay on that branch. Review
+  main again after merging.
+- People with review access can publish Storybook and manage the project’s upload token.
+- To open the Storybook of a fork, make sure [each run has an address of its own](#storybooks-of-forks). Its pictures
+  and results are in the dashboard.
 
 ## Save the runs of pull requests
 
@@ -290,9 +295,9 @@ before enabling reuse. Publications hold shared leases and retirement requires a
 ### Measure startup
 
 From the repository's `packages/refracto` folder, set `REFRACTO_FARM` and `REFRACTO_FARM_KEY` for a test farm. Run
-`node benchmark/farm.ts --modes project --machines 1 --build-dir .refracto/storybook` with a finished Storybook. This
-uses the browsers and modes in the current folder's Refracto config. It keeps benchmark approvals separate. The farm
-receives the Storybook and incurs normal container charges.
+`node benchmark/farm.ts --modes project --machines 1 --build-dir storybook-static` with a finished Storybook. This uses
+the browsers and modes in the current folder's Refracto config. It keeps benchmark approvals separate. The farm receives
+the Storybook and incurs normal container charges.
 
 Compare the time from requesting the farm to the first ready machine and to the first screenshot. The first interval
 includes scheduling, image preparation, loading the capture program and Playwright, starting browsers and drawing test

@@ -108,6 +108,8 @@ export interface ProjectChecks {
 export type RunStorybook = { state: "ready"; url: string } | { state: "missing" | "replaced" | "uploading" }
 
 export interface Project {
+  /** The public ID configured on the dashboard, even when it hosts just one project. */
+  id: string | null
   name: string
   /** The person who is reviewing. */
   me: Person
@@ -121,7 +123,7 @@ export interface Project {
   configFile: string | null
   /** The run that the library and the accessibility page show, or null before the first one. */
   mainRunId: string | null
-  /** The Storybook of that run. */
+  /** The Storybook published independently of the runs. */
   storybook: RunStorybook
 }
 
@@ -501,6 +503,11 @@ export interface ProjectOrganization {
   name: string
   canCreate: boolean
   teams: readonly OrganizationTeam[]
+}
+
+/** Only reviewers can manage a token. Its value is returned once, on creation. */
+export interface UploadTokenStatus {
+  active: boolean
 }
 
 /** What a project is called, where it is, and who can open it. */

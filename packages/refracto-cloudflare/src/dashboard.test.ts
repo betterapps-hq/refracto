@@ -4,6 +4,7 @@ import { githubHost } from "@better-apps/refracto/adapters/github/host"
 import { imagesIn, runsIn } from "@better-apps/refracto/adapters/objectStorage"
 import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
 import { fakeGit } from "@better-apps/refracto/fixtures/fakeGit"
+import { baselineKey } from "@better-apps/refracto/project/storedBaselines"
 import type { RunStorybook } from "@better-apps/refracto/review/model"
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test"
 import { accessByRepository } from "./accessByRepository.ts"
@@ -181,6 +182,7 @@ async function openDashboardOf(
     approve,
     bucket,
     commits: github.commits,
+    baselines: async () => new TextDecoder().decode((await objects.read(baselineKey("feature/buttons")))?.bytes),
     pullRequests: github.pullRequests,
     trouble: github.trouble,
     send,
@@ -353,7 +355,13 @@ it("links every run to its own Storybook, if it has one", async () => {
     state: "ready",
     url: `/projects/shop/storybooks/${other}`
   })
-  expect((await read("/api/project")).storybook).toEqual({ state: "ready", url: `/projects/shop/storybooks/${other}` })
+  expect(await read("/api/project")).toMatchObject({
+    id: "shop",
+    storybook: { state: "ready", url: "/projects/shop/storybooks/production" }
+  })
+  expect((await send("/storybooks/production/", "bob")).headers.get("location")).toBe(
+    "https://storybooks.example.com/production/"
+  )
 })
 
 it("opens the Storybook of a run while its pictures are taken", async () => {
@@ -427,11 +435,12 @@ it("tells what someone may do in a project before they open it", async () => {
   expect(await ask("ada")).toMatchObject({ refusal: null, isUnknown: true })
 })
 
-it("commits an approval to the pull request's branch in the reviewer's name", async () => {
-  const { approve, commits, loadRun } = await openDashboard()
+it("saves branch approvals in the project bucket without writing to Git", async () => {
+  const { approve, commits, baselines, loadRun } = await openDashboard()
 
   expect((await approve("ada")).status).toBe(200)
-  expect(commits).toEqual([{ branch: "feature/buttons", author: "ada", content: expect.stringContaining(image) }])
+  expect(commits).toEqual([])
+  expect(await baselines()).toContain(image)
   expect(await loadRun()).toMatchObject({
     results: [{ decisions: { image: "accepted" } }],
     review: { reviewer: { name: "ada" } }
@@ -439,7 +448,7 @@ it("commits an approval to the pull request's branch in the reviewer's name", as
 })
 
 it("takes a review back in the reviewer's name, until the pull request is merged", async () => {
-  const { approve, commits, loadRun, pullRequests, send } = await openDashboard()
+  const { approve, commits, baselines, loadRun, pullRequests, send } = await openDashboard()
 
   const takeBack = (person: string) =>
     send(`/api/runs/${run.id}/review`, person, {
@@ -451,9 +460,8 @@ it("takes a review back in the reviewer's name, until the pull request is merged
   await approve("ada")
   expect((await takeBack("bob")).status).toBe(403)
   expect((await takeBack("ada")).status).toBe(200)
-  expect(commits).toHaveLength(2)
-  expect(commits[1]).toMatchObject({ branch: "feature/buttons", author: "ada" })
-  expect(commits[1]?.content).not.toContain(image)
+  expect(commits).toEqual([])
+  expect(await baselines()).not.toContain(image)
   expect(await loadRun()).toMatchObject({ results: [{ decisions: { image: null } }], review: null })
 
   await approve("ada")
@@ -465,18 +473,20 @@ it("takes a review back in the reviewer's name, until the pull request is merged
   const refused = await takeBack("ada")
   expect(refused.status).toBe(409)
   expect(await refused.json()).toMatchObject({ code: "runClosed" })
-  expect(commits).toHaveLength(3)
+  expect(commits).toEqual([])
+  expect(await baselines()).toContain(image)
 })
 
 it("still opens and approves a run that is too old for the list, because its pull request links to it", async () => {
-  const { approve, commits, saveRun, send } = await openDashboard()
+  const { approve, commits, baselines, saveRun, send } = await openDashboard()
   const newer = Array.from({ length: 40 }, (_value, index) => ({ ...run, id: `2027-01-01T00-00-${10 + index}-000Z` }))
   await Promise.all(newer.map((run) => saveRun(run)))
   const listed: { id: string }[] = await (await send("/api/runs", "ada")).json()
 
   expect(listed.map(({ id }) => id)).not.toContain(run.id)
   expect((await approve("ada")).status).toBe(200)
-  expect(commits).toHaveLength(1)
+  expect(commits).toEqual([])
+  expect(await baselines()).toContain(image)
 })
 
 it("takes no review from someone who can't push, or from another website", async () => {
@@ -606,4 +616,36 @@ describe("signing in on a page of the app", () => {
     expect((await send(`/api/runs/${run.id}`)).status).toBe(503)
     expect((await send(`/storybooks/${run.id}/`)).status).toBe(503)
   })
+})
+
+it("requires review access to issue or revoke Storybook upload credentials", async () => {
+  const { send } = await openDashboard()
+
+  const request = (path: string, person: string, method = "POST") =>
+    send(path, person, { method, headers: { origin: ORIGIN, "content-type": "application/json" } })
+
+  expect((await request("/api/storybook-upload", "bob")).status).toBe(403)
+  expect(await (await request("/api/storybook-upload", "ada")).json()).toMatchObject({
+    key: expect.stringMatching(/^rfp_/)
+  })
+  expect((await request("/api/upload-token", "bob")).status).toBe(403)
+
+  const status = async (person: string) => {
+    const response = await request("/api/upload-token", person, "GET")
+    expect(response.status).toBe(200)
+    expect(response.headers.get("cache-control")).toContain("no-store")
+
+    return response.json()
+  }
+
+  expect(await status("ada")).toEqual({ active: false })
+  const response = await request("/api/upload-token", "ada")
+  expect(response.headers.get("cache-control")).toContain("no-store")
+  expect(await response.json()).toMatchObject({ token: expect.stringMatching(/^rfu_[a-f0-9]{64}$/) })
+  expect(await status("ada")).toEqual({ active: true })
+  expect(await status("bob")).toBeNull()
+  expect((await request("/api/upload-token", "ada")).status).toBe(409)
+  expect((await request("/api/upload-token", "bob", "DELETE")).status).toBe(403)
+  expect((await request("/api/upload-token", "ada", "DELETE")).status).toBe(200)
+  expect(await status("ada")).toEqual({ active: false })
 })

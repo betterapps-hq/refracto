@@ -76,7 +76,7 @@ it("counts only the stories that a run with the same flag would capture", async 
     traces: new Map(keys.map((key) => [key, NOTHING_LOADED]))
   })
 
-  await writeCaptures(path.join(project.directory, ".refracto"), captures!)
+  await writeCaptures(project.dataDir, captures!)
 
   expect((await project.refracto("ci", "parts", "--build-dir", after)).output).toBe('["1/4","2/4","3/4","4/4"]\n')
   // A merge can restore the verified manifest before it has any approved pictures.
@@ -84,7 +84,7 @@ it("counts only the stories that a run with the same flag would capture", async 
     '["1/4","2/4","3/4","4/4"]\n'
   )
 
-  await localFolder(path.join(project.directory, ".refracto", "images")).write(image, picture)
+  await localFolder(path.join(project.dataDir, "images")).write(image, picture)
   expect((await project.refracto("ci", "parts", "--build-dir", after, "--only-changed")).output).toBe('["1/1"]\n')
   expect(
     (await project.refracto("ci", "parts", "--build-dir", after, "--only-changed", "--no-accessibility")).output

@@ -1,7 +1,7 @@
 import path from "node:path"
 import { CommandError } from "@better-apps/refracto/commandError"
 import type { RunRecord } from "@better-apps/refracto/contracts/runRecord"
-import { DATA_DIR, ignoreLocalData } from "@better-apps/refracto/project/dataDir"
+import { DATA_DIR } from "@better-apps/refracto/project/dataDir"
 import { runAddress } from "@better-apps/refracto/reviewAddress"
 import type { PicturePlaces } from "./exportPicture.ts"
 import { openProject } from "./openProject.ts"
@@ -92,7 +92,6 @@ export async function readOtherRun<Result>(
   const loading = loadDashboardRun(dashboard, name)
   const { run, ...rest } = await whileAsking("Getting the run", terminal, output, loading)
   const folder = path.posix.join(DATA_DIR, "cache", `run-${run.id}`)
-  await ignoreLocalData()
 
   return read({
     run,

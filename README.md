@@ -3,6 +3,31 @@
 Refracto takes screenshots of Storybook stories, compares them with approved images, and shows changes for review. This
 workspace contains the dashboard, capture engine, CLI, container image and GitHub integrations.
 
+## Connect a Storybook
+
+From the Git repository that contains Storybook, run `npx @better-apps/refracto-cli init`. Select the packages you want
+to test and link each to its own project ID. Choose how you want to use Refracto.
+
+| Hosting                                | Where screenshots run        | Generated integration    |
+| -------------------------------------- | ---------------------------- | ------------------------ |
+| Refracto’s managed cloud (recommended) | Refracto’s workers           | GitHub Action            |
+| Self-hosted with a farm                | Your dashboard’s worker farm | GitHub Action            |
+| Self-hosted with GitHub Actions        | GitHub runners               | Reusable matrix workflow |
+
+Managed setup skips the processing question. Sign in to find the project linked to this repository and folder, or supply
+its public ID. For self-hosting, enter the dashboard’s HTTPS origin and select where to process screenshots.
+
+Setup installs `@better-apps/refracto-cli`, records the project in `refracto.config.ts` (`.mts` for CommonJS) and
+creates two workflows. Commit both workflows, the configuration, package manifest and lockfile. The trusted publishing
+workflow must be on the default branch. The dashboard checks GitHub identity and writes to its own storage. Keep storage
+credentials out of the repository.
+
+After signing in, run `npx refracto` to replace the project’s Storybook. CI handles comparisons separately. The CLI and
+the capture workflow read the same project config. A managed project only needs
+`export default { projectId: "shop123" }`. Self-hosted projects also set `dashboard` to their HTTPS origin.
+
+See [the CLI guide](packages/refracto-cli/README.md) for publishing, project tokens and unattended setup.
+
 ## Local development
 
 Use Node 26.15.1 from `.nvmrc` and pnpm 12.10.1. The root commands use Vite+.

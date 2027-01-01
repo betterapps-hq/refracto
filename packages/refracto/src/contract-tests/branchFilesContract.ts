@@ -2,7 +2,7 @@ import { describe, expect, it } from "vite-plus/test"
 import type { BranchFiles } from "../contracts/branchFiles.ts"
 
 export const BRANCH = "feature/buttons"
-const FOLDER = "apps/my shop/.refracto/baselines"
+const FOLDER = "apps/my shop/settings"
 const ONE = `${FOLDER}/linux/one.json`
 const TWO = `${FOLDER}/linux/two.json`
 

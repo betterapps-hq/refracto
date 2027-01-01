@@ -22,10 +22,10 @@ export default {
 }`
   )
 
-  const failed = await project.refracto("run")
+  const failed = await project.refracto("ci", "capture")
   expect(failed.code).toBe(2)
   expect(failed.output).toContain("package.json has no script with that name")
-  expect((await project.refracto("run", "--build-dir", project.directory)).code).toBe(2)
+  expect((await project.refracto("ci", "capture", "--build-dir", project.directory)).code).toBe(2)
   expect(await readdir(project.directory)).not.toContain("opened")
 })
 
@@ -45,10 +45,10 @@ export default { farm: farmAt({ address: "${farm.name}", key: "${LOCAL_FARM_KEY}
   })
 
   expect((await project.refracto("ci", "parts", "--build-dir", build)).output).toContain('["1/1"]')
-  expect((await project.refracto("run", "--build-dir", build, "--part", "1/1")).code).toBe(0)
+  expect((await project.refracto("ci", "capture", "--build-dir", build, "--part", "1/1")).code).toBe(0)
   expect((await project.refracto("ci", "merge")).output).toContain("2 results: 2 new.")
 
-  const half = await project.refracto("run", "--build-dir", build, "--part", "1/2")
+  const half = await project.refracto("ci", "capture", "--build-dir", build, "--part", "1/2")
 
   expect(half.code).toBe(2)
   expect(half.output).toContain("so a run has only one part")

@@ -1,7 +1,7 @@
 import { githubAccounts } from "@better-apps/refracto/adapters/github/accounts"
 import { githubHost } from "@better-apps/refracto/adapters/github/host"
 import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
-import { publishing } from "@better-apps/refracto/adapters/publishing"
+import { publishing } from "@better-apps/refracto/project/publishing"
 import { accessByRepository } from "./accessByRepository.ts"
 import { comments } from "./comments.ts"
 import { offerConnection, withConnectedAccounts } from "./connectedAccounts.ts"

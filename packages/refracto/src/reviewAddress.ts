@@ -1,3 +1,20 @@
+export const MANAGED = "https://app.refracto.dev"
+
+export function isProjectId(value: string) {
+  return /^[a-z0-9]{1,20}$/.test(value)
+}
+
+/** Project IDs are public. Only an authenticated request grants access to a project. */
+export function projectAddress(id: string, dashboard = MANAGED): string {
+  const origin = dashboardAddress(dashboard)
+
+  if (!isProjectId(id) || !origin || findProjectId(origin)) {
+    throw new Error("Use the dashboard’s HTTPS origin and a project ID of up to 20 lowercase letters or digits.")
+  }
+
+  return `${origin}/projects/${id}`
+}
+
 /** Finds the project's ID in the address of a dashboard that has several, such as `https://refracto.example.com/projects/shop`. */
 export function findProjectId(dashboardUrl: string): string | null {
   return /\/projects\/([a-z\d]+)$/.exec(dashboardUrl)?.[1] ?? null

@@ -16,7 +16,7 @@ export type Checks = z.infer<typeof checksSchema>
 export const DEFAULT_CHECKS: Checks = { ignoreBelowPercent: 0, flakyAfterRuns: null, blocksNewIssues: true }
 
 /** Where they are, from the project's folder. The folder with the approved pictures has nothing but those. */
-export const CHECKS_FILE = ".refracto/settings.json"
+export const CHECKS_FILE = "refracto.settings.json"
 
 /** Says which file someone has to repair. Trying again wouldn't help. */
 export class ChecksFileError extends Error {

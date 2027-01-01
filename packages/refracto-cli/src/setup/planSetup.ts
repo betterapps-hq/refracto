@@ -4,35 +4,20 @@ import { fileExists } from "@better-apps/refracto/adapters/files"
 import { CommandError } from "@better-apps/refracto/commandError"
 import { findLockfile, findPackageManager, type PackageManager } from "@better-apps/refracto/project/packageManager"
 import { runCommand } from "@better-apps/refracto/project/processes"
-import { hasJobFor } from "@better-apps/refracto/review/findJob"
+import { hasJobFor, listJobIds } from "@better-apps/refracto/review/findJob"
 import { isTemplate } from "@better-apps/refracto/review/isTemplate"
 import { readPackageName } from "@better-apps/refracto/review/readPackageName"
 import { WORKFLOW_PATH } from "@better-apps/refracto/review/workflowPath"
-import { joinLines, writeWorkflow } from "@better-apps/refracto/review/writeWorkflow"
+import { joinLines, nameJob, quote, writeWorkflow } from "@better-apps/refracto/review/writeWorkflow"
 import { z } from "zod"
 
-/** It talks to the browser in the image, so it has to be this version. */
-const PLAYWRIGHT_VERSION = "~1.62.0"
-
-/** What each package is added as. */
-const PACKAGES = new Map([
-  ["@better-apps/refracto", "@better-apps/refracto"],
-  ["@better-apps/refracto-cli", "@better-apps/refracto-cli"],
-  ["@better-apps/refracto-container", "@better-apps/refracto-container"],
-  ["playwright", `playwright@${PLAYWRIGHT_VERSION}`]
-])
+export const PUBLISH_PATH = ".github/workflows/refracto-publish.yml"
+const CLI = "@better-apps/refracto-cli"
 
 const CONFIG_FILES = ["refracto.config.ts", "refracto.config.mts", "refracto.config.js", "refracto.config.mjs"]
 
-const CONFIG = `import { defineConfig } from "@better-apps/refracto"
-import { containerRunner } from "@better-apps/refracto-container"
-
-export default defineConfig({
-  runner: containerRunner()
-})
-`
-
 const packageSchema = z.object({
+  type: z.string().optional(),
   packageManager: z.string().optional(),
   workspaces: z.unknown().optional(),
   dependencies: z.record(z.string(), z.string()).default({}),
@@ -49,8 +34,9 @@ export interface SetupFile {
 }
 
 export interface CaptureSettings {
+  projectId: string
   captureOn: string
-  dashboardUrl: string | null
+  dashboardUrl: string
 }
 
 export interface SetupPlan {
@@ -61,11 +47,11 @@ export interface SetupPlan {
   manager: PackageManager
   /** Which packages are missing. */
   packages: readonly string[]
+  installAt: string
   isWorkspaceRoot: boolean
   config: SetupFile
-  workflow: { path: string; write: ((capture: CaptureSettings) => string) | null }
-  /** The version of Playwright that the project has, when it doesn't fit. */
-  wrongPlaywright: string | null
+  workflow: { path: string; write: ((capture: CaptureSettings, previous?: string) => string) | null }
+  publisher: string | null
 }
 
 /** Finds the top of the repository that a folder is in. */
@@ -73,14 +59,11 @@ export async function findRepository(folder: string): Promise<string> {
   const root = await readGit(folder, "rev-parse", "--show-toplevel")
 
   if (root === null) {
-    throw new CommandError(
-      "This folder isn't in a Git repository. Refracto keeps the approved pictures with your code.",
-      {
-        code: "repositoryNeeded",
-        next: "git init",
-        nextReason: "Start a repository here"
-      }
-    )
+    throw new CommandError("Run setup from the Git repository that contains your Storybook.", {
+      code: "repositoryNeeded",
+      next: "git init",
+      nextReason: "Start a repository here"
+    })
   }
 
   return path.resolve(root)
@@ -126,6 +109,10 @@ export async function findStorybooks(root: string): Promise<string[]> {
  * all of them.
  */
 export function chooseNear(storybooks: readonly string[], folder: string): readonly string[] {
+  if (folder === "") {
+    return storybooks
+  }
+
   const own = storybooks
     .filter((storybook) => isInside(folder, storybook))
     .toSorted((first, second) => second.length - first.length)
@@ -142,8 +129,36 @@ export function chooseNear(storybooks: readonly string[], folder: string): reado
 const isInside = (folder: string, parent: string) =>
   parent === "" || folder === parent || folder.startsWith(`${parent}/`)
 
+export async function packageChoices(root: string, folders: readonly string[]) {
+  return Promise.all(
+    folders.map(async (folder) => ({
+      folder,
+      name: readPackageName(await readText(path.join(root, folder, "package.json")))
+    }))
+  )
+}
+
+/** A bare publish at the repository root visits configured Storybooks, including a root Storybook. */
+export async function configuredStorybooks(directory: string): Promise<string[]> {
+  if (!(await fileExists(path.join(directory, ".git")))) {
+    return []
+  }
+
+  const folders = await findStorybooks(directory)
+
+  const configured = await Promise.all(
+    folders.map(async (folder) => {
+      const exists = await Promise.all(CONFIG_FILES.map((name) => fileExists(path.join(directory, folder, name))))
+
+      return exists.some(Boolean) ? folder : null
+    })
+  )
+
+  return configured.filter((folder) => folder !== null)
+}
+
 /** Finds out what a project has already, and what it needs. Changes nothing. */
-export async function planSetup(root: string, folder: string): Promise<SetupPlan> {
+export async function planSetup(root: string, folder: string, shared = false): Promise<SetupPlan> {
   const project = path.join(root, folder)
 
   const installFolder = await findInstallFolder(root, project)
@@ -163,10 +178,14 @@ export async function planSetup(root: string, folder: string): Promise<SetupPlan
     })
   }
 
-  const installed = { ...top?.dependencies, ...top?.devDependencies, ...own.dependencies, ...own.devDependencies }
+  const atRoot = shared && installFolder === root && top !== null
+
+  const installed = atRoot
+    ? { ...top.dependencies, ...top.devDependencies }
+    : { ...top?.dependencies, ...top?.devDependencies, ...own.dependencies, ...own.devDependencies }
+
   const config = configs.find((name) => name !== null)
   const hasModernYarn = manager.name === "yarn" && (await isModernYarn(installFolder, top))
-  const playwright = installed["playwright"]
 
   if (hasModernYarn && !(await hasNodeModules(installFolder))) {
     throw new CommandError(
@@ -179,30 +198,33 @@ export async function planSetup(root: string, folder: string): Promise<SetupPlan
     root,
     folder,
     manager,
-    packages: [...PACKAGES].flatMap(([name, wanted]) => (name in installed ? [] : [wanted])),
-    isWorkspaceRoot: project === installFolder && !hasModernYarn && (await isWorkspace(project, own)),
+    packages: CLI in installed ? [] : [CLI],
+    installAt: atRoot ? root : project,
+    isWorkspaceRoot:
+      (atRoot || project === installFolder) && !hasModernYarn && (await isWorkspace(installFolder, top ?? own)),
     config: {
-      path: path.posix.join(folder, config ?? CONFIG_FILES[0]!),
-      content: config === undefined ? CONFIG : null
+      path: path.posix.join(folder, config ?? (own.type === "commonjs" ? "refracto.config.mts" : "refracto.config.ts")),
+      content: config === undefined ? "" : null
     },
     workflow: {
       path: WORKFLOW_PATH,
       write:
         existing !== null && hasJobFor(existing, folder)
           ? null
-          : (capture) =>
+          : (capture, previous) =>
               joinLines(
                 writeWorkflow({
                   folder,
                   mainBranch,
                   dashboardUrl: capture.dashboardUrl,
+                  projectFromConfig: true,
                   captureOn: capture.captureOn === "refracto" ? null : capture.captureOn,
-                  existing,
+                  existing: previous ?? existing,
                   ...describeInstall(manager, hasModernYarn)
                 })
               )
     },
-    wrongPlaywright: playwright !== undefined && !fitsPlaywright(playwright) ? playwright : null
+    publisher: await readText(path.join(root, PUBLISH_PATH))
   }
 }
 
@@ -253,13 +275,6 @@ async function isWorkspace(folder: string, own: PackageFile): Promise<boolean> {
   return own.workspaces !== undefined || (await fileExists(path.join(folder, "pnpm-workspace.yaml")))
 }
 
-/** A version that comes from somewhere else, such as `catalog:`, can't be checked here. */
-function fitsPlaywright(version: string): boolean {
-  const [, major, minor] = /^[~^]?(\d+)\.(\d+)/.exec(version) ?? []
-
-  return major === undefined || PLAYWRIGHT_VERSION.startsWith(`~${major}.${minor}.`)
-}
-
 /** The branch that pull requests go into. */
 async function findMainBranch(root: string): Promise<string> {
   const remote = await readGit(root, "symbolic-ref", "--short", "refs/remotes/origin/HEAD")
@@ -286,4 +301,45 @@ async function readGit(folder: string, ...args: string[]): Promise<string | null
   const { code, output } = await runCommand("git", args, folder)
 
   return code === 0 ? output.trim() : null
+}
+
+/** Only trusted code on the default branch can publish a completed capture. */
+export function publisherFile({ folder, publisher }: SetupPlan, { dashboardUrl }: CaptureSettings): SetupFile {
+  if (publisher?.split(/\r?\n/).some((line) => line.trim() === `address: ${quote(dashboardUrl)}`)) {
+    return { path: PUBLISH_PATH, content: null }
+  }
+
+  const header = `name: Refracto publish
+
+on:
+  workflow_run:
+    workflows: [Refracto]
+    types: [in_progress, completed]
+
+jobs:`
+
+  if (publisher !== null && !publisher.startsWith(header)) {
+    throw new CommandError(
+      `Check ${PUBLISH_PATH} before adding another project. Refracto left your custom workflow intact.`,
+      { code: "invalidOption" }
+    )
+  }
+
+  const job = nameJob(folder || "dashboard", listJobIds(publisher ?? ""))
+
+  return {
+    path: PUBLISH_PATH,
+    content: `${publisher?.trimEnd() ?? header}
+  ${job}:
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+      statuses: write
+      id-token: write
+    uses: betterapps-hq/refracto-github-action/.github/workflows/dashboard.yml@v0
+    with:
+${folder ? `      folder: ${quote(folder)}\n` : ""}      address: ${quote(dashboardUrl)}
+`
+  }
 }

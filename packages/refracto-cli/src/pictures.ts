@@ -2,10 +2,8 @@ import type { StoryResult } from "@better-apps/refracto/contracts/runRecord"
 import { plural } from "@better-apps/refracto/plural"
 import { findLooks } from "@better-apps/refracto/review/local/findPictures"
 import { limitAsync, uniq } from "es-toolkit"
-import { findByName, loadLatestRun } from "./decide.ts"
-import { pictureFolder } from "./exportPicture.ts"
-import { loadProjectConfig } from "./openProject.ts"
-import { describeDashboardRun, isOtherRun, readOtherRun, type OtherRun, type OtherRunFlags } from "./otherRun.ts"
+import { findByName } from "./decide.ts"
+import { describeDashboardRun, readOtherRun, type OtherRun, type OtherRunFlags } from "./otherRun.ts"
 import { findTextStream, print, printJson } from "./output.ts"
 import { drawPictureList } from "./screens/drawPictureList.ts"
 import type { KeyStore } from "./signIn/keyStore.ts"
@@ -24,15 +22,7 @@ export interface PicturesFlags extends OtherRunFlags {
 
 /** Saves pictures of a run as files that people can open. Without names, those of every story that changed. */
 export async function savePictures(names: readonly string[], flags: PicturesFlags, keys?: KeyStore): Promise<void> {
-  if (isOtherRun(flags)) {
-    return readOtherRun(flags, (other) => saveFrom(other, names, flags), keys)
-  }
-
-  const config = await loadProjectConfig()
-  const run = await loadLatestRun(config)
-  const places = { blobs: config.blobs, folder: pictureFolder(run.id) }
-
-  return saveFrom({ run, places, options: "", decideOptions: "", newestOptions: null, dashboard: null }, names, flags)
+  return readOtherRun(flags, (other) => saveFrom(other, names, flags), keys)
 }
 
 async function saveFrom(

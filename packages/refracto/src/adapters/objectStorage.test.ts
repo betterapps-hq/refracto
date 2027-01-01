@@ -1,13 +1,11 @@
-import path from "node:path"
 import { expect, it, vi } from "vite-plus/test"
 import { testBlobStore } from "../contract-tests/blobStoreContract.ts"
 import { testObjectStore } from "../contract-tests/objectStoreContract.ts"
 import { testRecordStore } from "../contract-tests/recordStoreContract.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
 import { createRun } from "../fixtures/results.ts"
-import { createTemporaryFolder } from "../fixtures/temporaryFolder.ts"
+import { storedBaselines } from "../project/storedBaselines.ts"
 import { headOf } from "../slicedRun.ts"
-import { localFiles } from "./localFiles.ts"
 import { imagesIn, runsIn } from "./objectStorage.ts"
 
 testObjectStore("memoryObjects", async () => memoryObjects())
@@ -15,7 +13,7 @@ testObjectStore("memoryObjects", async () => memoryObjects())
 testBlobStore("imagesIn", async () => imagesIn(memoryObjects()))
 
 testRecordStore("runsIn", async () => ({
-  ...localFiles({ baselines: path.join(await createTemporaryFolder(), "baselines") }),
+  ...storedBaselines(memoryObjects()),
   ...runsIn(memoryObjects())
 }))
 

@@ -21,6 +21,6 @@ it("lets a file leave out what stays the same", () => {
 it.each(["{", '{ "flakyAfterRuns": "3" }', '{ "ignoreBelowPercent": -1 }'])(
   "says which file is broken: %s",
   (content) => {
-    expect(() => parseChecks(content, "apps/shop/.refracto/settings.json")).toThrow("apps/shop/.refracto/settings.json")
+    expect(() => parseChecks(content, "apps/shop/refracto.settings.json")).toThrow("apps/shop/refracto.settings.json")
   }
 )

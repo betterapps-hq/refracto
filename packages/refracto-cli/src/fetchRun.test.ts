@@ -7,6 +7,7 @@ import { writeBlob } from "@better-apps/refracto/engine/blobs"
 import { initTestRepository } from "@better-apps/refracto/fixtures/gitRepository"
 import { createResult, createRun } from "@better-apps/refracto/fixtures/results"
 import { createTemporaryFolder } from "@better-apps/refracto/fixtures/temporaryFolder"
+import { DATA_DIR } from "@better-apps/refracto/project/dataDir"
 import { fetchRun } from "@better-apps/refracto/project/fetchRun"
 import { startPart } from "@better-apps/refracto/project/partFiles"
 import { sliceRun } from "@better-apps/refracto/slicedRun"
@@ -18,7 +19,7 @@ import { reportOtherRun, type StatusFlags } from "./status.ts"
 const COMMIT = "9b1f0c4e7a52d83f6e0b9c7d15a4f2836bd07e91"
 const STARTED = "2026-01-07T12:00:00Z"
 const SAVED = "2026-01-07T12:05:00Z"
-const PICTURES = ".refracto/cache/pull-request-12"
+const PICTURES = `${DATA_DIR}/cache/pull-request-12`
 
 const pullRequest = {
   url: "https://github.com/acme/web/pull/12",
@@ -184,11 +185,9 @@ it("keeps the run out of the runs that someone can approve, and git away from th
   const { output } = await fetchFrom(github)
 
   expect(output).toContain("1 changed")
-  expect(output).toContain(`The pictures are in ${PICTURES}.`)
-  expect(output).not.toContain("refracto review")
-  expect((await readdir(".refracto")).toSorted()).toEqual([".gitignore", "cache"])
-  expect(await readFile(".refracto/.gitignore", "utf8")).toContain("cache/")
-  expect(await readdir(".refracto/cache")).toEqual(["pull-request-12"])
+  expect(output.replace(/\s+/g, " ")).toContain(`The pictures are in ${PICTURES}.`)
+  expect(output).not.toContain("refracto open")
+  expect(await readdir(project)).not.toContain(".refracto")
 })
 
 it("replaces the pictures of an earlier commit, but only once there are new ones", async () => {
@@ -246,7 +245,7 @@ it("says which machines are missing once the run has ended", async () => {
   await github.capture([], 2)
 
   await expect(fetchFrom(github)).rejects.toThrow("these parts of 2 are missing: 2")
-  expect(await readdir(".refracto/cache")).toEqual([])
+  expect(await readdir(`${DATA_DIR}/cache`)).not.toContain("pull-request-12")
 })
 
 it("doesn't let a pull request write outside of its folder", async () => {

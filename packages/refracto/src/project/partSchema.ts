@@ -6,7 +6,7 @@ import { REQUEST_HEADERS } from "../engine/externalFiles.ts"
 import { MOST_IGNORED_AREAS } from "../engine/ignoredAreas.ts"
 import type { FinishedPart } from "../engine/runParts.ts"
 import { EARLIER_CAPTURES, type CaptureFile } from "../engine/storySelection.ts"
-import { modesSchema, viewportSchema } from "./config.ts"
+import { modesSchema, viewportSchema } from "./modeSchema.ts"
 
 /** The name of an image. It becomes part of a file path. */
 const image = z.string().regex(/^[\da-f]{64}$/, "Expected the name of an image.")

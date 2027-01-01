@@ -56,7 +56,7 @@ jobs:
           STORYBOOK_DISABLE_TELEMETRY: "1"
       - bash: |
           set -euo pipefail
-          parts=$(refracto ci parts --build-dir .refracto/storybook)
+          parts=$(refracto ci parts --build-dir "$REFRACTO_DATA_DIR"/storybook)
           # Azure Pipelines wants a name for each machine, such as { "part_1": { "PART": "1/3", "PART_NUMBER": 1 } }.
           matrix=$(jq --compact-output 'to_entries
             | map({ key: "part_\(.key + 1)", value: { PART: .value, PART_NUMBER: "\(.key + 1)" } }) | from_entries' <<< "$parts")
@@ -65,21 +65,10 @@ jobs:
         name: parts
         displayName: Divide the stories
         workingDirectory: ${{ parameters.folder }}
-      # Pull requests can read what the main branch saved. The main branch itself only takes an exact match, so that the
-      # cache it saves holds no outdated images.
-      - task: Cache@2
-        displayName: Get the approved images
-        condition: and(succeeded(), or(eq(variables['Build.Reason'], 'PullRequest'), eq(variables['parts.count'], '1')))
-        inputs:
-          key: '"refracto-images" | "${{ parameters.folder }}" | "$(REFRACTO_BASELINES)"'
-          ${{ if eq(variables['Build.Reason'], 'PullRequest') }}:
-            restoreKeys: '"refracto-images" | "${{ parameters.folder }}"'
-          path: $(Build.SourcesDirectory)/${{ parameters.folder }}/.refracto/images
-      # The other machines get the Storybook and the approved images together.
       - bash: |
           set -euo pipefail
-          mkdir -p .refracto/images "$SHARED"
-          cp -r .refracto/storybook .refracto/images "$SHARED"
+          mkdir -p "$REFRACTO_DATA_DIR"/images "$SHARED"
+          cp -r "$REFRACTO_DATA_DIR"/storybook "$REFRACTO_DATA_DIR"/images "$SHARED"
         displayName: Collect the files for the other machines
         condition: and(succeeded(), ne(variables['parts.count'], '1'))
         workingDirectory: ${{ parameters.folder }}
@@ -91,7 +80,7 @@ jobs:
         inputs:
           targetPath: $(Agent.TempDirectory)/refracto-shared
           artifact: ${{ parameters.name }}-shared
-      - bash: refracto run --build-dir .refracto/storybook --part 1/1
+      - bash: refracto ci capture --build-dir "$REFRACTO_DATA_DIR"/storybook --part 1/1
         displayName: Capture the stories
         condition: and(succeeded(), eq(variables['parts.count'], '1'))
         workingDirectory: ${{ parameters.folder }}
@@ -104,7 +93,7 @@ jobs:
         condition: and(succeededOrFailed(), eq(variables['parts.count'], '1'))
         inputs:
           testResultsFormat: JUnit
-          testResultsFiles: .refracto/runs/*/junit.xml
+          testResultsFiles: $(Agent.TempDirectory)/refracto/runs/*/junit.xml
           searchFolder: $(Build.SourcesDirectory)/${{ parameters.folder }}
           testRunTitle: Refracto
 
@@ -128,8 +117,8 @@ jobs:
         displayName: Get the Storybook and the approved images
         inputs:
           artifactName: ${{ parameters.name }}-shared
-          targetPath: $(Build.SourcesDirectory)/${{ parameters.folder }}/.refracto
-      - bash: refracto run --build-dir .refracto/storybook --part "$PART"
+          targetPath: $(Agent.TempDirectory)/refracto
+      - bash: refracto ci capture --build-dir "$REFRACTO_DATA_DIR"/storybook --part "$PART"
         displayName: Capture the stories
         workingDirectory: ${{ parameters.folder }}
         env:
@@ -137,7 +126,7 @@ jobs:
       - task: PublishPipelineArtifact@1
         displayName: Share the results
         inputs:
-          targetPath: $(Build.SourcesDirectory)/${{ parameters.folder }}/.refracto/parts
+          targetPath: $(Agent.TempDirectory)/refracto/parts
           artifact: ${{ parameters.name }}-part-$(PART_NUMBER)
 
   # This job also runs when some machines failed, to say which stories are missing.
@@ -164,13 +153,7 @@ jobs:
         displayName: Get the results
         inputs:
           itemPattern: ${{ parameters.name }}-part-*/**
-          targetPath: $(Build.SourcesDirectory)/${{ parameters.folder }}/.refracto/parts
-      - task: Cache@2
-        displayName: Keep the approved images for pull requests
-        condition: and(succeeded(), ne(variables['Build.Reason'], 'PullRequest'))
-        inputs:
-          key: '"refracto-images" | "${{ parameters.folder }}" | "$(REFRACTO_BASELINES)"'
-          path: $(Build.SourcesDirectory)/${{ parameters.folder }}/.refracto/images
+          targetPath: $(Agent.TempDirectory)/refracto/parts
       - bash: refracto ci merge
         displayName: Compare with the approved images
         workingDirectory: ${{ parameters.folder }}
@@ -179,6 +162,6 @@ jobs:
         condition: succeededOrFailed()
         inputs:
           testResultsFormat: JUnit
-          testResultsFiles: .refracto/runs/*/junit.xml
+          testResultsFiles: $(Agent.TempDirectory)/refracto/runs/*/junit.xml
           searchFolder: $(Build.SourcesDirectory)/${{ parameters.folder }}
           testRunTitle: Refracto

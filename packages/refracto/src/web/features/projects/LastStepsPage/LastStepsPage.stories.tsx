@@ -34,6 +34,18 @@ type Story = StoryObj<typeof meta>
 
 export const JustApproved: Story = {}
 
+export const ConfiguredProject: Story = {
+  parameters: withSteps({
+    ...merged,
+    folder: "",
+    workflowFile: `jobs:
+  refracto:
+    steps:
+      - uses: betterapps-hq/refracto-github-action@v0
+`
+  })
+}
+
 export const Merged: Story = {
   parameters: withSteps({
     ...merged,

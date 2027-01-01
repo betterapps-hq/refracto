@@ -7,6 +7,7 @@ import { notImplemented } from "../../../../review/notImplemented.ts"
 import type { ReviewSource } from "../../../../review/source.ts"
 import { withoutSignIn, type SignInAnswers } from "../../../../review/withoutSignIn.ts"
 import { failsToAnswer, neverAnswers, withLongNames, withManyModes } from "../../../testing/sources.ts"
+import { storybookSettings } from "./components/Project/storybookSettings.ts"
 import { SettingsPage } from "./SettingsPage.tsx"
 
 const meta = {
@@ -242,6 +243,41 @@ export const ReviewsNotAvailableYet: Story = {
 
 export const Project: Story = { parameters: { url: "/settings?tab=project" } }
 
+export const Storybook: Story = { parameters: storybookSettings(false) }
+
+export const SingleProjectDashboard: Story = {
+  parameters: {
+    ...projectPage,
+    inFrame: true,
+    source: (demo: ReviewSource): Partial<ReviewSource> => ({
+      loadProjectDetails: async () => notImplemented("projectDetails"),
+      loadProject: async () => ({
+        ...(await demo.loadProject()),
+        storybook: { state: "ready", url: "/projects/own/storybooks/production" }
+      })
+    })
+  }
+}
+
+export const ActiveUploadToken: Story = { parameters: storybookSettings(true) }
+
+export const CopyUploadToken: Story = {
+  parameters: storybookSettings(false),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Create token" }))
+    await screen.findByRole("dialog", { name: "Copy your upload token" })
+    await canvas.findByText("Active")
+  }
+}
+
+export const RevokeUploadToken: Story = {
+  parameters: storybookSettings(true),
+  play: async ({ canvas, userEvent }) => {
+    await userEvent.click(await canvas.findByRole("button", { name: "Revoke token" }))
+    await screen.findByRole("dialog", { name: "Revoke this upload token?" })
+  }
+}
+
 export const LongProjectName: Story = { parameters: { url: "/settings?tab=project", source: withLongNames } }
 
 export const ManyModes: Story = { parameters: { url: "/settings?tab=project", source: withManyModes } }
@@ -360,6 +396,7 @@ export const ProjectToLookAt: Story = {
     ...projectPage,
     source: (demo: ReviewSource) => ({
       loadProjectDetails: async () => ({ ...(await demo.loadProjectDetails()), canChange: false }),
+      loadUploadTokenStatus: async () => null,
       listOrganizationPeople: async () => ({ ...(await demo.listOrganizationPeople()), canChange: false })
     })
   }

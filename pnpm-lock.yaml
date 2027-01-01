@@ -379,6 +379,9 @@ importers:
 
   packages/refracto-cli:
     dependencies:
+      '@better-apps/refracto':
+        specifier: workspace:*
+        version: link:../refracto
       '@clack/prompts':
         specifier: 1.9.1
         version: 1.9.1
@@ -407,9 +410,6 @@ importers:
         specifier: ^4.4.3
         version: 4.6.7
     devDependencies:
-      '@better-apps/refracto':
-        specifier: workspace:*
-        version: link:../refracto
       '@better-apps/refracto-container':
         specifier: workspace:*
         version: link:../refracto-container

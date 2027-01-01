@@ -131,7 +131,7 @@ function suggestNext({ runs, next }: RunPage, flags: RunsFlags, isFiltered: bool
 
   if (runs.length === 0 && !isFiltered) {
     return [
-      { command: "refracto run", reason: "Take the first pictures" },
+      { command: "refracto runs start", reason: "Take the first pictures" },
       { command: "refracto init", reason: "Take them in every pull request" }
     ]
   }

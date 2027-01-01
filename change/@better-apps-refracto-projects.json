@@ -1,0 +1,7 @@
+{
+  "type": "minor",
+  "comment": "Store approved baselines in the dashboard and authorize Storybook publishing separately from CI.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

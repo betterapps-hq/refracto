@@ -11,7 +11,7 @@ export type AnyCommand = CommandDef<any>
 
 export interface FoundCommand {
   command: AnyCommand
-  /** What people type for it, such as `refracto failures record`. */
+  /** What people type for it, such as `refracto runs start`. */
   name: string
   /** What is left for the command itself. */
   rest: readonly string[]
@@ -104,9 +104,9 @@ function describeUnknown(typed: string, group: string, names: readonly string[])
 
   // Every story ID has these, so this is someone who wants to capture a story.
   return typed.includes("--")
-    ? new CommandError(`There is no command ${typed}. To capture only this story, put run in front of it.`, {
+    ? new CommandError(`There is no command ${typed}. Use show to inspect this story.`, {
         code: "unknownCommand",
-        next: `refracto run ${typed}`
+        next: `refracto show ${typed}`
       })
     : new CommandError(`There is no command ${typed}.`, { code: "unknownCommand", next: `${group} --help` })
 }

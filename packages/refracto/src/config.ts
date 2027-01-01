@@ -8,6 +8,10 @@ import type { StabilizerSettings } from "./contracts/stabilizer.ts"
 import type { StorybookStore } from "./contracts/storybookStore.ts"
 
 export interface RefractoConfig {
+  /** Public project ID on the dashboard. */
+  projectId?: string
+  /** HTTPS origin of a self-hosted dashboard. */
+  dashboard?: string
   /** Defaults to the name in `package.json`. */
   project?: string
   /** Browsers for modes without their own list. Defaults to Chrome. Safari uses Playwright WebKit. */

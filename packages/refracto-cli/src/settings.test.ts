@@ -105,7 +105,7 @@ it("says why someone can't change the settings", async () => {
   dashboard.source = {
     ...createOrganization().source,
     loadChecks: async () => {
-      throw new ChecksFileError(".refracto/settings.json", new Error("Not JSON"))
+      throw new ChecksFileError("refracto.settings.json", new Error("Not JSON"))
     }
   }
   await expect(showSettings({}, keys)).rejects.toMatchObject({ code: "settingsUnreadable" })

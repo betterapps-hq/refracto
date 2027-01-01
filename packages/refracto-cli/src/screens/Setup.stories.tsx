@@ -11,12 +11,7 @@ interface SetupProps extends Partial<SetupView> {
 
 const packages: SetupPart = {
   label: "Packages",
-  values: [
-    "@better-apps/refracto",
-    "@better-apps/refracto-cli",
-    "@better-apps/refracto-container",
-    "playwright@~1.62.0"
-  ],
+  values: ["@better-apps/refracto-cli"],
   state: "planned"
 }
 
@@ -26,12 +21,17 @@ const workflow: SetupPart = { label: "Workflow", values: [".github/workflows/ref
 const view: SetupView = {
   name: "apps/web",
   step: "ask",
-  parts: [packages, settings, workflow],
+  parts: [
+    packages,
+    settings,
+    workflow,
+    { label: "Publisher", values: [".github/workflows/refracto-publish.yml"], state: "planned" }
+  ],
+  capture: "Refracto’s managed cloud will take and compare screenshots for https://app.refracto.dev/projects/shop123.",
   note: null,
   next: [
     { command: "cd apps/web", reason: "Go to the project" },
-    { command: "pnpm exec refracto run", reason: "Take the first pictures" },
-    { command: "pnpm exec refracto open", reason: "Look at them and approve them" }
+    { command: "npx refracto", reason: "Publish Storybook" }
   ],
   tick: 2
 }
@@ -56,7 +56,7 @@ function Setup({ terminal, ...changes }: SetupProps) {
 const meta = {
   title: "Screens/Setup",
   component: Setup,
-  args: { terminal: { ...fullTerminal, rows: 16 } }
+  args: { terminal: { ...fullTerminal, rows: 20 } }
 } satisfies Meta<typeof Setup>
 
 export default meta
@@ -73,8 +73,8 @@ export const Done: Story = { args: done }
 
 export const SomeThere: Story = {
   args: {
-    parts: [{ ...packages, values: packages.values.slice(0, -1) }, settings, { ...workflow, state: "there" }],
-    note: "Refracto needs Playwright 1.62, and this project has ^1.50.0. Change it before the first run."
+    parts: [packages, settings, { ...workflow, state: "there" }],
+    capture: "GitHub Actions will take and compare screenshots for https://review.example.com/projects/shop123."
   }
 }
 

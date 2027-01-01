@@ -1,5 +1,6 @@
-import { IGNORE_REASONS } from "@better-apps/refracto/review/ignoreReasons"
-import type { IssuesStep, MatchingStep, PictureStep, ReviewView } from "../screens/drawReview.ts"
+import type { Box } from "@better-apps/refracto/contracts/runRecord"
+import type { IssueOnScreen } from "../screens/drawIssue.ts"
+import type { Pixels } from "../terminal/scalePicture.ts"
 import dialogAfter from "./pictures/review/dialog-after.png?url"
 import dialogBefore from "./pictures/review/dialog-before.png?url"
 import dialogDifference from "./pictures/review/dialog-difference.png?url"
@@ -22,19 +23,44 @@ export interface ExampleSteps {
   matching: MatchingStep
 }
 
-/** The fourth of twelve steps, after someone decided about three. */
-export const exampleReview: Omit<ReviewView, "step"> = {
-  title: "Refresh dialog and buttons",
-  position: 3,
-  decisions: ["approved", "approved", "rejected", ...Array.from({ length: 9 }, () => null)],
-  showsDifference: false,
-  firstLine: 0,
-  problem: null,
-  offer: "keys",
-  reasons: IGNORE_REASONS
+/** A picture of a story in one mode. Each one is a decision of its own. */
+interface PictureStep {
+  kind: "picture"
+  id: string
+  state: "changed" | "new" | "removed"
+  mode: string
+  /** Every mode of the story that has a picture to decide on. */
+  modes: readonly string[]
+  before: Pixels | null
+  after: Pixels | null
+  difference: Pixels | null
+  areas: readonly Box[]
+  /** How much of the picture differs, from 0 to 1. */
+  share: number | null
+  sizeChanged: boolean
+  /** Relative to the project, with forward slashes. */
+  files: readonly string[]
+  note: string | null
 }
 
-const FOLDER = ".refracto/cache/pictures/dialog--with-a-form/light-desktop"
+/** The new accessibility issues of a story, in all of its modes. */
+interface IssuesStep {
+  kind: "issues"
+  id: string
+  modes: readonly string[]
+  picture: Pixels | null
+  files: readonly string[]
+  issues: readonly IssueOnScreen[]
+}
+
+/** Stories that look the same as before a browser upgrade. */
+interface MatchingStep {
+  kind: "matching"
+  stories: number
+  note: string | null
+}
+
+const FOLDER = "/tmp/refracto/cache/pictures/dialog--with-a-form/light-desktop"
 
 const LONG_NAMES = {
   id: "components-forms-button--in-a-form-with-many-fields",

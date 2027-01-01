@@ -21,7 +21,7 @@ const view: StatusView = {
   stories: [],
   showAll: false,
   notes: [],
-  next: [{ command: "refracto review", reason: "Go through them" }],
+  next: [{ command: "refracto open", reason: "Go through them" }],
   listCommand: "refracto status --all"
 }
 

@@ -31,7 +31,6 @@ export default defineConfig({
       "**/storybook-static/**",
       "**/coverage/**",
       "packages/*/CHANGELOG.md",
-      "**/.refracto/baselines/**",
       "**/docs/**",
       "**/drizzle/migrations/meta/**",
       "**/.trigger/**",

@@ -1,12 +1,13 @@
 import { drawCommentPicture, parseCommentPicture } from "@better-apps/refracto/adapters/commentPicture"
-import { gitBaselines } from "@better-apps/refracto/adapters/gitBaselines"
 import { imagesIn, runsIn, type StoredRuns } from "@better-apps/refracto/adapters/objectStorage"
+import { changeToken, hasUploadToken, issueUpload } from "@better-apps/refracto/adapters/uploadAccess"
 import type { BlobStore } from "@better-apps/refracto/contracts/blobStore"
 import type { ObjectStore } from "@better-apps/refracto/contracts/objectStore"
 import type { RepositoryHost } from "@better-apps/refracto/contracts/repositoryHost"
 import type { Author, PullRequestLink, RunRecord } from "@better-apps/refracto/contracts/runRecord"
 import { DecisionRefusedError } from "@better-apps/refracto/decisionRefused"
 import { isForkBranch } from "@better-apps/refracto/forkBranch"
+import { storedBaselines } from "@better-apps/refracto/project/storedBaselines"
 import type { BriefPage, BriefStore } from "@better-apps/refracto/review/briefStore"
 import { handleReviewRequest } from "@better-apps/refracto/review/handleRequest"
 import { briefRun, toApprovedState } from "@better-apps/refracto/review/local/briefRun"
@@ -41,7 +42,6 @@ import { changesChecks, CHANGING_CHECKS, projectChecks } from "./projectChecks.t
 import type { DoLater } from "./projectLists.ts"
 import type { ProjectPeople } from "./projectPeople.ts"
 import { correctState, fingerprint, watchRuns, type StateStore } from "./projectStates.ts"
-import { openRepositoryFiles } from "./repositoryFiles.ts"
 import { parsePlace, toPlace, type Reviewers } from "./reviewers.ts"
 import type { RunRows } from "./runRows.ts"
 import type { Reviewer } from "./signIn.ts"
@@ -216,13 +216,17 @@ export function openProject(options: ProjectOptions): ProjectPages {
     findAddress: () => null
   }
 
-  /** Where all Storybooks share one address, code in one can read the others. So a fork's Storybook doesn't open there. */
+  /** Untrusted Storybooks need a separate origin for each run. */
   const canOpenStorybook = (branch: string) => storybooks.isolatesRuns || !isForkBranch(branch)
 
-  async function findStorybook(run: Pick<RunRecord, "id" | "branch">): Promise<RunStorybook> {
-    const isReady = canOpenStorybook(run.branch) && (await storybooks.has(run.id))
+  async function findStorybook(target: Pick<RunRecord, "id" | "branch"> | "production"): Promise<RunStorybook> {
+    if (target !== "production" && !canOpenStorybook(target.branch)) {
+      return { state: "missing" }
+    }
 
-    return isReady ? { state: "ready", url: `${address}${STORYBOOKS}${run.id}` } : { state: "missing" }
+    const id = target === "production" ? target : target.id
+
+    return (await storybooks.has(id)) ? { state: "ready", url: `${address}${STORYBOOKS}${id}` } : { state: "missing" }
   }
 
   /** A saved run still names people who are gone since. */
@@ -314,8 +318,7 @@ export function openProject(options: ProjectOptions): ProjectPages {
 
   function openSource(reviewer: Reviewer, view: View, doLater: DoLater = goOn) {
     const { name, email } = reviewer
-    const files = openRepositoryFiles(reviewer, host, repository)
-    const baselines = gitBaselines(files, { folder: `${folder}/.refracto/baselines` })
+    const baselines = storedBaselines(objects)
     const asked = openReviewers(reviewer, doLater)
 
     return createLocalSource({
@@ -371,6 +374,12 @@ export function openProject(options: ProjectOptions): ProjectPages {
   }
 
   async function openStorybook(runId: string, page: string): Promise<Response> {
+    if (runId === "production") {
+      return (await storybooks.has(runId))
+        ? Response.redirect(await storybooks.letIn(runId, page), 302)
+        : new Response("This project hasn’t published Storybook yet.", { status: 404 })
+    }
+
     const saved = await runs.openRun(runId)
     const run = saved ? headOf(saved) : await runs.started.load(runId)
 
@@ -380,7 +389,7 @@ export function openProject(options: ProjectOptions): ProjectPages {
 
     return canOpenStorybook(run.branch)
       ? Response.redirect(await storybooks.letIn(runId, page), 302)
-      : new Response("This run comes from a fork, so you can’t open its Storybook here.", { status: 403 })
+      : new Response("This Storybook needs a separate origin for each run.", { status: 403 })
   }
 
   function checkAccess(request: Request, reviewer: Reviewer): Promise<Permission> {
@@ -394,7 +403,6 @@ export function openProject(options: ProjectOptions): ProjectPages {
       return canChooseReviewers(reviewer)
     }
 
-    // An approval is a commit, and a comment isn’t.
     return COMMENTS.test(pathname) ? access.canComment(reviewer) : access.canReview(reviewer)
   }
 
@@ -441,6 +449,12 @@ export function openProject(options: ProjectOptions): ProjectPages {
       const task = findTask(request)
 
       return refuseWith(task ? refuseTask(permission, task, { host, repository }) : permission)
+    }
+
+    if (pathname === "/api/storybook-upload" && request.method === "POST") {
+      const session = await issueUpload(objects)
+
+      return Response.json(session, { status: session ? 201 : 409, headers: { "cache-control": "no-store" } })
     }
 
     const picture = await pictures.open(request)
@@ -504,6 +518,12 @@ export function openProject(options: ProjectOptions): ProjectPages {
           await checkRun(reviewer, id)
           await source.setFlaky(id, storyIds, isFlaky)
         },
+        async loadUploadTokenStatus() {
+          const permission = await access.canReview(reviewer)
+
+          return permission.isGranted ? { active: await hasUploadToken(objects) } : null
+        },
+        changeUploadToken: (revoke) => changeToken(objects, revoke),
         loadReviewAccess: () => readReviewAccess(reviewer),
         // Without an organization, someone set the project up by hand, and its workflow says nothing about this
         // address.

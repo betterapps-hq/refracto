@@ -32,6 +32,7 @@ import type {
   ProjectChange,
   ProjectChoice,
   ProjectDetails,
+  UploadTokenStatus,
   ProjectChecks,
   FirstRun,
   LastSteps,
@@ -114,6 +115,7 @@ export const reviewApi = createApi({
     "ReviewSettings",
     "Runs",
     "Team",
+    "UploadToken",
     "Teams"
   ],
   refetchOnFocus: true,
@@ -459,6 +461,11 @@ export const reviewApi = createApi({
       query: (body) => ({ url: "/invitations", method: "POST", body }),
       invalidatesTags: ["Team"]
     }),
+    getUploadTokenStatus: build.query<UploadTokenStatus | null, void>({
+      query: () => "/upload-token",
+      providesTags: ["UploadToken"],
+      keepUnusedDataFor: 0
+    }),
     getProjectDetails: build.query<ProjectDetails, void>({
       query: () => "/project/details",
       providesTags: ["ProjectDetails"]
@@ -761,6 +768,7 @@ export const {
   useGetNoticesInfiniteQuery,
   useGetPersonQuery,
   useGetProjectDetailsQuery,
+  useGetUploadTokenStatusQuery,
   useGetProjectQuery,
   useGetFirstRunQuery,
   useGetProjectSetupQuery,

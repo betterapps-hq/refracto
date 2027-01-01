@@ -39,8 +39,12 @@ on:
         description: Use the dashboard's farm (refracto), github for Actions runners, or an HTTPS farm address.
         type: string
         default: refracto
+      project-id:
+        description: Override the public projectId in your Refracto config.
+        type: string
+        default: ""
       dashboard:
-        description: The dashboard project address for the chosen farm.
+        description: Override the dashboard origin in your Refracto config.
         type: string
         default: ""
       farm-image:
@@ -63,10 +67,9 @@ jobs:
       id: ${{ steps.project.outputs.id }}
       parts: ${{ steps.parts.outputs.parts }}
       results: ${{ steps.results.outputs.cache-matched-key }}
-    env: &env # Fork pull requests cannot get the farm's identity token.
-      REFRACTO_CAPTURE_ON:
-        ${{ github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name != github.repository &&
-        'github' || inputs.capture-on }}
+    env: &env
+      REFRACTO_CAPTURE_ON: ${{ inputs.capture-on }}
+      REFRACTO_PROJECT_ID: ${{ inputs.project-id }}
       REFRACTO_DASHBOARD: ${{ inputs.dashboard }}
       REFRACTO_FARM_IMAGE: ${{ inputs.farm-image }}
       FOLDER: ${{ inputs.folder }}
@@ -93,6 +96,9 @@ jobs:
         run: |
           # The lockfile is in the project's folder or in one above it.
           folder=$(realpath --relative-to . "$FOLDER")
+          data="$RUNNER_TEMP/refracto-$(printf '%s' "$folder" | git hash-object --stdin)"
+          echo "REFRACTO_DATA_DIR=$data" >> "$GITHUB_ENV"
+          echo "data=$data" >> "$GITHUB_OUTPUT"
           root=$folder
           find_lockfile() {
             for name in pnpm-lock.yaml package-lock.json npm-shrinkwrap.json yarn.lock bun.lock; do
@@ -165,6 +171,13 @@ jobs:
           path: capture-image.tar
           key: ${{ inputs.image-cache }}
           fail-on-cache-miss: true
+      - &container
+        name: Prepare the GitHub capture runner
+        run: |
+          if [[ "$REFRACTO_CAPTURE_ON" == github && -z "$REFRACTO_FARM_IMAGE" ]] && ! command -v refracto-container > /dev/null; then
+            npm install --prefix "$RUNNER_TEMP/refracto-container" --no-audit --no-fund @better-apps/refracto-container@0
+            echo "$RUNNER_TEMP/refracto-container/node_modules/.bin" >> "$GITHUB_PATH"
+          fi
       - name: Choose the Storybook source
         id: source
         env:
@@ -201,7 +214,7 @@ jobs:
           pnpm_config_verify_deps_before_run: "false"
         run: |
           if ! command -v refracto > /dev/null; then
-            echo "::error::This project doesn't have Refracto. Add \`@better-apps/refracto\` and \`@better-apps/refracto-cli\` to its \`devDependencies\`."
+            echo "::error::This project doesn't have Refracto. Add \`@better-apps/refracto-cli\` to its \`devDependencies\`."
             exit 1
           fi
           # The image for screenshots arrives in the meantime. If it doesn't, the next step tries again and says why.
@@ -219,7 +232,7 @@ jobs:
             site=$DOWNLOADED
           else
             refracto ci build
-            site="$PWD/.refracto/storybook"
+            site="$REFRACTO_DATA_DIR/storybook"
           fi
           if [[ ! -f "$site/index.json" || ! -f "$site/iframe.html" ]]; then
             echo "::error::The Storybook directory must contain index.json and iframe.html."
@@ -246,7 +259,7 @@ jobs:
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v6
         with:
-          path: ${{ inputs.folder }}/.refracto/cache
+          path: ${{ steps.project.outputs.data }}/cache
           key: &results-key refracto-results-${{ steps.project.outputs.id }}-${{ github.sha }}
           restore-keys: refracto-results-${{ steps.project.outputs.id }}-
       # Says which stories were unstable in the last runs. For a pull request, it is one of the results above.
@@ -255,27 +268,17 @@ jobs:
         if: github.event_name != 'pull_request'
         uses: actions/cache/restore@v6
         with:
-          path: ${{ inputs.folder }}/.refracto/cache/unstable.json
+          path: ${{ steps.project.outputs.data }}/cache/unstable.json
           key:
             &history-key refracto-unstable-${{ steps.project.outputs.id }}-${{ github.sha }}-${{ github.run_attempt }}
           restore-keys: refracto-unstable-${{ steps.project.outputs.id }}-
-      # The main branch needs them, too. When a project ignores small changes, nothing draws the approved image anymore.
-      - &get-images
-        name: Get the approved images
-        uses: actions/cache/restore@v6
-        with: &images
-          path: ${{ inputs.folder }}/.refracto/images
-          key: &images-key >-
-            refracto-images-${{ steps.project.outputs.id }}-${{ hashFiles(format('{0}/.refracto/baselines/**/*.json',
-            inputs.folder)) }}
-          restore-keys: refracto-images-${{ steps.project.outputs.id }}-
       - &get-pr
         name: Get earlier captures from this pull request
         if: github.event_name == 'pull_request'
         uses: actions/cache/restore@v6
         with:
           path: &pr-files |
-            ${{ inputs.folder }}/.refracto/cache/captures.json
+            ${{ steps.project.outputs.data }}/cache/captures.json
             ${{ runner.temp }}/pending-images
           key: &pr-key >-
             refracto-pr-${{ steps.project.outputs.id }}-${{ github.event.number }}-${{ github.run_id }}-${{
@@ -287,8 +290,8 @@ jobs:
         working-directory: ${{ inputs.folder }}
         run: |
           if [ -d "$RUNNER_TEMP/pending-images" ]; then
-            mkdir -p .refracto/images
-            cp -rn "$RUNNER_TEMP/pending-images/." .refracto/images/
+            mkdir -p "$REFRACTO_DATA_DIR"/images
+            cp -rn "$RUNNER_TEMP/pending-images/." "$REFRACTO_DATA_DIR"/images/
           fi
       # Cross-run artifacts must come from the successful PR workflow for this exact merge.
       - &verify-merge
@@ -329,9 +332,9 @@ jobs:
           gh api "$repo/actions/artifacts/$artifact/zip" > "$zip"
           [[ "$digest" == "sha256:$(sha256sum "$zip" | cut -d' ' -f1)" ]]
           [[ "$(unzip -Z1 "$zip")" == "captures.json" ]]
-          mkdir -p .refracto/cache
+          mkdir -p "$REFRACTO_DATA_DIR"/cache
           unzip -p "$zip" captures.json > "$RUNNER_TEMP/verified.json"
-          mv "$RUNNER_TEMP/verified.json" .refracto/cache/captures.json
+          mv "$RUNNER_TEMP/verified.json" "$REFRACTO_DATA_DIR"/cache/captures.json
           echo "flag=--only-changed" >> "$GITHUB_OUTPUT"
           echo "Rechecking the captures from run $id against this build."
       - name: Divide the stories
@@ -356,13 +359,13 @@ jobs:
         if: steps.parts.outputs.parts == '["1/1"]'
         working-directory: ${{ inputs.folder }}
         env: *capture-settings
-        run: refracto run --build-dir "$STORYBOOK_DIR" --part 1/1 $ONLY_CHANGED
+        run: refracto ci capture --build-dir "$STORYBOOK_DIR" --part 1/1 $ONLY_CHANGED
       # Anyone can download it to review the pictures on their own computer. A dashboard gets the run from here, too.
       - uses: actions/upload-artifact@v7
         if: steps.parts.outputs.parts == '["1/1"]'
         with:
           name: refracto-part-0-of-${{ steps.project.outputs.id }}
-          path: ${{ inputs.folder }}/.refracto/parts
+          path: ${{ steps.project.outputs.data }}/parts
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
@@ -371,28 +374,28 @@ jobs:
         if: steps.parts.outputs.parts == '["1/1"]'
         working-directory: ${{ inputs.folder }}
         run: |
-          rm -f .refracto/cache/captures.json
+          rm -f "$REFRACTO_DATA_DIR"/cache/captures.json
           refracto ci merge
       # Keep stable pending changes even when the comparison requires review.
       - &pending
         name: Collect pending pictures
         if: &has-pr-results >-
           !cancelled() && github.event_name == 'pull_request' && (steps.compare.outcome == 'success' ||
-          steps.compare.outcome == 'failure') && hashFiles(format('{0}/.refracto/cache/captures.json', inputs.folder))
-          != ''
+          steps.compare.outcome == 'failure')
         working-directory: ${{ inputs.folder }}
         run: |
           set -euo pipefail
+          if [ ! -f "$REFRACTO_DATA_DIR/cache/captures.json" ]; then exit 0; fi
           dest="$RUNNER_TEMP/current-pending"
           mkdir -p "$dest"
           jq -r '.stories[][1] | (., .earlier[]?) | select(.pending) |
             (.image, .ignored.image) | strings | select(test("^[a-f0-9]{64}$"))' \
-            .refracto/cache/captures.json | sort -u | while read -r hash; do
+            "$REFRACTO_DATA_DIR"/cache/captures.json | sort -u | while read -r hash; do
               for ext in png webp; do
                 file="${hash:0:2}/$hash.$ext"
-                if [ -f ".refracto/images/$file" ]; then
+                if [ -f "$REFRACTO_DATA_DIR/images/$file" ]; then
                   mkdir -p "$dest/${hash:0:2}"
-                  cp ".refracto/images/$file" "$dest/$file"
+                  cp "$REFRACTO_DATA_DIR/images/$file" "$dest/$file"
                 fi
               done
             done
@@ -413,40 +416,21 @@ jobs:
         uses: actions/upload-artifact@v7
         with:
           name: refracto-verified-${{ steps.project.outputs.id }}-${{ github.run_attempt }}-${{ github.sha }}
-          path: ${{ inputs.folder }}/.refracto/cache/captures.json
+          path: ${{ steps.project.outputs.data }}/cache/captures.json
           include-hidden-files: true
           if-no-files-found: ignore
           retention-days: 7
-      # Otherwise, the cache would grow with each image that anyone ever approved.
-      - name: Leave out images that nothing needs anymore
-        if: always() && steps.parts.outputs.parts == '["1/1"]' && github.event_name == 'push'
-        working-directory: ${{ inputs.folder }}/.refracto
-        run: &leave-out-old-images |
-          mkdir -p images
-          # The approved images, the results, and the run name the ones they need.
-          { grep --recursive --no-filename --only-matching --extended-regexp '[0-9a-f]{64}' baselines cache runs || true; } |
-            sort --unique > "$RUNNER_TEMP/needed-images"
-          if [ -s "$RUNNER_TEMP/needed-images" ]; then
-            find images -type f | { grep --invert-match --fixed-strings --file "$RUNNER_TEMP/needed-images" || true; } |
-              xargs --no-run-if-empty rm
-          fi
-      - name: Keep the approved images for pull requests
-        if: always() && steps.parts.outputs.parts == '["1/1"]' && github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with: &images-to-keep
-          path: ${{ inputs.folder }}/.refracto/images
-          key: *images-key
       - name: Keep the results for pull requests
         if: always() && steps.parts.outputs.parts == '["1/1"]' && github.event_name == 'push'
         uses: actions/cache/save@v6
         with: &results-to-keep
-          path: ${{ inputs.folder }}/.refracto/cache
+          path: ${{ steps.project.outputs.data }}/cache
           key: *results-key
       - name: Keep the unstable stories for later runs
         if: always() && steps.parts.outputs.parts == '["1/1"]' && github.event_name == 'push'
         uses: actions/cache/save@v6
         with: &history-to-keep
-          path: ${{ inputs.folder }}/.refracto/cache/unstable.json
+          path: ${{ steps.project.outputs.data }}/cache/unstable.json
           key: *history-key
 
   capture-part:
@@ -476,17 +460,17 @@ jobs:
       - *install
       - *save-modules
       - *get-image
+      - *container
       - uses: actions/download-artifact@v8
         with:
           name: refracto-storybook-${{ needs.capture.outputs.id }}
-          path: ${{ inputs.folder }}/.refracto/storybook
-      - *get-images
+          path: ${{ steps.project.outputs.data }}/storybook
       # The same ones that the first machine counted with. Without them, this machine captures its whole share.
       - name: Get the main branch's results
         if: needs.capture.outputs.results != ''
         uses: actions/cache/restore@v6
         with:
-          path: ${{ inputs.folder }}/.refracto/cache
+          path: ${{ steps.project.outputs.data }}/cache
           key: ${{ needs.capture.outputs.results }}
       - *get-history
       - *get-pr
@@ -501,14 +485,14 @@ jobs:
           if [ -e "$GITHUB_WORKSPACE/capture-image.tar" ]; then
             docker load --input "$GITHUB_WORKSPACE/capture-image.tar"
           fi
-          refracto run --build-dir .refracto/storybook --part "$PART" $ONLY_CHANGED
+          refracto ci capture --build-dir "$REFRACTO_DATA_DIR"/storybook --part "$PART" $ONLY_CHANGED
       # The project's ID comes last, so that a search for one never finds another that starts the same.
       - uses: actions/upload-artifact@v7
         with:
           name: refracto-part-${{ strategy.job-index }}-of-${{ needs.capture.outputs.id }}
           path: |
-            ${{ inputs.folder }}/.refracto/parts
-            ${{ inputs.folder }}/.refracto/cache/accessibility
+            ${{ steps.project.outputs.data }}/parts
+            ${{ steps.project.outputs.data }}/cache/accessibility
           include-hidden-files: true
           if-no-files-found: error
           retention-days: 3
@@ -538,19 +522,14 @@ jobs:
       - uses: actions/download-artifact@v8
         with:
           pattern: refracto-part-*-of-${{ needs.capture.outputs.id }}
-          path: ${{ inputs.folder }}/.refracto/parts
-      # The parts only have the images that are new, and this machine saves all of them.
-      - name: Get the approved images
-        if: github.event_name == 'push'
-        uses: actions/cache/restore@v6
-        with: *images
+          path: ${{ steps.project.outputs.data }}/parts
       - *get-history
       - *get-pr
       - *pending-images
       # Comparing deletes the parts, so this comes first. There are no results when accessibility checks are off.
       - name: Join the accessibility results
         if: github.event_name == 'push'
-        working-directory: ${{ inputs.folder }}/.refracto
+        working-directory: ${{ steps.project.outputs.data }}
         run: |
           mkdir -p cache/accessibility
           # Two machines can have the same result, and one `cp` refuses to write a file twice.
@@ -562,19 +541,11 @@ jobs:
         id: compare
         working-directory: ${{ inputs.folder }}
         run: |
-          rm -f .refracto/cache/captures.json
+          rm -f "$REFRACTO_DATA_DIR"/cache/captures.json
           refracto ci merge
       - *pending
       - *save-pr
       - *verified
-      - name: Leave out images that nothing needs anymore
-        if: always() && github.event_name == 'push'
-        working-directory: ${{ inputs.folder }}/.refracto
-        run: *leave-out-old-images
-      - name: Keep the approved images for pull requests
-        if: always() && github.event_name == 'push'
-        uses: actions/cache/save@v6
-        with: *images-to-keep
       - name: Keep the results for pull requests
         if: always() && github.event_name == 'push'
         uses: actions/cache/save@v6

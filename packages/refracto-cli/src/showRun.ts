@@ -301,13 +301,13 @@ async function viewFinishedRun(slices: SlicedRun, captureNote: string | null) {
 
 function findNextCommands(run: RunRecord, hasOpen: boolean, hasSteps: boolean): NextCommand[] {
   if (!hasOpen) {
-    return run.onlyStories ? [{ command: "refracto run", reason: "Check every story" }] : []
+    return run.onlyStories ? [{ command: "refracto runs start", reason: "Check every story" }] : []
   }
 
   return [
-    // Nobody can accept a failure, so `refracto review` has no question about it.
+    // A failed story needs a fix before review.
     hasSteps
-      ? { command: "refracto review", reason: "Go through them" }
+      ? { command: "refracto open", reason: "Go through them" }
       : { command: "refracto status", reason: "See what is wrong" },
     { command: "refracto open", reason: "See them in the browser" }
   ]

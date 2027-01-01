@@ -2,8 +2,9 @@ import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import { parseArgs } from "node:util"
 import { sum, sumBy } from "es-toolkit"
-import { localFiles } from "../src/adapters/localFiles.ts"
+import { localObjects } from "../src/adapters/localObjects.ts"
 import { localRunner } from "../src/adapters/localRunner.ts"
+import { runsIn } from "../src/adapters/objectStorage.ts"
 import { selectedBrowsers } from "../src/contracts/browserModes.ts"
 import type { BrowserCounts, FarmSession } from "../src/contracts/captureFarm.ts"
 import { parseKey, type CaptureMode } from "../src/contracts/captureMode.ts"
@@ -17,19 +18,20 @@ import { farmAt } from "../src/farm/farmAt.ts"
 import { readMachineProgram } from "../src/farm/machineProgram.ts"
 import { readCaptures, writeCaptures } from "../src/project/capturesFile.ts"
 import { loadConfig } from "../src/project/config.ts"
+import { storedBaselines } from "../src/project/storedBaselines.ts"
 import { joinRun } from "../src/slicedRun.ts"
 import { createSpool } from "../src/spool.ts"
 
 /*
  * Times a run on a farm, and shows what it waited for. Compares with this project's approved pictures.
  *
- *   REFRACTO_FARM=https://… REFRACTO_FARM_KEY=… node benchmark/farm.ts --build-dir .refracto/storybook --machines 25
+ *   REFRACTO_FARM=https://… REFRACTO_FARM_KEY=… node benchmark/farm.ts --build-dir storybook-static --machines 25
  *
  * `--modes project` runs the actual modes and browsers from the current folder's Refracto config.
  * `--modes 7` captures every story in 7 sizes and color schemes, to see how a large project does. `--project shop` is for
  * another project's Storybook. The first run of either approves its own pictures. `--save answers.json` keeps what the machines answered.
  *
- * `--changed 5` captures only what can have changed since the last run without it, as `refracto run --only-changed` does. It
+ * `--changed 5` captures only what can have changed since the last run without it, as `refracto ci capture --only-changed` does. It
  * counts 5% of the stories as changed.
  */
 
@@ -38,7 +40,7 @@ const OWN = "refracto"
 
 const { values } = parseArgs({
   options: {
-    "build-dir": { type: "string", default: ".refracto/storybook" },
+    "build-dir": { type: "string", default: "storybook-static" },
     machines: { type: "string", default: "200" },
     seconds: { type: "string", default: "30" },
     checks: { type: "boolean", default: true },
@@ -93,8 +95,6 @@ async function openFarm(browserCounts: BrowserCounts) {
   )
 }
 
-const approvesItself = useProject || values.project !== OWN || Number(values.modes) > 1
-
 const pictures = path.join(
   import.meta.dirname,
   ".generated",
@@ -103,7 +103,8 @@ const pictures = path.join(
   ...(useProject ? ["project-modes"] : [])
 )
 
-const records = localFiles(approvesItself ? { baselines: pictures } : {})
+const objects = localObjects(pictures)
+const records = { ...storedBaselines(objects), ...runsIn(objects) }
 const capturesDir = path.join(`${pictures}-captures`, values.modes)
 using previous = createSpool()
 const since = values.changed && (await readCaptures(capturesDir, captureTables(previous)))
@@ -145,7 +146,7 @@ const run = await runStorybook({
 
 report()
 
-if (approvesItself && summarizeRun(run).new > 0) {
+if (summarizeRun(run).new > 0) {
   const decisions = run.results
     .filter(({ baseline }) => baseline === null)
     .map(({ key }) => ({ key, part: "image", decision: "accepted" }) as const)

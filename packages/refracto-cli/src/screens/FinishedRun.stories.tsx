@@ -18,12 +18,12 @@ const view: FinishedRunView = {
   counts: exampleCounts,
   notes: [],
   next: [
-    { command: "refracto review", reason: "Go through them" },
+    { command: "refracto open", reason: "Go through them" },
     { command: "refracto open", reason: "See them in the browser" }
   ]
 }
 
-/** Shows what `refracto run` prints in a terminal at the end. */
+/** Shows what `refracto ci capture` prints in a terminal at the end. */
 function FinishedRun({ terminal, ...changes }: FinishedRunProps) {
   const text = [drawRunHeading(origin, terminal), drawFinishedRun({ ...view, ...changes }, terminal)].join("\n")
 

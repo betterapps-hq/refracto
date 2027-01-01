@@ -35,8 +35,8 @@ export const PNG = Buffer.from(
 
 export const IMAGE = hashBytes(PNG)
 
-/** Everyone can push to every repository, so only roles count. `onCommit` hears about each approval. */
-const forgeWith = (onCommit: () => void): RepositoryHost => ({
+/** Everyone can push to every repository, so only roles count. */
+const forge: RepositoryHost = {
   name: "Forge",
   address: "forge.example",
   readAccess: async () => ({ canRead: true, canPush: true, isPrivate: true }),
@@ -46,9 +46,7 @@ const forgeWith = (onCommit: () => void): RepositoryHost => ({
     read: async (_commit, paths) => paths.map(() => null),
     findNewestCommit: async () => "abc",
     commit: async () => {
-      onCommit()
-
-      return { isSaved: true, commit: "abc" }
+      throw new Error("Hosted approvals cannot commit to Git.")
     }
   }),
   findPullRequests: async () => new Map(),
@@ -57,7 +55,7 @@ const forgeWith = (onCommit: () => void): RepositoryHost => ({
     throw new Error("Nothing here starts a run.")
   },
   repositories: () => repositoriesWith()
-})
+}
 
 export const emailOf = (name: string) => `${name}@contoso.example`
 export const me = (name: string) => ({ id: emailOf(name), name, email: emailOf(name) })
@@ -109,18 +107,24 @@ export async function openContoso() {
   const records = organizationRecords(database)
   const saved = comments(database)
   const people = new Map<string, string>()
-  let commitCount = 0
-  let isForgeDown = false
-
-  const forge = forgeWith(() => {
-    if (isForgeDown) {
-      throw new Error("The forge isn’t answering.")
-    }
-
-    commitCount += 1
-  })
+  let approvalWrites = 0
+  let isStorageDown = false
 
   const objects = r2Binding(memoryBucket())
+  const write = objects.write.bind(objects)
+
+  objects.write = async (key, bytes, options) => {
+    if (key.includes("/baselines/")) {
+      if (isStorageDown) {
+        throw new Error("The bucket isn’t answering.")
+      }
+
+      approvalWrites += 1
+    }
+
+    return write(key, bytes, options)
+  }
+
   const messenger = memoryMessenger()
   const told = notices({ messenger, database, comments: saved, members: workosMembers(workos), records })
 
@@ -266,9 +270,9 @@ export async function openContoso() {
     askNotices,
     messenger,
     removeFromOrganization,
-    countCommits: () => commitCount,
-    setForgeDown: (isDown: boolean) => {
-      isForgeDown = isDown
+    countApprovalWrites: () => approvalWrites,
+    setStorageDown: (isDown: boolean) => {
+      isStorageDown = isDown
     },
     close: () => emulator.close()
   }

@@ -1,3 +1,4 @@
+import { findProjectId, MANAGED } from "../reviewAddress.ts"
 import type { WorkflowChoice } from "./model.ts"
 import { ACTION_REPOSITORY } from "./workflowPath.ts"
 
@@ -32,6 +33,8 @@ export interface WorkflowOptions extends WorkflowChoice {
   mainBranch: string
   /** Null when the runs stay on GitHub. */
   dashboardUrl: string | null
+  /** CLI setup writes the destination in the project config. Dashboard-only setup can supply workflow inputs. */
+  projectFromConfig?: boolean
   /** What installs the packages, where the workflow can't tell. */
   install?: string
   /** What has to run each time before the Storybook is built. */
@@ -87,7 +90,14 @@ export function updateWorkflow(options: WorkflowOptions): string {
 /** Returns null when no job belongs to the project. */
 function changeCaptureOn(file: string, { dashboardUrl, captureOn }: WorkflowOptions): string | null {
   const lines = file.split(/\r?\n/)
-  const at = lines.findIndex((line) => dashboardUrl !== null && readSetting(line, "dashboard") === dashboardUrl)
+  const id = dashboardUrl && findProjectId(dashboardUrl)
+
+  const at = lines.findIndex(
+    (line) =>
+      dashboardUrl !== null &&
+      (id ? readSetting(line, "project-id") === id : readSetting(line, "dashboard") === dashboardUrl)
+  )
+
   const indent = /^\s+/.exec(lines[at] ?? "")?.[0]
 
   if (indent === undefined) {
@@ -202,15 +212,21 @@ function writeNewFile(options: WorkflowOptions): WorkflowLine[] {
 function writeJob(options: WorkflowOptions, name: string, indent: string): WorkflowLine[] {
   const { folder, dashboardUrl, captureOn, install, beforeBuild } = options
 
+  const id = dashboardUrl && findProjectId(dashboardUrl)
+  const origin = id ? dashboardUrl?.split("/projects/")[0] : dashboardUrl
+
   const settings = [
+    ["project-id", options.projectFromConfig ? null : id],
     ["folder", folder],
     ["install", install],
     ["before-build", beforeBuild],
-    ["dashboard", dashboardUrl],
+    ["dashboard", options.projectFromConfig || origin === MANAGED ? null : origin],
     ["capture-on", captureOn]
   ] as const
 
-  const useAction = dashboardUrl !== null && (captureOn === null || captureOn === "refracto")
+  const useAction =
+    dashboardUrl !== null && (captureOn === null || captureOn === "refracto" || (Boolean(id) && captureOn !== "github"))
+
   const depth = useAction ? 5 : 3
 
   const lines = settings.flatMap(([key, value]) =>
@@ -266,7 +282,7 @@ export function nameJob(folder: string, taken: readonly string[]): string {
  * Puts a value in quotes where YAML could read it as something else. In quotes, a line break is only "\n", so no value can
  * add lines of its own to the file.
  */
-function quote(value: string): string {
+export function quote(value: string): string {
   return PLAIN_VALUE.test(value) && !YAML_WORD.test(value) ? value : JSON.stringify(value)
 }
 

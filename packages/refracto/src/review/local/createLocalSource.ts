@@ -32,6 +32,7 @@ import { allPass } from "../../engine/gate.ts"
 import { MAIN_BRANCHES } from "../../engine/mainBranch.ts"
 import { rehearse } from "../../engine/rehearse.ts"
 import { createRunId } from "../../engine/runParts.ts"
+import { findProjectId } from "../../reviewAddress.ts"
 import {
   changeSlices,
   everySlice,
@@ -135,7 +136,7 @@ export interface LocalSourceOptions {
   /** The person who uses this computer, from git. */
   me: Author | null
   /** Looks each time, because a Storybook can come or go while the app is open. */
-  findStorybook: (run: Pick<RunRecord, "id" | "branch">) => Promise<RunStorybook>
+  findStorybook: (target: Pick<RunRecord, "id" | "branch"> | "production") => Promise<RunStorybook>
   /** Leaves out people who can't approve anymore. Without this, everyone who once approved something still counts. */
   keepApprovers?: (approvers: readonly Approver[]) => Promise<readonly Approver[]>
   /**
@@ -677,6 +678,8 @@ export function createLocalSource(options: LocalSourceOptions): StreamedSource {
     // A server with several projects sends the question to the right one before it gets here.
     loadAccessTo: async () => null,
     // The config and the folder on this computer say all of it.
+    loadUploadTokenStatus: async () => null,
+    changeUploadToken: async () => notImplemented("projectDetails"),
     loadProjectDetails: async () => notImplemented("projectDetails"),
     updateProject: async () => notImplemented("projectDetails"),
     async loadProject() {
@@ -692,6 +695,7 @@ export function createLocalSource(options: LocalSourceOptions): StreamedSource {
       }
 
       return {
+        id: findProjectId(address ?? ""),
         name: project,
         me,
         ...counts.finish(),
@@ -699,7 +703,7 @@ export function createLocalSource(options: LocalSourceOptions): StreamedSource {
         folder: path.resolve(projectDir),
         configFile: options.configFile,
         mainRunId: head?.id ?? null,
-        storybook: head ? await describeStorybook(head) : { state: "missing" }
+        storybook: await findStorybook("production")
       }
     },
     async loadSearchable() {

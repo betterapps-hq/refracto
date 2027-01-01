@@ -46,6 +46,8 @@ import { sendProblem } from "./sendProblem.ts"
 import type { StreamedSource } from "./streamedSource.ts"
 import { streamJson } from "./streamJson.ts"
 
+const privateResponse = { headers: { "cache-control": "no-store" } }
+
 /** Answers one request from the review app. It works wherever `Request` and `Response` exist, so tests can call it too. */
 export async function handleReviewRequest(source: StreamedSource, request: Request): Promise<Response> {
   const { pathname, searchParams } = new URL(request.url)
@@ -162,6 +164,14 @@ export async function handleReviewRequest(source: StreamedSource, request: Reque
       .with(["GET", "review-access"], async () => Response.json(await source.loadReviewAccess()))
       .with(["GET", "last-steps"], async () => Response.json(await source.loadLastSteps()))
       .with(["GET", "project"], async () => Response.json(await source.loadProject()))
+      .with(["GET", "upload-token"], async () => Response.json(await source.loadUploadTokenStatus(), privateResponse))
+      .with([P.union("POST", "DELETE"), "upload-token"], async ([method]) => {
+        const result = await source.changeUploadToken(method === "DELETE")
+
+        return result
+          ? Response.json(result, privateResponse)
+          : sendProblem(409, "The upload token changed. Check its status and try again.")
+      })
       .with(["GET", "project", "details"], async () => Response.json(await source.loadProjectDetails()))
       .with(["PATCH", "project"], async () => done(source.updateProject(await readBody(projectChangeSchema))))
       .with(["GET", "checks"], async () => Response.json(await source.loadChecks()))

@@ -4,7 +4,7 @@ import type { StoryToReview } from "@better-apps/refracto/contracts/reporter"
 import type { ReviewReason } from "@better-apps/refracto/contracts/reporter"
 import type { Box, RunRecord, StoryResult, Violation } from "@better-apps/refracto/contracts/runRecord"
 import type { SlicedRun } from "@better-apps/refracto/contracts/slicedRun"
-import { orderByUrgency, allPass } from "@better-apps/refracto/engine/gate"
+import { orderByUrgency } from "@better-apps/refracto/engine/gate"
 import { hasNewFailure, isUnstable, listReasons, summarizeRun } from "@better-apps/refracto/engine/gate"
 import {
   findComparison,
@@ -19,17 +19,13 @@ import { limitAsync } from "es-toolkit"
 import { exportPictures, pictureFolder, type PicturePlaces } from "./exportPicture.ts"
 import { listBlockingIssues } from "./issues.ts"
 import { measureDifference, type MeasuredDifference } from "./measureDifference.ts"
-import { loadProjectConfig, openLatestRun } from "./openProject.ts"
 import { describeDashboardRun, type OtherRun, type RunInDashboard } from "./otherRun.ts"
 import { findTextStream, print } from "./output.ts"
 import { describeWaiting } from "./reviewers/describeReviewers.ts"
-import { hasQuestions } from "./reviewQueue.ts"
-import { STATE_ORDER, type StoryState } from "./screens/drawResult.ts"
 import { drawStatus, type StatusView } from "./screens/drawStatus.ts"
 import type { NextCommand } from "./screens/page.ts"
 import { readTerminal } from "./terminal/readTerminal.ts"
-import type { StoryInRun } from "./viewRun.ts"
-import { addPictures, describeOrigin, cleanText, isRejected, orderStories, viewRun } from "./viewRun.ts"
+import { addPictures, describeOrigin, cleanText, isRejected, viewRun } from "./viewRun.ts"
 
 const STORIES_AT_ONCE = 16
 
@@ -71,16 +67,6 @@ interface Standing {
   open: readonly (readonly StoryResult[])[]
   /** Stories that still need a decision or a fix in one of their modes, unless someone rejected another one. */
   left: number
-}
-
-/** Says how the latest run stands, for people or for scripts. Returns the exit code. */
-export async function status({ json = false, all = false }: StatusFlags): Promise<number> {
-  const config = await loadProjectConfig()
-  const run = await openLatestRun(config)
-
-  const passed = json ? await printRunForScripts(run, config.blobs) : await printLocalStatus(run, config.blobs, all)
-
-  return passed ? 0 : 1
 }
 
 /** Says how a run from somewhere else stands. Returns the exit code. */
@@ -158,7 +144,7 @@ function explainEnd(outcome: string): string[] {
   return outcome === "closed" ? ["Its pull request was merged or closed, so nobody has to review it anymore."] : []
 }
 
-/** Prints a run of this computer for scripts, the same way after `refracto run` and for `refracto status`. */
+/** Prints a run of this computer for scripts, the same way after `refracto ci capture` and for `refracto status`. */
 export function printRunForScripts(run: SlicedRun, blobs: BlobStore) {
   return printForScripts(run, { blobs, folder: pictureFolder(headOf(run).id) })
 }
@@ -347,98 +333,3 @@ async function printStatus(
 }
 
 /** Group and count modes together, then order the open stories across slices. */
-async function printLocalStatus(slices: SlicedRun, blobs: BlobStore, showAll: boolean) {
-  const run = headOf(slices)
-  const stream = findTextStream()
-  const terminal = await readTerminal(stream)
-  const counts: Partial<Record<StoryState, number>> = {}
-  const spool = createSpool()
-  const index: (FileRange & { rank: number; share: number })[] = []
-  let passed = true
-  let canReview = false
-  let left = 0
-  let widest = 0
-  let total = 0
-  const pageSize = showAll ? STORIES_AT_ONCE : Math.max(terminal.rows, 3)
-  let firstPage: StoryInRun[] = []
-
-  try {
-    for await (const [slice] of readSlices(slices)) {
-      const view = viewRun(slice)
-      passed &&= allPass(slice)
-      left += findStanding(slice).left
-      canReview ||= hasQuestions(slice)
-
-      for (const state of STATE_ORDER) {
-        const amount = view.counts[state]
-
-        if (amount) {
-          counts[state] = (counts[state] ?? 0) + amount
-        }
-      }
-
-      total += view.open.length
-
-      // A story below the first screen in its own slice can't make the first screen of the whole run.
-      if (!showAll) {
-        firstPage = orderStories([...firstPage, ...view.open.slice(0, pageSize)]).slice(0, pageSize)
-        continue
-      }
-
-      for (const item of view.open) {
-        const { story } = item
-        widest = Math.max(widest, story.id.length)
-        index.push({
-          ...spool.append(JSON.stringify(item)),
-          rank: STATE_ORDER.indexOf(story.states[0]!),
-          share: story.share ?? 0
-        })
-      }
-    }
-
-    index.sort((a, b) => a.rank - b.rank || b.share - a.share)
-    const next = findNextCommands(run, passed, left, canReview)
-    const origin = describeOrigin(run, new Date())
-    const pictureCount = showAll ? pageSize : Math.ceil(terminal.rows / PICTURE_ROWS)
-
-    for (let from = 0; from < Math.max(1, index.length); from += pageSize) {
-      const open = showAll
-        ? index.slice(from, from + pageSize).map((range): StoryInRun => JSON.parse(spool.read(range)))
-        : firstPage
-
-      const stories = await addPictures(open, blobs, terminal.pictures === null ? 0 : pictureCount)
-      const part = { first: from === 0, last: from + pageSize >= index.length, total, widest }
-
-      const text = drawStatus(
-        {
-          origin,
-          counts,
-          stories,
-          showAll,
-          notes: run.onlyStories ? ["This run is only about the stories you named."] : [],
-          next,
-          listCommand: "refracto status --all",
-          part
-        },
-        terminal
-      )
-
-      await writeTo(stream, text + "\n")
-    }
-
-    return passed
-  } finally {
-    spool.close()
-  }
-}
-
-function findNextCommands(run: RunRecord, passed: boolean, left: number, canReview: boolean): NextCommand[] {
-  if (passed) {
-    return run.onlyStories ? [{ command: "refracto run", reason: "Check every story" }] : []
-  }
-
-  // Nobody can accept a failure, so `refracto review` has no question about it.
-  return left > 0 && canReview
-    ? [{ command: "refracto review", reason: "Go through them" }]
-    : [{ command: "refracto run", reason: "Check again after a fix" }]
-}

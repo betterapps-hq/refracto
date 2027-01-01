@@ -17,7 +17,7 @@ import { PNG } from "pngjs"
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test"
 import { createRunProject } from "./fixtures/runProject.ts"
 import { testPng } from "./fixtures/testPng.ts"
-import { status, type StatusFlags } from "./status.ts"
+import { reportOtherRun, type StatusFlags } from "./status.ts"
 
 const imageBytes = (name: string) => (name === "before" || name === "after" ? testPng(name) : Buffer.from(name))
 
@@ -27,8 +27,8 @@ const rejected = { image: "rejected", violations: null } as const
 
 /** Runs the command in a project with this run, two hours after the run started. */
 async function readStatus(run: RunRecord, flags: StatusFlags = {}, images: readonly string[] = []) {
-  const project = await createRunProject(run)
-  const blobs = localFolder(path.join(project.directory, ".refracto", "images"))
+  const project = await createRunProject()
+  const blobs = localFolder(path.join(project.dataDir, "images"))
   await Promise.all(images.map((image) => writeBlob(blobs, imageBytes(image))))
   const startFolder = process.cwd()
   process.chdir(project.directory)
@@ -41,7 +41,19 @@ async function readStatus(run: RunRecord, flags: StatusFlags = {}, images: reado
   onTestFinished(() => void vi.unstubAllEnvs())
   const write = vi.spyOn(process.stdout, "write").mockClear().mockReturnValue(true)
   onTestFinished(() => write.mockRestore())
-  const code = await status(flags)
+
+  const code = await reportOtherRun(
+    {
+      run: { ...run, results: run.results.toSorted((a, b) => a.key.localeCompare(b.key)) },
+      places: { blobs, folder: `pictures/${run.id}/images` },
+      options: "",
+      decideOptions: "",
+      newestOptions: null,
+      dashboard: null
+    },
+    flags
+  )
+
   const output = write.mock.calls.map(([text]) => String(text)).join("")
 
   return {
@@ -125,7 +137,7 @@ Changed           wide     light, 6.4%
 New               added    light
 Removed           gone     light
 
-> refracto review                 Go through them
+> refracto show wide              See what changed
 `)
     expect(code).toBe(1)
   })
@@ -156,8 +168,8 @@ Removed           gone     light
     expect(output.split("\n").length).toBeLessThanOrEqual(40)
     expect(output).toContain("\n272 more\n")
     // Nobody can accept a failure, so a review has no question to ask.
-    expect(output).toContain("> refracto run                    Check again after a fix\n> refracto status --all")
-    expect(output).not.toContain("refracto review")
+    expect(output).toContain("> refracto status --all")
+    expect(output).not.toContain("refracto open")
     expect(all.output.match(/No theme\./g)).toHaveLength(300)
     expect(all.output).not.toContain("--all")
   })
@@ -176,8 +188,8 @@ Removed           gone     light
     const onlyRejected = await readStatus(createRun(results.slice(0, 1)))
 
     expect(both.output).toContain("1 new, 1 rejected\n")
-    expect(both.output).toContain("> refracto review")
-    expect(onlyRejected.output).toContain("Rejected          wide   light, 6.4%\n\n> refracto run ")
+    expect(both.output).toContain("> refracto show added")
+    expect(onlyRejected.output).toContain("Rejected          wide   light, 6.4%\n")
     expect(onlyRejected.code).toBe(1)
   })
 
@@ -211,7 +223,7 @@ it("leaves out what a flaky story does on its own, but not its new violations or
 Accessibility     form   1 new issue
 Removed           map    dark
 
-> refracto review                 Go through them
+> refracto show form              See what changed
 `)
   expect(code).toBe(1)
   expect(report).toMatchObject({
@@ -226,7 +238,7 @@ Removed           map    dark
 })
 
 describe("for scripts", () => {
-  const folder = ".refracto/runs/run-1/images"
+  const folder = "pictures/run-1/images"
   const hashOf = (image: string) => hashBytes(imageBytes(image))
   const hashes = { image: hashOf("after"), baseline: hashOf("before") }
 
@@ -458,7 +470,7 @@ describe("for scripts", () => {
     const unchanged = story("card", captured({ status: "unchanged", image: hashOf("card"), unstable: false }))
     const run = { ...createRun([unchanged, story("wide", changed())]), onlyStories: ["card", "wide"] }
     const { code, report, readPicture } = await readJson(run, ["card"])
-    const picture = ".refracto/runs/run-1/images/card/light/after.png"
+    const picture = "pictures/run-1/images/card/light/after.png"
 
     expect(report).toMatchObject({
       onlyStories: ["card", "wide"],
@@ -523,7 +535,7 @@ it("prints all stories once across terminal batches", async () => {
   )
 
   const { output } = await readStatus(createRun(changes), { all: true })
-  expect(output.match(/button-\d+/g)).toEqual(changes.map(({ storyId }) => storyId).reverse())
+  expect(output.split("> refracto")[0]!.match(/button-\d+/g)).toEqual(changes.map(({ storyId }) => storyId).reverse())
   expect(output.match(/Bigger buttons/g)).toHaveLength(1)
 })
 
@@ -533,7 +545,7 @@ it("keeps the first screen of status in priority order and counts stories outsid
   )
 
   const { output } = await readStatus(createRun([...changes, story("z-dialog", failed("Could not open"))]))
-  const shown = output.match(/button-\d+|z-dialog/g) ?? []
+  const shown = output.split("> refracto")[0]!.match(/button-\d+|z-dialog/g) ?? []
   expect(shown.slice(0, 2)).toEqual(["z-dialog", "button-500"])
   expect(output).toContain(502 - shown.length + " more")
   expect(output).toContain("refracto status --all")

@@ -4,10 +4,9 @@ import type { RunRecord, StoryResult, Violation } from "@better-apps/refracto/co
 import { describeIssues } from "@better-apps/refracto/review/local/describeIssues"
 import type { Issue } from "@better-apps/refracto/review/model"
 import { uniq } from "es-toolkit"
-import { findByName, loadLatestRun } from "./decide.ts"
+import { findByName } from "./decide.ts"
 import { joinIssues } from "./issues.ts"
-import { loadProjectConfig } from "./openProject.ts"
-import { describeDashboardRun, isOtherRun, readOtherRun, type OtherRun, type OtherRunFlags } from "./otherRun.ts"
+import { describeDashboardRun, readOtherRun, type OtherRun, type OtherRunFlags } from "./otherRun.ts"
 import { findTextStream, print, printJson } from "./output.ts"
 import type { IssueState } from "./screens/drawStoryIssues.ts"
 import { drawStoryIssues } from "./screens/drawStoryIssues.ts"
@@ -22,11 +21,7 @@ export interface StoryIssuesFlags extends OtherRunFlags {
 
 /** Shows every accessibility issue of a story, with each element. Returns the exit code. */
 export async function showStoryIssues(name: string, flags: StoryIssuesFlags, keys?: KeyStore): Promise<number> {
-  if (isOtherRun(flags)) {
-    return readOtherRun(flags, async (other) => showIssuesIn(other.run, name, flags, other), keys)
-  }
-
-  return showIssuesIn(await loadLatestRun(await loadProjectConfig()), name, flags, null)
+  return readOtherRun(flags, async (other) => showIssuesIn(other.run, name, flags, other), keys)
 }
 
 async function showIssuesIn(

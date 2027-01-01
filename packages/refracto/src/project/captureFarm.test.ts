@@ -1,6 +1,6 @@
 import { afterEach, expect, it, vi } from "vite-plus/test"
 import { farmAt } from "../farm/farmAt.ts"
-import { captureFarm } from "./captureFarm.ts"
+import { captureAddress, captureFarm } from "./captureFarm.ts"
 
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -9,9 +9,9 @@ afterEach(() => {
 
 it("runs on GitHub even if local settings name a farm", async () => {
   const configured = farmAt({ address: "https://farm.example", organization: "team", project: "shop" })
-  expect(await captureFarm("github", configured, process.cwd())).toBeUndefined()
-  expect(await captureFarm("refracto", configured, process.cwd())).toBe(configured)
-  await expect(captureFarm("other", configured, process.cwd())).rejects.toThrow("capture-on")
+  expect(await captureFarm("github", configured, process.cwd(), undefined)).toBeUndefined()
+  expect(await captureFarm("refracto", configured, process.cwd(), undefined)).toBe(configured)
+  await expect(captureFarm("other", configured, process.cwd(), undefined)).rejects.toThrow("capture-on")
 })
 
 it.each([
@@ -37,6 +37,6 @@ it.each([
 
     return Response.json({ organization: "team", project: "shop", address: "https://farm.example" })
   })
-  expect((await captureFarm(choice, undefined, "apps/shop"))?.name).toBe(address)
+  expect((await captureFarm(choice, undefined, "apps/shop", captureAddress({})))?.name).toBe(address)
   expect(audiences).toEqual(["https://dashboard.example/projects/shop"])
 })

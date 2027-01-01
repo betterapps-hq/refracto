@@ -61,15 +61,6 @@ export async function exportPictures(places: PicturePlaces, result: StoryResult,
   return { before: first, after: last, difference }
 }
 
-export async function exportPicture(
-  { blobs, folder }: PicturePlaces,
-  result: StoryResult,
-  name: "after",
-  hash: string
-) {
-  return save(folder, result, name, () => blobs.read(hash).then(exportPng))
-}
-
 async function save(
   folder: string,
   { key, storyId, mode }: StoryResult,

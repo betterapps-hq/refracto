@@ -40,6 +40,7 @@ import type {
   ProjectChange,
   ProjectChoice,
   ProjectDetails,
+  UploadTokenStatus,
   ProjectChecks,
   ProjectSetup,
   SetupPullRequest,
@@ -273,6 +274,10 @@ export interface ReviewSource {
   checkCaptureService(address: string): Promise<{ answers: boolean }>
   loadProject(): Promise<Project>
   loadProjectDetails(): Promise<ProjectDetails>
+  /** Null for people who can only view the project. */
+  loadUploadTokenStatus(): Promise<UploadTokenStatus | null>
+  /** Null if someone else changed the token first. */
+  changeUploadToken(revoke: boolean): Promise<{ token: string } | null>
   updateProject(change: ProjectChange): Promise<void>
   /** Says where reviews go, and whether the person can send one. */
   loadReviewAccess(): Promise<ReviewAccess>

@@ -348,13 +348,69 @@ describe("the project", () => {
     expect(await page.getByRole("button", { name: /Rename|Change|Delete/ }).count()).toBe(0)
   })
 
-  it("leaves out what the files on someone’s own computer say", async () => {
+  it("shows the configured ID without organization settings on a single-project dashboard", async () => {
     const { page } = await openApp("/settings?tab=project", {
       source: { loadProjectDetails: async () => notImplemented("projectDetails") }
     })
 
     await expect.poll(isShown(page.getByText("Block new accessibility issues"))).toBe(true)
     expect(await page.getByText("Who can open it").count()).toBe(0)
+    expect(await page.getByRole("button", { name: "Copy project ID own" }).isVisible()).toBe(true)
+  })
+})
+
+describe("Storybook publishing", () => {
+  it("copies the project ID, stable URL and one-time value, then revokes the token on confirmation", async () => {
+    const demo = createDemoSource()
+    const path = "/projects/own/storybooks/production"
+
+    const { page, source } = await openApp("/settings?tab=project", {
+      source: { loadProject: async () => ({ ...(await demo.loadProject()), storybook: { state: "ready", url: path } }) }
+    })
+
+    await page.context().grantPermissions(["clipboard-read", "clipboard-write"])
+
+    const clipboard = () => page.evaluate(() => navigator.clipboard.readText())
+    const button = (name: string) => page.getByRole("button", { name, exact: true })
+    const dialog = page.getByRole("dialog")
+    const section = page.getByRole("region", { name: "Storybook" })
+
+    await button("Copy project ID own").click()
+    await expect.poll(clipboard).toBe("own")
+
+    await section.getByRole("button", { name: "Copy link" }).click()
+    const address = new URL(`${path}/`, page.url()).href
+    await expect.poll(clipboard).toBe(address)
+    expect(await section.getByRole("link").getAttribute("href")).toBe(address)
+
+    await button("Create token").click()
+    await button("Copy token").click()
+    await expect.poll(clipboard).toMatch(/^rfu_example_only_/)
+    await button("Done").click()
+    await expect.poll(() => page.getByText(/^rfu_/).count()).toBe(0)
+
+    await button("Revoke token").click()
+    await button("Cancel").click()
+    await expect.poll(() => button("Revoke token").evaluate((element) => element === document.activeElement)).toBe(true)
+    expect(await source.loadUploadTokenStatus()).toEqual({ active: true })
+
+    await button("Revoke token").click()
+    await dialog.getByRole("button", { name: "Revoke token" }).click()
+    await expect.poll(isShown(button("Create token"))).toBe(true)
+    expect(await source.loadUploadTokenStatus()).toEqual({ active: false })
+    expect(await section.getByRole("link").isVisible()).toBe(true)
+  })
+
+  it("keeps the link available without offering token management to viewers", async () => {
+    const { page } = await openApp("/settings?tab=project", {
+      width: 390,
+      source: { loadUploadTokenStatus: async () => null }
+    })
+
+    const section = page.getByRole("region", { name: "Storybook" })
+    await expect.poll(isShown(section.getByRole("button", { name: "Copy link" }))).toBe(true)
+    await expect.poll(() => section.getByLabel("Checking upload token").count()).toBe(0)
+    expect(await section.getByRole("button", { name: /token/i }).count()).toBe(0)
   })
 })
 

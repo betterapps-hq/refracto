@@ -23,6 +23,7 @@ export const useSettingsPageStyles = makeStyles({
     display: "grid",
     gridTemplateColumns: "minmax(0, 1fr)",
     gap: "40px",
+    [PHONE]: { gap: "16px" },
     containerType: "inline-size"
   }
 })

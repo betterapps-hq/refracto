@@ -2,18 +2,19 @@ import { cp, mkdir, writeFile } from "node:fs/promises"
 import path from "node:path"
 import { expect, it, onTestFinished, vi } from "vite-plus/test"
 import { githubPullRequests } from "../adapters/github/pullRequests.ts"
-import { localFiles } from "../adapters/localFiles.ts"
 import { localFolder } from "../adapters/localFolder.ts"
 import { runsIn } from "../adapters/objectStorage.ts"
 import type { RunRecord } from "../contracts/runRecord.ts"
 import type { StorybookStore } from "../contracts/storybookStore.ts"
 import { startFakeGithub, type FakeComment } from "../fixtures/fakeGithub.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
+import { memoryRecords } from "../fixtures/memoryRecords.ts"
 import { createResult, createRun } from "../fixtures/results.ts"
 import { createTemporaryFolder } from "../fixtures/temporaryFolder.ts"
 import { hashBytes } from "../hash.ts"
 import { sliceRun } from "../slicedRun.ts"
 import { loadConfig } from "./config.ts"
+import { STORYBOOK_DIR } from "./dataDir.ts"
 import { follow, followRun } from "./follow.ts"
 import { startPart } from "./partFiles.ts"
 
@@ -98,7 +99,7 @@ async function startFollowing({
       project: "shop",
       reporters: [],
       records: {
-        ...localFiles(),
+        ...memoryRecords(),
         ...runs,
         openRun: (id) => ask("find the run").then(() => runs.openRun(id)),
         started: {
@@ -173,7 +174,7 @@ it("links to the Storybook while pictures are taken, and then to the review, in 
   await expect.poll(() => comments[0]?.body).toContain("Taking pictures")
 
   expect(comments[0]?.body).toContain(`${DASHBOARD}/storybooks/${ID}/`)
-  expect(save).toHaveBeenCalledWith(ID, ".refracto/storybook", 7)
+  expect(save).toHaveBeenCalledWith(ID, STORYBOOK_DIR, 7)
   await expect
     .poll(() => statuses)
     .toEqual({ "Refracto dashboard": "pending, Taking pictures", "Refracto Storybook": "success, Ready" })

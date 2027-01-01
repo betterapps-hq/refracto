@@ -1,4 +1,4 @@
-import { chromium, firefox, webkit, type Browser } from "playwright"
+import type { Browser } from "playwright"
 import { browserLabels } from "../contracts/browserModes.ts"
 import type { BrowserName, CaptureRunner, OperatingSystem } from "../contracts/captureRunner.ts"
 import { countWorkers } from "./countWorkers.ts"
@@ -33,6 +33,8 @@ export function localRunner(options: { workersPerBrowser?: number } = {}): Captu
 }
 
 async function launchBrowser(name: BrowserName, launchArgs: readonly string[]): Promise<Browser> {
+  const { chromium, firefox, webkit } = await import("playwright")
+
   try {
     if (name === "firefox") {
       return await firefox.launch()

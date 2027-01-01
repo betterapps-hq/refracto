@@ -48,7 +48,7 @@ describe("drawProblem", () => {
   it("says what happened, what it means, and what helps", () => {
     const text = drawProblem(
       {
-        message: "app.refracto.dev isn't answering. Runs on this computer still work.",
+        message: "app.refracto.dev isn't answering. Try again in a few minutes.",
         next: "refracto status",
         nextReason: "See the newest one"
       },
@@ -58,7 +58,7 @@ describe("drawProblem", () => {
     expect(stripVTControlCharacters(text).split("\n")).toEqual([
       "",
       "   × app.refracto.dev isn't answering",
-      "     Runs on this computer still work.",
+      "     Try again in a few minutes.",
       "",
       expect.stringMatching(/^ {3}❯ refracto status +See the newest one$/)
     ])

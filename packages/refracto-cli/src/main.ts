@@ -57,7 +57,7 @@ async function start(): Promise<number> {
     return 0
   }
 
-  if (command === refracto && (wantsHelp || rest.length === 0)) {
+  if (command === refracto && (wantsHelp || options.includes("--home"))) {
     const home = wantsHelp ? null : await openHome(findTextStream())
     print(home ?? (await describeCommands(COMMAND_GROUPS, await describeRefracto(findTextStream()))))
 

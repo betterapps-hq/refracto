@@ -5,7 +5,6 @@ import { readPackageFile } from "./packageFile.ts"
 import { findPackageManager } from "./packageManager.ts"
 import { runOrFail } from "./processes.ts"
 import type { ReportProgress } from "./progress.ts"
-import { forgetStorybook } from "./savedStorybook.ts"
 
 /** Builds the Storybook the way the project does it itself, and puts it in `outputDir`. */
 export async function buildStorybook(
@@ -26,7 +25,6 @@ export async function buildStorybook(
 
   report({ type: "building", command: script ?? "storybook build" })
   const startedAt = performance.now()
-  await forgetStorybook(outputDir)
   // A script that ignores the folder would otherwise leave the last Storybook there, and nobody would notice.
   await rm(index, { force: true })
   await runOrFail(command, args, projectDir)

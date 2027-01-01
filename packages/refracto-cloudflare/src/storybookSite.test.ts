@@ -27,7 +27,7 @@ const RIVAL = { organization: "fabrikam", project: "rival" }
 const findProject = async (id: string) => [SHOP, RIVAL].find(({ project }) => project === id) ?? null
 
 /** Publishes a small Storybook for one run of the shop, and opens addresses as a browser does. */
-async function openSite(siteUrl = SITE) {
+async function openSite(siteUrl = SITE, target = RUN) {
   const directory = await mkdtemp(path.join(tmpdir(), "refracto-"))
   onTestFinished(() => rm(directory, { recursive: true }))
   await mkdir(path.join(directory, "assets"))
@@ -35,7 +35,7 @@ async function openSite(siteUrl = SITE) {
   await writeFile(path.join(directory, "assets", "big button.js"), "export {}")
   const objects = r2Binding(memoryBucket())
   const site = storybookSite({ objects, findProject, dashboardUrl: DASHBOARD, siteUrl, secret: "secret" })
-  await storybooksIn(projectObjects(objects, SHOP)).save(RUN, directory)
+  await storybooksIn(projectObjects(objects, SHOP)).save(target, directory)
 
   const open = (url: string, cookie = "", headers = {}) =>
     site.answer(new Request(new URL(url, siteUrl), { headers: { cookie, ...headers } }))
@@ -239,6 +239,16 @@ it.each([
   expect(() => storybookSite({ objects, findProject, dashboardUrl: DASHBOARD, siteUrl, secret: "a" })).toThrow(
     "another address"
   )
+})
+
+it("serves the stable Storybook without caching a previous upload", async () => {
+  const { enter, open } = await openSite(SITES, "production")
+  const { cookie, location } = await enter("production")
+  const page = await open(location!, cookie)
+
+  expect(location).toContain("https://shop-production.storybooks.example/")
+  expect(page.headers.get("cache-control")).toContain("no-store")
+  expect(await page.text()).toContain("<title>Shop</title>")
 })
 
 it("can give each run an address of its own", async () => {

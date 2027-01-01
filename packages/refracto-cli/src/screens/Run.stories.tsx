@@ -6,7 +6,7 @@ import type { OpenStory } from "./drawResult.ts"
 import { countStoriesInStrip, drawProgress, drawRunHeading, type ProgressView } from "./drawRun.ts"
 import { Terminal } from "./Terminal.tsx"
 
-/** Shows what `refracto run` prints in a terminal while it works. */
+/** Shows what `refracto ci capture` prints in a terminal while it works. */
 interface RunProps extends Partial<ProgressView> {
   terminal: TerminalType
 }

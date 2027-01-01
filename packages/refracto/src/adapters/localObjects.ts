@@ -26,17 +26,17 @@ export function localObjects(directory: string): ObjectStore {
     name: "local files",
     has: (key) => fileExists(fileFor(key)),
     read,
-    async write(key, bytes, { replaces }) {
+    async write(key, bytes, { replaces, createOnly }) {
       const file = fileFor(key)
 
-      if (replaces === undefined) {
+      if (!createOnly && replaces === undefined) {
         await writeFileSafely(file, bytes)
 
         return true
       }
 
       return withFileLock(file, async () => {
-        if ((await read(key))?.version !== replaces) {
+        if (createOnly ? await fileExists(file) : (await read(key))?.version !== replaces) {
           return false
         }
 

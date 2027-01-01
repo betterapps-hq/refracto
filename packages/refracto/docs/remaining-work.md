@@ -65,7 +65,6 @@ team: [`projectLists.ts`](../../refracto-cloudflare/src/projectLists.ts) answers
 | Why a first run doesn't go on | Only "This run didn’t finish". The demo's stories have a screen for each reason: Storybook didn't build, GitHub Actions is off, the folder has no Storybook, there are no stories, the repository is out of reach, a capture service turned the run away, no machine is free, or there is no news | The reasons come from the workflow's log and from GitHub. Reading them needs the permission "Actions: read" for the GitHub App |
 | What the last steps say about the pull request | The page names its branch and searches GitHub for it. Once it is merged, the page doesn't say by whom | `refracto ci follow` has to save the number and the title. Asking GitHub who merged it needs the permission "Pull requests: read" for the GitHub App |
 | Inviting the team from the last steps | A message says that it isn't available | The same invitations as on the team page |
-| Approving the first pictures of a run on main | The review says that it can't commit to that branch | Open a pull request with the approvals, or start the first run from a pull request, as the app's own setup does |
 | Changing the folder of a project | The settings show it. Choosing another one says that it isn't available. The name, and who can open the project, can change | A new folder has to exist and be free, and the approved pictures stay in the old one until someone moves them |
 | Taking pictures in someone's own Azure or AWS | A message says that it isn't available | See the farms on Azure and AWS above |
 | Organizations | The page shows the organizations of someone who has more than one | The sign-in of an organization that has its own |
@@ -85,7 +84,6 @@ arrive with the hosted record store.
 | Limit how many organizations someone can set up | Anyone who can sign in can set up as many as they like, and each is also one at WorkOS | A limit for each person, before the dashboard is open to everyone |
 | Joining with the organization's email address while sign-ups are closed | WorkOS only makes an account for someone who was invited, so nobody else can join yet | Open the sign-ups in WorkOS, once the limits in this table are there |
 | Requiring a team's approval | Only the demo can choose "Must approve". The server says that it isn't available, and shows "Can approve" for every team | A place in the database for each project that needs a team. The statuses of a run have to wait for one of its people, and so do the workflow and the command line. The last one who can approve then has to stay in the team, and removing them from the organization or making them a viewer has to be refused too |
-| Approving where every commit has to be signed | The dashboard's commits aren't signed. So GitHub refuses them, or doesn't let the pull request merge. Someone can approve on their own computer, and push a signed commit | Let GitHub sign them. It does that for commits through `createCommitOnBranch`. First check that this also works in the name of the person who approves, and with large approvals |
 | Guests who already have an account | A message says that inviting them isn't available. This is also so for a guest who was removed, or whose invitation ended after they signed in | WorkOS only sends an invitation for an organization or for a new account. So Refracto has to send that email itself, and needs a service for it |
 | Limit who can ask for codes by email | WorkOS allows three codes a minute for each address, but one computer can ask for many addresses | Turn on WorkOS Radar, or limit the requests of each computer in Cloudflare, before the dashboard is open to everyone |
 | Someone who was removed from their organization, or is invited as a guest | Nothing yet | The server says why someone can't come in, or who invited them, and the page shows it |
@@ -142,7 +140,7 @@ note with its review, and sending another says that it isn't available.
 | Progress while a run captures | "Taking pictures" and a bar without numbers. On your own computer, a run appears once it has finished | Save how many stories are done, and the finished pictures, as `StartedRun`. The machines that capture have no keys, so the results have to reach the dashboard another way, such as one artifact for each group of stories |
 | Runs that couldn't finish, and their full log | The dashboard doesn't list them, and their page only says that they didn't finish. The pull request links to the log on GitHub | Save the run with its error and log |
 | Pull request number and link | Left out | The GitHub Actions adapter |
-| Blocking a merge, and linking to the review from the pull request, on Azure DevOps | GitHub has a check and a comment. Elsewhere, the exit code of `refracto run` is the only gate | An adapter for Azure Pipelines |
+| Blocking a merge, and linking to the review from the pull request, on Azure DevOps | GitHub has a check and a comment. Elsewhere, the exit code of `refracto ci capture` is the only gate | An adapter for Azure Pipelines |
 | Publishing the Storybook without a dashboard | On your own computer, the link opens a copy, and only for the last run that built one | The publisher in the [design](design.md#publishing-the-storybook) |
 | Hosted browsers and shared pictures | Everything is on one computer | The Playwright Workspaces and Cloudflare R2 adapters |
 
@@ -174,6 +172,5 @@ note with its review, and sending another says that it isn't available.
 
 | Feature | In the app until then | To build |
 |---|---|---|
-| Changing the project's settings on your own computer | The page shows the values in `.refracto/settings.json`, and saving says that it isn't available. The dashboard opens a pull request | Write the file |
 | VS Code for the web | A message says that it isn't available. VS Code on this computer works | Open the story's file at the run's commit |
 | A smaller first download | One script of 1.6 MB (463 KB compressed), which is fine on one computer | Load each page's code when it opens, before hosting the app |

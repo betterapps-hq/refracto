@@ -3,10 +3,12 @@ import { defineCommand } from "../defineCommand.ts"
 import { openProject } from "../openProject.ts"
 import { printJson } from "../output.ts"
 import { showProgress } from "../showProgress.ts"
+import { run as capture } from "./capture.ts"
 
 export const ci = defineGroup({
   meta: { description: "Share a run between several machines" },
   subCommands: {
+    capture,
     build: defineCommand({
       description: "Build the Storybook without taking pictures",
       args: {},
@@ -20,7 +22,7 @@ export const ci = defineGroup({
       }
     }),
     parts: defineCommand({
-      description: "Print the parts to share a run in, as a JSON list of values for run --part",
+      description: "Print the parts to share a run in, as a JSON list of values for ci capture --part",
       args: {
         buildDir: { type: "string", required: true, valueHint: "folder", description: "The Storybook, already built" },
         accessibility: {

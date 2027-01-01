@@ -1,6 +1,5 @@
-import path from "node:path"
 import { describe, expect, it } from "vite-plus/test"
-import { localFiles } from "../adapters/localFiles.ts"
+import { runsIn } from "../adapters/objectStorage.ts"
 import type {
   AccessibilityResult,
   Decision,
@@ -9,8 +8,9 @@ import type {
   StoryResult,
   VisualResult
 } from "../contracts/runRecord.ts"
+import { memoryObjects } from "../fixtures/memoryObjects.ts"
 import { contrast, createResult, createRun } from "../fixtures/results.ts"
-import { createTemporaryFolder } from "../fixtures/temporaryFolder.ts"
+import { storedBaselines } from "../project/storedBaselines.ts"
 import { joinRun } from "../slicedRun.ts"
 import { markNewViolations } from "./accessibility.ts"
 import {
@@ -254,8 +254,7 @@ describe("recording failures", () => {
   })
 
   it.each(["cards", "unknown"])("saves nothing for a run from the branch %s", async (branch) => {
-    const folder = await createTemporaryFolder()
-    const records = localFiles({ baselines: path.join(folder, "baselines"), runs: path.join(folder, "runs") })
+    const records = { ...storedBaselines(memoryObjects()), ...runsIn(memoryObjects()) }
     const run = { ...createRun([createResult({ outcome: failed, baseline: null })]), branch }
 
     await expect(saveDecisions(records, run, [record], run)).rejects.toThrow(/only .* main branch/i)
@@ -295,8 +294,7 @@ describe("deciding in the terminal after a review with a rejection", () => {
 
   /** A project where a review approved the card and rejected the icon, so both still have their old baselines. */
   async function reviewCardAndIcon() {
-    const folder = await createTemporaryFolder()
-    const records = localFiles({ baselines: path.join(folder, "baselines"), runs: path.join(folder, "runs") })
+    const records = { ...storedBaselines(memoryObjects()), ...runsIn(memoryObjects()) }
     const accessibility: AccessibilityResult = { status: "off" }
 
     const run = createRun(
@@ -349,8 +347,7 @@ describe("deciding in the terminal after a review with a rejection", () => {
   })
 
   it("saves only the part that was decided when a review holds back both", async () => {
-    const folder = await createTemporaryFolder()
-    const records = localFiles({ baselines: path.join(folder, "baselines"), runs: path.join(folder, "runs") })
+    const records = { ...storedBaselines(memoryObjects()), ...runsIn(memoryObjects()) }
 
     const accessibility: AccessibilityResult = {
       status: "checked",
@@ -431,8 +428,7 @@ describe("marking a story as flaky", () => {
 
   /** A project with a saved run, whose stories have the baselines that the run compared them with. */
   async function startProject(...results: StoryResult[]) {
-    const folder = await createTemporaryFolder()
-    const records = localFiles({ baselines: path.join(folder, "baselines"), runs: path.join(folder, "runs") })
+    const records = { ...storedBaselines(memoryObjects()), ...runsIn(memoryObjects()) }
     const run = createRun(results)
     await records.saveRun(run)
     await records.updateBaselines(
@@ -654,8 +650,7 @@ describe("reviewing a run where a story already fails on main", () => {
     [true, { image: "new", violations: {} }],
     [false, undefined]
   ])("saves approvals when the failure is known: %s", async (isKnown, saved) => {
-    const folder = await createTemporaryFolder()
-    const records = localFiles({ baselines: path.join(folder, "baselines"), runs: path.join(folder, "runs") })
+    const records = { ...storedBaselines(memoryObjects()), ...runsIn(memoryObjects()) }
     const accessibility: AccessibilityResult = { status: "off" }
 
     const run = createRun([

@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vite-plus/test"
-import { localFiles } from "../adapters/localFiles.ts"
 import { imagesIn } from "../adapters/objectStorage.ts"
 import type { BaselineManifest } from "../contracts/baselines.ts"
 import type { StoryOutcome, StoryResult } from "../contracts/runRecord.ts"
 import type { StoryFingerprints } from "../contracts/storyFingerprints.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
+import { memoryRecords } from "../fixtures/memoryRecords.ts"
 import { contrast, createResult, createRun } from "../fixtures/results.ts"
 import { planCaptures } from "./capturePlan.ts"
 import {
@@ -31,7 +31,7 @@ it("checks for stored images by hash without downloading them", async () => {
   })
 
   const scope = { environment, project: "shop", branch: "buttons", commit: "abc" }
-  const checks = reuseChecks(blobs, localFiles(), scope, [], null)
+  const checks = reuseChecks(blobs, memoryRecords(), scope, [], null)
   await blobs.write("stored", new Uint8Array([1]))
   expect(await checks.hasImage("stored")).toBe(true)
   expect(await checks.hasImage("evicted")).toBe(false)

@@ -15,7 +15,7 @@ export type BranchFile = readonly [path: string, content: string | null]
 export type CommitResult = { isSaved: true; commit: string } | { isSaved: false; reason: string }
 
 /**
- * Reads and commits text files in one repository. Every path starts at its root, such as `apps/shop/.refracto/checks.json`.
+ * Reads and commits text files in one repository. Every path starts at its root, such as `apps/shop/refracto.settings.json`.
  * This is all that a host's adapter needs for baselines. The rules about approvals are the same for every host, and
  * `gitBaselines` has them.
  */

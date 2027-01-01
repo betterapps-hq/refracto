@@ -24,7 +24,7 @@ const view: PictureListView = {
     { story: "card--with-image", mode: "light-desktop", kinds: ["after"] },
     { story: "banner--old", mode: "light-desktop", kinds: ["before"] }
   ],
-  summary: "11 pictures in .refracto/cache/run-2026-03-02T10-00-00-5123-1Z",
+  summary: "11 pictures in /tmp/refracto/cache/run-2026-03-02T10-00-00-5123-1Z",
   next: [{ command: "refracto show button--primary --run 142", reason: "See one story" }]
 }
 
@@ -57,7 +57,7 @@ export const ManyPictures: Story = {
       mode: "light-desktop",
       kinds: everyKind
     })),
-    summary: "120 pictures in .refracto/cache/run-2026-03-02T10-00-00-5123-1Z"
+    summary: "120 pictures in /tmp/refracto/cache/run-2026-03-02T10-00-00-5123-1Z"
   }
 }
 

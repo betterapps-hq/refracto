@@ -6,6 +6,7 @@ import { ChecksSection } from "./ChecksSection.tsx"
 import { DeleteSection } from "./DeleteSection.tsx"
 import { DetailsSection } from "./DetailsSection.tsx"
 import { ModeSection } from "./ModeSection.tsx"
+import { StorybookSection } from "./StorybookSection.tsx"
 
 /** What every run of the project captures and checks. */
 export function ProjectSettings() {
@@ -15,13 +16,14 @@ export function ProjectSettings() {
     return error ? (
       <SettingsProblem icon={<PhoneDesktop28Regular />} error={error} isRetrying={isFetching} onRetry={refetch} />
     ) : (
-      <SettingsSkeleton cardCount={4} />
+      <SettingsSkeleton cardCount={5} />
     )
   }
 
   return (
     <>
-      <DetailsSection />
+      <DetailsSection project={project} />
+      <StorybookSection name={project.name} storybook={project.storybook} />
       <ModeSection modes={project.modes} configFile={project.configFile} />
       <ChecksSection />
       <DeleteSection />

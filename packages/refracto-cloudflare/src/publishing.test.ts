@@ -2,10 +2,13 @@ import { writeFile } from "node:fs/promises"
 import path from "node:path"
 import { imagesIn, runsIn } from "@better-apps/refracto/adapters/objectStorage"
 import { projectFiles } from "@better-apps/refracto/adapters/projectObjects"
-import { publishing } from "@better-apps/refracto/adapters/publishing"
+import { manifestKey } from "@better-apps/refracto/adapters/storybookKeys"
+import { changeToken, issueUpload, uploadSession } from "@better-apps/refracto/adapters/uploadAccess"
 import { createResult, createRun } from "@better-apps/refracto/fixtures/results"
 import { createTemporaryFolder } from "@better-apps/refracto/fixtures/temporaryFolder"
 import { hashBytes } from "@better-apps/refracto/hash"
+import { publishing } from "@better-apps/refracto/project/publishing"
+import { storedBaselines, baselineImages } from "@better-apps/refracto/project/storedBaselines"
 import { afterEach, expect, it, vi } from "vite-plus/test"
 import { loadConfig } from "../../refracto/src/project/config.ts"
 import { dashboardPublisher } from "../../refracto/src/project/dashboardPublisher.ts"
@@ -135,4 +138,74 @@ it("lets a capture job discover its farm without granting it publishing access",
   expect((await ask("capture", "PUT"))?.status).toBe(405)
   expect((await ask("publish", "PUT"))?.status).toBe(403)
   expect(await bucket.list("", 10)).toEqual([])
+})
+
+it("separates public IDs, project tokens, Storybook uploads and trusted publishing", async () => {
+  const bucket = r2Binding(memoryBucket())
+  const objects = projectFiles(bucket, target)
+
+  const answer = publishing(
+    "https://app.example",
+    bucket,
+    async (id) => (id ? { ...target, project: id } : null),
+    "https://farm.example",
+    async () => null
+  )
+
+  const ask = async (token: string, key: string, method = "POST", body?: string, id = "shop") =>
+    answer(
+      new Request(`https://app.example/projects/${id}/api/uploads?key=${key}`, {
+        method,
+        headers: { authorization: "Bearer " + token },
+        ...(body && { body })
+      })
+    )
+
+  expect((await ask("shop", "session"))?.status).toBe(403)
+  const created = await changeToken(objects, false)
+  const token = created!.token
+  expect(await changeToken(objects, false)).toBeNull()
+  expect((await ask(token, "session", "POST", undefined, "other"))?.status).toBe(403)
+  const response = await ask(token, "session")
+  const { key } = await response!.json()
+  const id = "production"
+  expect((await ask(key, "baselines/main", "PUT", "bad"))?.status).toBe(403)
+  expect((await ask(key, manifestKey(run), "PUT", "{}"))?.status).toBe(403)
+  expect((await ask(key, "storybook-assets/" + hashBytes("test"), "PUT", "bad"))?.status).toBe(400)
+  const asset = hashBytes("test")
+  expect((await ask(key, "storybook-assets/" + asset, "PUT", "test"))?.status).toBe(204)
+  expect(
+    (
+      await ask(
+        key,
+        manifestKey(id),
+        "PUT",
+        JSON.stringify({ "index.html": asset, "iframe.html": asset, "index.json": asset })
+      )
+    )?.status
+  ).toBe(201)
+  expect((await ask(key, "results", "POST", "{}"))?.status).toBe(403)
+  expect(await runsIn(objects).loadRun()).toBeNull()
+  await changeToken(objects, true)
+  expect(await issueUpload(objects, token)).toBeNull()
+  expect(await uploadSession(objects, key)).toBeNull()
+  const personal = await issueUpload(objects)
+  expect(await uploadSession(objects, personal!.key)).toBeTruthy()
+})
+
+it("isolates branch approvals, refuses stale updates and retains approved images", async () => {
+  const { objects } = connect()
+  const store = storedBaselines(objects)
+  const scope = { ...createRun([]), branch: "main" }
+  const key = "card--default/default@chrome"
+  const base = { key, from: null, to: { image: hashBytes("first"), violations: {} } }
+  await store.updateBaselines(scope, [base])
+  const branch = { ...scope, branch: "feature" }
+  expect((await store.loadBaselines(branch))?.entries[key]).toEqual(base.to)
+  const change = { key, from: base.to, to: { image: hashBytes("second"), violations: {} } }
+  await store.updateBaselines(branch, [change])
+  expect((await store.loadBaselines(scope))?.entries[key]).toEqual(base.to)
+  expect((await store.loadBaselines(branch))?.entries[key]).toEqual(change.to)
+  await expect(store.updateBaselines(branch, [change])).rejects.toThrow("changed")
+  expect(await baselineImages(objects)).toEqual(new Set([base.to.image, change.to.image]))
 })

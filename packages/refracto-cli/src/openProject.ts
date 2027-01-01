@@ -6,7 +6,7 @@ import type * as projectModule from "@better-apps/refracto/project"
 
 export type Project = typeof projectModule
 
-export type { Progress, ResolvedConfig } from "@better-apps/refracto/project"
+export type { Progress } from "@better-apps/refracto/project"
 
 const ENTRY = "@better-apps/refracto/project"
 
@@ -65,14 +65,4 @@ function checkVersion(version: number): void {
       { code: "versionMismatch" }
     )
   }
-}
-
-export async function openLatestRun(config: projectModule.ResolvedConfig) {
-  const run = await config.records.openRun()
-
-  if (!run) {
-    throw new CommandError("There is no run on this computer yet.", { code: "noRun", next: "refracto run" })
-  }
-
-  return run
 }

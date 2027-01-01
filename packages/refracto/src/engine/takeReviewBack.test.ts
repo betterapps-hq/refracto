@@ -16,11 +16,9 @@ const decide = (story: string, decision: Decision): ReviewDecision => ({
 const reviewBy = (reviewer: typeof ada, note = "") => ({ reviewer, submittedAt: "2026-01-02T00:00:00.000Z", note })
 
 async function prepare() {
-  const { commits, files, records, run, readImages } = await changedCards()
+  const { records, run, readImages } = await changedCards()
 
   return {
-    commits,
-    files,
     records,
     run,
     readImages,
@@ -32,15 +30,14 @@ async function prepare() {
 
 describe("taking a review back", () => {
   it("brings the approved pictures and the open decisions back", async () => {
-    const { commits, readImages, review, run, takeBack } = await prepare()
+    const { readImages, review, run, takeBack } = await prepare()
     await review(ada, decide("card", "accepted"), decide("icon", "accepted"))
     expect(await readImages()).toEqual({ card: "new", icon: "new" })
 
     const restored = await takeBack(ada)
 
-    expect(restored).toEqual({ ...run, decisionCommits: ["commit-2"] })
+    expect(restored).toEqual(run)
     expect(await readImages()).toEqual({ card: "old", icon: "old" })
-    expect(commits.at(-1)).toBe("cards: Take back 2 approvals in Refracto")
   })
 
   it("counts everything that one person sent in several steps as one review", async () => {
@@ -52,13 +49,13 @@ describe("taking a review back", () => {
     expect(await readImages()).toEqual({ card: "old", icon: "old" })
   })
 
-  it("commits nothing for a review that rejected something", async () => {
-    const { commits, review, run, takeBack } = await prepare()
+  it("leaves approvals alone for a review that rejected something", async () => {
+    const { readImages, review, run, takeBack } = await prepare()
     await review(ada, decide("card", "accepted"), decide("icon", "rejected"))
-    const before = commits.length
+    const before = await readImages()
 
     expect(await takeBack(ada)).toEqual(run)
-    expect(commits).toHaveLength(before)
+    expect(await readImages()).toEqual(before)
   })
 
   it("keeps what someone else decided before", async () => {
@@ -126,22 +123,6 @@ describe("refusing to take a review back", () => {
     await expect(takeBack(ada)).rejects.toThrow("Someone changed what is approved for icon/default after your review")
 
     expect(await readImages()).toEqual({ card: "new", icon: "newest" })
-    expect((await records.loadRun(run.id))?.review).toEqual(reviewBy(ada))
-  })
-
-  it("doesn’t change a branch that someone else has committed to since", async () => {
-    const { files, readImages, records, review, run, takeBack } = await prepare()
-    await review(ada, decide("card", "accepted"), decide("icon", "accepted"))
-    await files.commit({
-      branch: "cards",
-      parent: (await files.findNewestCommit("cards"))!,
-      files: new Map([["src/card.ts", ""]]),
-      describe: () => "Fix the card"
-    })
-
-    await expect(takeBack(ada)).rejects.toThrow("The branch cards has changed since your review")
-
-    expect(await readImages()).toEqual({ card: "new", icon: "new" })
     expect((await records.loadRun(run.id))?.review).toEqual(reviewBy(ada))
   })
 })

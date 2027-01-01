@@ -1,11 +1,13 @@
 import { createMemoryHistory, createRootRoute, createRoute, createRouter, RouterProvider } from "@tanstack/react-router"
 import { createContext, use, useState, type ReactNode } from "react"
+import { AppFrame } from "../app/AppFrame/AppFrame.tsx"
 import { AppProviders } from "../app/AppProviders.tsx"
 import { AppRoot } from "../app/AppRoot.tsx"
 
 export interface StoryAppProps {
   /** Where the story is in the app, for components that read the address. */
   url: string
+  inFrame?: boolean
   children: ReactNode
 }
 
@@ -38,19 +40,23 @@ function StorySlot() {
   return use(StoryContext)
 }
 
-function createStoryRouter(url: string) {
+function createStoryRouter(url: string, inFrame: boolean) {
   const root = createRootRoute({ component: AppRoot })
-  const routes = PATHS.map((path) => createRoute({ getParentRoute: () => root, path, component: StorySlot }))
+  const frame = createRoute({ getParentRoute: () => root, id: "frame", component: AppFrame })
+
+  const routes = PATHS.map((path) =>
+    createRoute({ getParentRoute: () => (inFrame ? frame : root), path, component: StorySlot })
+  )
 
   return createRouter({
-    routeTree: root.addChildren(routes),
+    routeTree: inFrame ? root.addChildren([frame.addChildren(routes)]) : root.addChildren(routes),
     history: createMemoryHistory({ initialEntries: [url] })
   })
 }
 
 /** The app's own providers and addresses around one component. */
-export function StoryApp({ url, children }: StoryAppProps) {
-  const [router] = useState(() => createStoryRouter(url))
+export function StoryApp({ url, children, inFrame = false }: StoryAppProps) {
+  const [router] = useState(() => createStoryRouter(url, inFrame))
 
   return (
     <StoryContext value={children}>

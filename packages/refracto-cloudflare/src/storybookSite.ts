@@ -11,10 +11,10 @@ const PASS = "refracto-pass"
 const PASS_LIFE_SECONDS = 7.5 * 60 * 60
 
 /** The name of a run's own host: the project's ID, then the run's. */
-const RUN_HOST = /^([a-z\d]{1,20})-(\d{4}-\d\d-\d\dt[\d-]+z)$/
+const RUN_HOST = /^([a-z\d]{1,20})-(production|\d{4}-\d\d-\d\dt[\d-]+z)$/
 
 /** An address in the Storybooks of one project: the run's ID, then the file. */
-const IN_STORYBOOKS = /^\/(\d{4}-\d\d-\d\dT[\d-]+Z)\/(.*)$/
+const IN_STORYBOOKS = /^\/(production|\d{4}-\d\d-\d\dT[\d-]+Z)\/(.*)$/
 
 /** An address on the site that all Storybooks share: the project's ID, then an address in its Storybooks. */
 const IN_PROJECT = /^\/([a-z\d]{1,20})(\/.*)$/
@@ -137,7 +137,9 @@ export function storybookSite(options: StorybookSiteOptions): StorybookSite {
 
     const [, project, runId] = RUN_HOST.exec(host.slice(0, -parent.length)) ?? []
 
-    return project && runId ? { project, runId: runId.toUpperCase(), file: pathname.slice(1) } : null
+    return project && runId
+      ? { project, runId: runId === "production" ? runId : runId.toUpperCase(), file: pathname.slice(1) }
+      : null
   }
 
   /** The page can be anything that someone put in a link. It comes after the whole host, so it never leads to another one. */
@@ -214,7 +216,7 @@ export function storybookSite(options: StorybookSiteOptions): StorybookSite {
         ? new Response(stored.bytes.slice(), {
             headers: {
               ...KEEPS_OTHERS_OUT,
-              "cache-control": "private, max-age=31536000, immutable",
+              "cache-control": runId === "production" ? "private, no-store" : "private, max-age=31536000, immutable",
               "content-type": contentTypeOf(name),
               "referrer-policy": "same-origin",
               "x-content-type-options": "nosniff",

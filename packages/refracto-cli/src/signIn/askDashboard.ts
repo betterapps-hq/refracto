@@ -62,7 +62,7 @@ export async function askDashboard(
   }
 
   if (!response || response.status >= 500) {
-    throw new CommandError(`${nameDashboard(address)} isn't answering. Runs on this computer still work.`, {
+    throw new CommandError(`${nameDashboard(address)} isn't answering. Try again in a few minutes.`, {
       code: "dashboardNotAnswering",
       next: "refracto status",
       nextReason: "See the newest one"

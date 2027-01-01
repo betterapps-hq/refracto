@@ -1,7 +1,6 @@
 import path from "node:path"
 import { PNG } from "pngjs"
 import { describe, expect, it, vi } from "vite-plus/test"
-import { localFiles } from "../../adapters/localFiles.ts"
 import { localFolder } from "../../adapters/localFolder.ts"
 import { imagesIn, runsIn } from "../../adapters/objectStorage.ts"
 import { DEFAULT_CHECKS } from "../../checks.ts"
@@ -23,7 +22,7 @@ const openSource = (options: LocalSourceOptions) => wholeSource(createLocalSourc
 /** Opens a project with one saved run. Unless a test says otherwise, the run's own branch is checked out. */
 async function openRun(run: RunRecord, checkout: Checkout = run, mostRuns?: number) {
   const folder = await createTemporaryFolder()
-  const records = localFiles({ baselines: path.join(folder, "baselines"), runs: path.join(folder, "runs") })
+  const records = { ...memoryRecords(), ...runsIn(memoryObjects()) }
   const blobs = localFolder(path.join(folder, "images"))
   await records.saveRun(run)
 
@@ -36,7 +35,10 @@ async function openRun(run: RunRecord, checkout: Checkout = run, mostRuns?: numb
     mostRuns,
     readCheckout: async () => checkout,
     me: { name: "Kat Larsson", email: "kat@example.com" },
-    findStorybook: async ({ id }) => ({ state: "ready", url: `/storybooks/${id}` })
+    findStorybook: async (target) => ({
+      state: "ready",
+      url: `/storybooks/${target === "production" ? target : target.id}`
+    })
   })
 
   const { project, branch, commit, environment } = run
@@ -611,7 +613,7 @@ it("finds the Storybook of each run, and of the one that the library shows", asy
   const { source, records } = await openRun(createRun([createResult()]))
   await records.saveRun({ ...createRun([createResult()]), id: "run-2", branch: "cards" })
 
-  expect(await source.loadProject()).toMatchObject({ mainRunId: "run-1", storybook: { url: "/storybooks/run-1" } })
+  expect(await source.loadProject()).toMatchObject({ mainRunId: "run-1", storybook: { url: "/storybooks/production" } })
   expect(await source.loadRun("run-2")).toMatchObject({ storybook: { url: "/storybooks/run-2" } })
 })
 

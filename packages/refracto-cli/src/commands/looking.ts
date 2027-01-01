@@ -14,15 +14,14 @@ export const open = defineCommand({
   args: {
     story: { type: "positional", required: false, description: "The story to open in the run" },
     run: RUN,
-    storybook: { type: "boolean", description: "Open the Storybook of the run instead of its review" },
-    port: { type: "string", valueHint: "number", description: "The port to use instead of 6116" },
+    storybook: { type: "boolean", description: "Open the project’s Storybook or a specific run’s Storybook" },
     browser: { type: "boolean", default: true, negativeDescription: "Print the address without opening it" },
     project: PROJECT
   },
-  run: async ({ args: { port, ...args } }) => {
+  run: async ({ args }) => {
     // Most of the command line works without this code, so it only loads here.
     const command = await import("../openPage.ts")
-    await command.openPage({ ...args, port: readCount("port", port) })
+    await command.openPage(args)
   }
 })
 

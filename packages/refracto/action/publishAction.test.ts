@@ -112,9 +112,10 @@ it("ships a single-job Action that uses the caller's checkout and the dashboard'
         }),
         expect.objectContaining({
           shell: "bash",
-          run: expect.stringContaining('refracto run --build-dir "$STORYBOOK_DIR" --part 1/1'),
+          run: expect.stringContaining('refracto ci capture --build-dir "$STORYBOOK_DIR" --part 1/1'),
           env: expect.objectContaining({
             REFRACTO_CAPTURE_ON: expect.stringContaining("inputs.capture-on"),
+            REFRACTO_PROJECT_ID: "${{ inputs.project-id }}",
             REFRACTO_DASHBOARD: "${{ inputs.dashboard }}",
             STORYBOOK_DIR: "${{ steps.storybook.outputs.path }}"
           })

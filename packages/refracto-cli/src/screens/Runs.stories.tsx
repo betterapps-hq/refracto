@@ -83,7 +83,7 @@ export const NoRuns: Story = {
     capturing: [],
     done: [],
     next: [
-      { command: "refracto run", reason: "Take the first pictures" },
+      { command: "refracto runs start", reason: "Take the first pictures" },
       { command: "refracto init", reason: "Take them in every pull request" }
     ]
   }

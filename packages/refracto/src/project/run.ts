@@ -11,13 +11,12 @@ import { buildStorybook } from "./buildStorybook.ts"
 import { readCaptures, writeCaptures } from "./capturesFile.ts"
 import { readChecks } from "./checksFile.ts"
 import { loadConfig } from "./config.ts"
-import { ignoreLocalData, STORYBOOK_DIR, DATA_DIR } from "./dataDir.ts"
+import { STORYBOOK_DIR, DATA_DIR } from "./dataDir.ts"
 import { openGithubMachine } from "./dockerMachine.ts"
 import { startPart } from "./partFiles.ts"
 import { readGitDetails } from "./processes.ts"
 import type { ReportProgress } from "./progress.ts"
 import { reportRun } from "./reportRun.ts"
-import { saveStorybookRun } from "./savedStorybook.ts"
 import { startFarm } from "./startFarm.ts"
 import { addUnstableRun, readUnstableRuns } from "./unstableRuns.ts"
 
@@ -65,7 +64,6 @@ export async function run(names: readonly string[], flags: RunFlags, report: Rep
   const processor =
     farm ?? (config.onGithub ? { open: (request: FarmRequest) => openGithubMachine(request, blobs) } : undefined)
 
-  await ignoreLocalData()
   const [checks, unstableRuns] = await Promise.all([readChecks(projectDir), readUnstableRuns(DATA_DIR)])
   report({ type: "started", project: config.project, branch: git.branch })
 
@@ -110,10 +108,6 @@ export async function run(names: readonly string[], flags: RunFlags, report: Rep
     async onFinish(slices, captures) {
       const record = headOf(slices)
 
-      if (!flags.buildDir) {
-        await saveStorybookRun(buildDir, record.id)
-      }
-
       report({ type: "captured", ms: record.captureMs, environment: record.environment.id, machines: null })
 
       if (flags.part && part) {
@@ -126,6 +120,7 @@ export async function run(names: readonly string[], flags: RunFlags, report: Rep
         }
 
         await addUnstableRun(DATA_DIR, slices)
+
         const reported = await reportRun(slices, config.reporters, ci)
         await report({ type: "reported", run: slices, blobs: config.blobs, ...reported })
         passed = reported.summary.passed
@@ -159,7 +154,6 @@ function checkNamedRun({ onlyChanged, part }: RunFlags): void {
 /** Builds the Storybook without capturing it, so that several machines can share the captures. Returns its folder. */
 export async function build(report: ReportProgress): Promise<string> {
   const { buildScript } = await loadConfig(process.cwd())
-  await ignoreLocalData()
   await buildStorybook({ projectDir: process.cwd(), outputDir: path.resolve(STORYBOOK_DIR), buildScript }, report)
 
   return STORYBOOK_DIR

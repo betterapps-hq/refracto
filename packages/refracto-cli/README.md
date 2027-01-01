@@ -11,12 +11,7 @@ To [set up a project](#add-refracto-to-a-repository), run the wizard from your G
 npx @better-apps/refracto-cli init
 ```
 
-Then run `npx refracto` to see every command. The README of Refracto explains
-[each of them](../refracto/README.md#commands), and
-[how to use them from a script](../refracto/README.md#use-it-from-a-script).
-
-You can also install only this package, for example on a devbox. It then takes much less space, because it comes without
-Playwright and without the part that captures. These commands work there:
+Use `npx refracto --help` to see commands. The [engine guide](../refracto/README.md#commands) covers the full CLI.
 
 | Command                                                       | What it does                                                                                 |
 | ------------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
@@ -35,48 +30,67 @@ Playwright and without the part that captures. These commands work there:
 | `refracto reviewers`                                          | [See who reviews a run, and ask people](../refracto/README.md#ask-people-to-review-a-run)    |
 | `refracto notifications`                                      | [Lists what reached you](../refracto/README.md#read-your-notifications)                      |
 
-The others need a project with Refracto, and say so. More commands for the dashboard's runs are
-[planned](../refracto/docs/cli.md).
-
 ## Add Refracto to a repository
 
-Run `refracto init` and choose where to take and compare screenshots. Use the arrow keys to move, Enter to choose and
-Esc to cancel. If the repository has several Storybooks, choose one first.
+From the Git repository that contains Storybook, run `npx @better-apps/refracto-cli init`. Select the packages you want
+to test and link each to its own project ID. Choose how you want to use Refracto.
 
-- **Refracto’s managed cloud (recommended)** is selected when the prompt opens. Sign in if prompted. Refracto looks up
-  the dashboard project for the repository and Storybook folder. If it can’t find a match, enter the project URL.
-- **GitHub Actions runners** run the same image on GitHub. You can use this option without an account or dashboard.
-- **Your own worker farm** prompts for the HTTPS address of your farm. Remote farms use the dashboard project to
-  identify the organization and Storybook.
+| Hosting                                | Where screenshots run        | Generated integration    |
+| -------------------------------------- | ---------------------------- | ------------------------ |
+| Refracto’s managed cloud (recommended) | Refracto’s workers           | GitHub Action            |
+| Self-hosted with a farm                | Your dashboard’s worker farm | GitHub Action            |
+| Self-hosted with GitHub Actions        | GitHub runners               | Reusable matrix workflow |
 
-Before installing anything, Refracto shows the destination, packages, settings and workflow. Confirm to install the
-packages, create `refracto.config.ts` and add a job to `.github/workflows/refracto.yml`. Existing jobs are left alone.
-For managed capture, `init` generates a checkout step and the Refracto Action. GitHub runners and custom farms use the
-reusable workflow. Both accept [a prebuilt Storybook](../refracto/action/README.md#use-a-prebuilt-storybook) through
-`storybook-dir` or `storybook-artifact`.
+Managed setup skips the processing question. Sign in to find the project linked to this repository and folder, or supply
+its public ID. For self-hosting, enter the dashboard’s HTTPS origin and select where to process screenshots.
 
-To publish runs, add the [dashboard publishing workflow](../refracto/action/README.md#a-dashboard-for-your-team)
-separately. The processing choice does not change storage.
+Setup installs `@better-apps/refracto-cli`, records the project in `refracto.config.ts` (`.mts` for CommonJS) and
+creates two workflows. Commit both workflows, the configuration, package manifest and lockfile. The trusted publishing
+workflow must be on the default branch. The dashboard checks GitHub identity and writes to its own storage. Keep storage
+credentials out of the repository.
 
 ### Unattended setup
 
-Use `--yes` to skip prompts and `--cwd` to select a Storybook folder. For a farm, pass `--dashboard` or use a signed-in
-account with a matching project. Unattended setup never opens a browser. These examples show the default farm,
-standalone GitHub processing and a self-hosted farm.
+Use one command per Storybook. Replace `shop123` with the project ID from the dashboard.
 
 ```sh
-refracto init --yes --dashboard https://app.refracto.dev/projects/shop
-refracto init --yes --capture-on github
-refracto init --yes --capture-on https://farm.example.com --dashboard https://review.example.com/projects/shop
+npx @better-apps/refracto-cli init --yes --project-id shop123
+npx @better-apps/refracto-cli init --yes --project-id shop123 --dashboard https://review.example.com
+npx @better-apps/refracto-cli init --yes --project-id shop123 --dashboard https://review.example.com --capture-on github
 ```
 
-You can also combine `--capture-on github` with `--dashboard`. Without `--yes`, `--capture-on` skips the choice of
-machines and keeps the final confirmation.
+## Publish Storybook
 
-## Which Refracto it uses
+Sign in once with `npx refracto login`. For self-hosting, use `npx refracto login --address https://review.example.com`.
+Run `npx refracto` to publish the current working tree, including uncommitted changes. This replaces the site everyone
+sees at `/projects/<projectId>/storybooks/production/`. The previous site stays available until the upload completes.
+Publishing uses no capture workers and creates no run. CI handles screenshots and approvals.
 
-It uses the `@better-apps/refracto` that the project has installed, so everyone on the team gets the same pictures. If
-the two don't fit together, it says which one to update.
+From the repository root, the command publishes each configured Storybook. Inside a package it publishes just that
+package. Use `--cwd apps/shop` to select one package from the root. Supply a prebuilt directory to skip the build.
+
+```sh
+npx refracto
+npx refracto --storybook-dir storybook-static
+npx refracto open --storybook
+```
+
+The CLI and GitHub capture job both use `projectId` and the optional `dashboard` from the project config. Use
+`--project-id` or `--dashboard` to override a setting for a single publish. To move a project, also update the trusted
+publisher’s `address` in `.github/workflows/refracto-publish.yml`.
+
+## Project upload token
+
+For unattended uploads outside GitHub Actions, open **Settings > Project** and select **Create token** under
+**Storybook**, or run `npx refracto token`. Both require review access. Copy the token before closing the dialog. Save
+it as `REFRACTO_PROJECT_TOKEN` in your CI secret store. For self-hosting, also set `REFRACTO_DASHBOARD` to your
+dashboard’s HTTPS origin. Then run `npx refracto`. The token only authorizes publishing the project’s Storybook. Use
+`--cwd` to select the matching package in a monorepo.
+
+Keep the public `projectId` in version control. Never commit the token or pass it on the command line. Anyone with a
+copy can replace the project’s Storybook. Choose **Revoke token** and confirm, or run `npx refracto token --revoke`.
+Uploads using that token stop working immediately. The published Storybook stays online. GitHub Actions uses OIDC and
+does not need this token.
 
 ## Its screens
 

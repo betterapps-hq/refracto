@@ -4,7 +4,7 @@ import type { BlobStore, ImageStore } from "../contracts/blobStore.ts"
 import { fileExists, isMissing, writeFileOnce } from "./files.ts"
 
 /** Keeps images in a folder on this machine. */
-export function localFolder(directory = ".refracto/images"): ImageStore {
+export function localFolder(directory: string): ImageStore {
   return { name: "local folder", ...filesIn(directory, "png"), previews: filesIn(directory, "webp") }
 }
 

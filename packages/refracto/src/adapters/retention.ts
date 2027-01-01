@@ -1,5 +1,3 @@
-import { readdir, readFile } from "node:fs/promises"
-import path from "node:path"
 import { isEqual } from "es-toolkit"
 import type { DeletableObjects, ObjectStore } from "../contracts/objectStore.ts"
 import type { RunRecord, StoryResult } from "../contracts/runRecord.ts"
@@ -7,38 +5,11 @@ import { listPictures } from "../listPictures.ts"
 import { RetentionPolicy, type HistoryState } from "../retentionPolicy.ts"
 import { findLooks } from "../review/local/findPictures.ts"
 import type { RunPage } from "../runPage.ts"
-import { parseManifest } from "./manifests.ts"
 import { nameFor, RUNS, runIndexes, runsIn, STARTED } from "./objectStorage.ts"
 import { PAGES, pagesIn, type PageRef } from "./pageTree.ts"
 import type { SavedRun } from "./savedRun.ts"
 
 const all = Number.MAX_SAFE_INTEGER
-
-export async function baselineImages(directory: string) {
-  const images = new Set<string>()
-  const names = await readdir(directory, { recursive: true })
-
-  for (const name of names.filter((file) => file.endsWith(".json"))) {
-    const file = path.join(directory, name)
-    const manifest = parseManifest(await readFile(file, "utf8"), file)
-
-    for (const entry of Object.values(manifest.entries)) {
-      if (entry.image) {
-        images.add(entry.image)
-      }
-
-      if (entry.ignored) {
-        images.add(entry.ignored.image)
-      }
-    }
-  }
-
-  if (!images.size) {
-    throw new Error("Cannot collect images without the main baselines.")
-  }
-
-  return images
-}
 
 type Options = {
   policy: RetentionPolicy

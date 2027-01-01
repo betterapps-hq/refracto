@@ -1,6 +1,6 @@
 import { writeFile } from "node:fs/promises"
 import path from "node:path"
-import { expect, it } from "vite-plus/test"
+import { expect, it, onTestFinished, vi } from "vite-plus/test"
 import { createTemporaryFolder } from "../fixtures/temporaryFolder.ts"
 import { loadConfig } from "./config.ts"
 
@@ -115,4 +115,50 @@ it("refuses a second place for pictures, because a farm's machines only know the
   })
 
   await expect(loadConfig(directory)).rejects.toThrow("Leave out `blobs`")
+})
+
+it("uses the project config for capture and accepts nonempty Action overrides", async () => {
+  const directory = await createProject({
+    "refracto.config.ts": 'export default { projectId: "shop", dashboard: "https://review.example.org" }'
+  })
+
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+    vi.unstubAllGlobals()
+  })
+  vi.stubEnv("REFRACTO_CAPTURE_ON", "refracto")
+  vi.stubEnv("REFRACTO_PROJECT_ID", "")
+  vi.stubEnv("REFRACTO_DASHBOARD", "")
+  vi.stubEnv("GITHUB_ACTIONS", "true")
+  vi.stubEnv("GITHUB_WORKSPACE", directory)
+  vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_URL", "https://identity.example.org/")
+  vi.stubEnv("ACTIONS_ID_TOKEN_REQUEST_TOKEN", "request")
+  const calls: string[] = []
+  vi.stubGlobal("fetch", async (url: URL) => {
+    if (url.hostname === "identity.example.org") {
+      return Response.json({ value: "proof" })
+    }
+
+    calls.push(url.origin + url.pathname)
+
+    return Response.json({
+      organization: "team",
+      project: url.pathname.split("/")[2],
+      address: "https://farm.example.org"
+    })
+  })
+  await loadConfig(directory)
+  vi.stubEnv("REFRACTO_PROJECT_ID", "web")
+  await loadConfig(directory)
+  vi.stubEnv("REFRACTO_DASHBOARD", "https://app.refracto.dev")
+  await loadConfig(directory)
+  expect(calls).toEqual([
+    "https://review.example.org/projects/shop/api/capture",
+    "https://review.example.org/projects/web/api/capture",
+    "https://app.refracto.dev/projects/web/api/capture"
+  ])
+  vi.stubEnv("REFRACTO_CAPTURE_ON", "github")
+  await expect(loadConfig(directory)).rejects.toThrow("managed cloud")
+  vi.stubEnv("REFRACTO_DASHBOARD", "")
+  expect((await loadConfig(directory)).onGithub).toBe(true)
 })

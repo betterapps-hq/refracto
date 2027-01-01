@@ -11,11 +11,12 @@ import { OpenToEveryoneDialog } from "./OpenToEveryoneDialog.tsx"
 const EVERYONE = "*"
 
 export interface AudienceChoiceProps {
+  compact: boolean
   details: ProjectDetails
   onChange: (change: ProjectChange) => void
 }
 
-export function AudienceChoice({ details, onChange }: AudienceChoiceProps) {
+export function AudienceChoice({ compact, details, onChange }: AudienceChoiceProps) {
   const classes = useAudienceChoiceStyles()
   const optionClasses = useOptionStyles()
   const [isAsking, asking] = useDisclosure()
@@ -41,9 +42,11 @@ export function AudienceChoice({ details, onChange }: AudienceChoiceProps) {
     <>
       <Dropdown
         multiselect
-        aria-label="Who can open it"
-        className={classes.dropdown}
-        value={audience}
+        aria-label={compact ? "Change who can open it" : "Who can open it"}
+        className={compact ? classes.compact : classes.dropdown}
+        {...(compact &&
+          ({ appearance: "underline", expandIcon: null, button: { className: classes.change } } as const))}
+        value={compact ? "Change" : audience}
         selectedOptions={[...(isOpenToEveryone ? [EVERYONE] : []), ...teamIds]}
         onOptionSelect={(_, { selectedOptions }) => handleSelect(selectedOptions)}
       >

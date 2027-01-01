@@ -17,7 +17,7 @@ const meta = {
   title: "Screens/Problem",
   component: Problem,
   args: {
-    message: "app.refracto.dev isn't answering. Runs on this computer still work.",
+    message: "app.refracto.dev isn't answering. Try again in a few minutes.",
     next: "refracto status",
     nextReason: "See the newest one",
     terminal: { ...fullTerminal, rows: 8 }

@@ -37,7 +37,7 @@ export const baselineEntrySchema = z.object({
   flaky: z.literal(true).optional()
 })
 
-const manifestSchema = z.object({
+export const manifestSchema = z.object({
   environment: environmentSchema,
   createdAt: z.string(),
   entries: z.record(z.string(), baselineEntrySchema)

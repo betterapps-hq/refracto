@@ -1,8 +1,10 @@
+import { OWN_PROJECT } from "../src/review/local/describeOwnProject.ts"
 import type { DemoProject } from "./fixtures.ts"
 
 const data: DemoProject = {
   now: "2026-12-22T23:00:00.000Z",
   project: {
+    id: OWN_PROJECT,
     name: "Contoso design system",
     me: {
       id: "ada",

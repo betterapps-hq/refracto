@@ -1,16 +1,23 @@
 import path from "node:path"
 import { CommandError } from "@better-apps/refracto/commandError"
-import { dashboardAddress, isFarmAddress } from "@better-apps/refracto/reviewAddress"
+import {
+  dashboardAddress,
+  findProjectId,
+  isProjectId,
+  MANAGED,
+  projectAddress
+} from "@better-apps/refracto/reviewAddress"
 import { isCancel } from "@clack/prompts"
 import { findProject } from "../project/findProject.ts"
 import { systemKeys } from "../signIn/keyStore.ts"
 import { readSignIn } from "../signIn/savedSignIn.ts"
 import { askAddress } from "../terminal/askAddress.ts"
 import type { CaptureSettings } from "./planSetup.ts"
-import { pickCapture } from "./prompts.ts"
+import { pickCapture, pickHosting } from "./prompts.ts"
 import { readCaptureOn } from "./readCaptureOn.ts"
 
 export interface CaptureFlags {
+  projectId?: string | undefined
   captureOn?: string | undefined
   dashboard?: string | undefined
 }
@@ -18,104 +25,109 @@ export interface CaptureFlags {
 const LOOKUP_MS = 15_000
 
 export async function chooseCapture(
-  { captureOn, dashboard }: CaptureFlags,
+  { captureOn, dashboard, projectId }: CaptureFlags,
   root: string,
   folder: string,
   interactive: boolean
 ): Promise<CaptureSettings | null> {
-  let dashboardUrl = dashboard === undefined ? null : dashboardAddress(dashboard)
+  if (interactive && dashboard === undefined && captureOn === undefined && projectId === undefined) {
+    const hosting = await pickHosting()
 
-  if (dashboard !== undefined && !dashboardUrl) {
-    throw new CommandError("Use an HTTPS dashboard URL, such as https://app.refracto.dev/projects/shop.", {
+    if (isCancel(hosting)) {
+      return null
+    }
+
+    if (hosting === "self") {
+      const value = await askAddress(
+        "Dashboard URL",
+        (url) => Boolean(dashboardAddress(url)) && new URL(url).origin !== MANAGED,
+        "Enter your own HTTPS dashboard address."
+      )
+
+      if (!value) {
+        return null
+      }
+
+      dashboard = value
+    }
+  }
+
+  const address = dashboardAddress(dashboard ?? MANAGED)
+
+  if (!address) {
+    throw new CommandError("Enter a valid HTTPS dashboard URL.", { code: "invalidOption" })
+  }
+
+  const origin = new URL(address).origin
+  const managed = origin === MANAGED
+  const supplied = findProjectId(address)
+
+  if (projectId !== undefined && (!isProjectId(projectId) || (supplied && supplied !== projectId))) {
+    throw new CommandError("Use the project ID shown in the dashboard. Check that it matches the URL.", {
       code: "invalidOption"
     })
   }
 
-  if (captureOn === undefined && interactive) {
-    const selected = await pickCapture()
+  if (!managed && captureOn === undefined && interactive) {
+    const selection = await pickCapture()
 
-    if (isCancel(selected)) {
+    if (isCancel(selection)) {
       return null
     }
 
-    if (selected === "own") {
-      const address = await askAddress(
-        "Farm URL",
-        isFarmAddress,
-        "Enter an HTTPS origin, such as https://farm.example.com."
-      )
-
-      if (!address) {
-        return null
-      }
-
-      captureOn = address
-    } else {
-      captureOn = selected
-    }
+    captureOn = selection
   }
 
-  const { captureOn: choice } = readCaptureOn(captureOn ?? null)
-  const destination = choice ?? "refracto"
+  const choice = readCaptureOn(captureOn ?? null).captureOn ?? "refracto"
 
-  if (!dashboardUrl && destination !== "github") {
-    dashboardUrl = await findDashboard(root, folder, interactive, destination === "refracto")
-
-    if (!dashboardUrl) {
-      return null
-    }
+  if (managed && choice !== "refracto") {
+    throw new CommandError(
+      "Refracto’s managed cloud runs screenshots on its own workers. For self-hosting, pass --dashboard.",
+      { code: "invalidOption" }
+    )
   }
 
-  return { captureOn: destination, dashboardUrl }
+  const id = projectId ?? supplied ?? (await resolveProject(origin, root, folder, interactive))
+
+  if (!id) {
+    return null
+  }
+
+  return { projectId: id, captureOn: choice, dashboardUrl: projectAddress(id, origin) }
 }
 
-async function findDashboard(root: string, folder: string, interactive: boolean, hosted: boolean) {
+async function resolveProject(origin: string, root: string, folder: string, interactive: boolean) {
   let signIn = await readSignIn(systemKeys)
 
-  if (!signIn && interactive && hosted) {
+  if (!signIn && interactive && origin === MANAGED) {
     const { login } = await import("../signIn/login.ts")
     await login({})
     signIn = await readSignIn(systemKeys)
   }
 
-  if (signIn) {
+  if (signIn?.address === origin) {
     const project = await findProject(signIn, path.join(root, folder), LOOKUP_MS)
 
-    if (project && (project.folder ?? "") === folder) {
-      const address = dashboardAddress(`${signIn.address}/projects/${project.id}`)
-
-      if (address) {
-        return address
-      }
+    if (project && (project.folder ?? "") === folder && isProjectId(project.id)) {
+      return project.id
     }
   }
 
   if (!interactive) {
-    throw new CommandError(
-      "The farm needs a dashboard project. Pass --dashboard with its URL or use --capture-on github for standalone setup.",
-      {
-        code: "projectNeeded"
-      }
-    )
+    throw new CommandError("Pass --project-id with the ID shown in your dashboard.", { code: "projectNeeded" })
   }
 
-  const address = await askAddress(
-    "Dashboard project URL",
-    (value) => dashboardAddress(value) !== null,
-    "Enter an HTTPS dashboard URL, such as https://app.refracto.dev/projects/shop."
+  return askAddress(
+    folder ? `Project ID for ${folder}` : "Project ID",
+    isProjectId,
+    "Enter up to 20 lowercase letters or digits."
   )
-
-  return address && dashboardAddress(address)
 }
 
 export function describeCapture({ captureOn, dashboardUrl }: CaptureSettings) {
-  const destinations = new Map([
-    ["github", "GitHub Actions"],
-    ["refracto", "Refracto’s managed cloud"]
-  ])
-
-  const place = destinations.get(captureOn) ?? captureOn
-  const project = dashboardUrl ? ` for ${dashboardUrl}` : ""
+  const workers = captureOn === "github" ? "GitHub Actions" : "Your worker farm"
+  const place = new URL(dashboardUrl).origin === MANAGED ? "Refracto’s managed cloud" : workers
+  const project = ` for ${dashboardUrl}`
 
   return `${place} will take and compare screenshots${project}.`
 }

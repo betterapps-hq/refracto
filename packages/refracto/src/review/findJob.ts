@@ -10,6 +10,12 @@ function isWorkflow(value: string): boolean {
   )
 }
 
+interface Capture {
+  folder: string
+  usesAction: boolean
+  hasProject: boolean
+}
+
 interface Job {
   id: string
   indent: string
@@ -18,28 +24,42 @@ interface Job {
   isOurs: boolean
   /** A workflow has its own Result job. A step uses the caller's check. */
   usesAction: boolean
-  folders: string[]
+  captures: Capture[]
 }
 
 /**
  * Finds the job in a workflow file that sends its runs to a project, and what GitHub calls it. The address is what the
  * project's own ends with, such as `/projects/shop`.
  */
-export function findCheck(file: string, address: string): string | null {
-  const job = readJobs(file, address).find(({ isOurs }) => isOurs)
+export function findCheck(file: string, address: string, folder?: string): string | null {
+  const jobs = readJobs(file, address)
+  const explicit = jobs.find(({ isOurs }) => isOurs)
 
-  if (!job) {
-    return null
+  if (explicit) {
+    return checkName(explicit, explicit.usesAction)
   }
 
+  // Projects configured by init only name their Storybook folder in the capture workflow.
+  for (const job of jobs) {
+    const match = job.captures.find((capture) => !capture.hasProject && capture.folder === folder)
+
+    if (match) {
+      return checkName(job, match.usesAction)
+    }
+  }
+
+  return null
+}
+
+function checkName(job: Job, usesAction: boolean) {
   const name = job.name ?? job.id
 
-  return job.usesAction ? name : `${name} / Result`
+  return usesAction ? name : `${name} / Result`
 }
 
 /** Whether a workflow file has a job that takes the pictures of a folder already. */
 export function hasJobFor(file: string, folder: string): boolean {
-  return readJobs(file, "").some((job) => job.folders.includes(folder))
+  return readJobs(file, "").some((job) => job.captures.some((capture) => capture.folder === folder))
 }
 
 export function listJobIds(file: string): string[] {
@@ -52,7 +72,7 @@ function readJobs(file: string, address: string): Job[] {
   /** How far the settings of the current job are indented. */
   let inner: string | null = null
 
-  let current: "action" | "workflow" | null = null
+  let current: Capture | null = null
 
   for (const line of file.split(/\r?\n/)) {
     if (/^[^\s#]/.test(line)) {
@@ -67,7 +87,7 @@ function readJobs(file: string, address: string): Job[] {
     }
 
     if (!job || indent === job.indent) {
-      jobs.push({ id: key, indent, name: null, isOurs: false, usesAction: false, folders: [] })
+      jobs.push({ id: key, indent, name: null, isOurs: false, usesAction: false, captures: [] })
       inner = null
       current = null
 
@@ -86,24 +106,29 @@ function readJobs(file: string, address: string): Job[] {
     }
 
     if (key === "uses") {
-      if (value.startsWith(`${ACTION_REPOSITORY}@`)) {
-        current = "action"
-      } else {
-        current = isWorkflow(value) ? "workflow" : null
-      }
+      const usesAction = value.startsWith(`${ACTION_REPOSITORY}@`)
+      current = usesAction || isWorkflow(value) ? { folder: "", usesAction, hasProject: false } : null
 
       if (current) {
-        job.folders.push("")
+        job.captures.push(current)
       }
     }
 
     if (key === "folder" && current) {
-      job.folders[job.folders.length - 1] = value.replace(/^\.?\/|^\.$|\/$/g, "")
+      current.folder = value.replace(/^\.?\/|^\.$|\/$/g, "")
     }
 
-    if (key === "dashboard" && address !== "" && value.replace(/\/$/, "").endsWith(address)) {
+    if (current && (key === "project-id" || (key === "dashboard" && value.includes("/projects/")))) {
+      current.hasProject = true
+    }
+
+    if (
+      address !== "" &&
+      ((key === "dashboard" && value.replace(/\/$/, "").endsWith(address)) ||
+        (key === "project-id" && address.endsWith(`/projects/${value}`)))
+    ) {
       job.isOurs = true
-      job.usesAction = current === "action"
+      job.usesAction = current?.usesAction ?? false
     }
   }
 

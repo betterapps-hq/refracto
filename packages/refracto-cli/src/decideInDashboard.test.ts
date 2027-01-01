@@ -264,7 +264,7 @@ it("says that approvals wait for a story that fails", async () => {
 it("needs the names and the run", async () => {
   const { dashboard, keys } = await prepare()
 
-  await expect(approveThere([], { ...here, all: true }, keys)).rejects.toMatchObject({ code: "namesNeeded" })
+  await expect(approveThere([], here, keys)).rejects.toMatchObject({ code: "namesNeeded" })
   await expect(rejectThere([], here, keys)).rejects.toMatchObject({ code: "namesNeeded" })
   await expect(approveThere(["button--primary"], { project: "Shop" }, keys)).rejects.toMatchObject({
     code: "invalidOption",

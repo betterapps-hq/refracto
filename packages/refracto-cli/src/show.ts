@@ -3,10 +3,9 @@ import type { RunRecord, StoryResult } from "@better-apps/refracto/contracts/run
 import type { TestFailure, TestStep } from "@better-apps/refracto/contracts/testRecord"
 import { passes } from "@better-apps/refracto/engine/gate"
 import { plural } from "@better-apps/refracto/plural"
-import { findByName, loadLatestRun } from "./decide.ts"
-import { pictureFolder, type PicturePlaces } from "./exportPicture.ts"
-import { loadProjectConfig } from "./openProject.ts"
-import { describeDashboardRun, isOtherRun, readOtherRun, type OtherRun, type OtherRunFlags } from "./otherRun.ts"
+import { findByName } from "./decide.ts"
+import { type PicturePlaces } from "./exportPicture.ts"
+import { describeDashboardRun, readOtherRun, type OtherRun, type OtherRunFlags } from "./otherRun.ts"
 import { findTextStream, print, printJson } from "./output.ts"
 import { drawStory } from "./screens/drawStory.ts"
 import type { KeyStore } from "./signIn/keyStore.ts"
@@ -29,14 +28,11 @@ interface TestStatus {
 
 /** Shows everything about one story of a run, or about one of its modes. Returns the exit code. */
 export async function show(name: string, flags: ShowFlags, keys?: KeyStore): Promise<number> {
-  if (isOtherRun(flags)) {
-    return readOtherRun(flags, (other) => showIn(other.run, name, { ...flags, places: other.places, other }), keys)
+  if (flags.json && flags.area !== undefined) {
+    throw new CommandError("With --json, `areas` has every change, so leave --area out.", { code: "invalidOption" })
   }
 
-  const { blobs, ...config } = await loadProjectConfig()
-  const run = await loadLatestRun({ blobs, ...config })
-
-  return showIn(run, name, { ...flags, places: { blobs, folder: pictureFolder(run.id) }, other: null })
+  return readOtherRun(flags, (other) => showIn(other.run, name, { ...flags, places: other.places, other }), keys)
 }
 
 async function showIn(
@@ -49,10 +45,6 @@ async function showIn(
   const code = results.every(passes) ? 0 : 1
 
   if (json) {
-    if (area !== undefined) {
-      throw new CommandError("With --json, `areas` has every change, so leave --area out.", { code: "invalidOption" })
-    }
-
     const { branch, commit, id, startedAt } = run
     const dashboard = other?.dashboard ?? null
 

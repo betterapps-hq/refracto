@@ -3,7 +3,7 @@ import type * as countPartsFile from "./project/countParts.ts"
 import type * as fetchRunFile from "./project/fetchRun.ts"
 import type * as followFile from "./project/follow.ts"
 import type * as mergeFile from "./project/merge.ts"
-import type * as openAppFile from "./project/openApp.ts"
+import type * as publishStorybookFile from "./project/publishStorybook.ts"
 import type * as runFile from "./project/run.ts"
 
 export type { ResolvedConfig } from "./project/config.ts"
@@ -60,8 +60,8 @@ export const fetchRun: typeof fetchRunFile.fetchRun = async (...args) => {
   return file.fetchRun(...args)
 }
 
-export const openApp: typeof openAppFile.openApp = async (...args) => {
-  const file = await import("./project/openApp.ts")
+export const publishStorybook: typeof publishStorybookFile.publishStorybook = async (...args) => {
+  const file = await import("./project/publishStorybook.ts")
 
-  return file.openApp(...args)
+  return file.publishStorybook(...args)
 }

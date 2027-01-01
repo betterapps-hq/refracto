@@ -25,7 +25,7 @@ async function createProject(scripts: Record<string, string>) {
     writeFile(path.join(projectDir, "build.cjs"), FAKE_BUILD)
   ])
 
-  return { projectDir, outputDir: path.join(projectDir, ".refracto", "storybook"), buildScript: undefined }
+  return { projectDir, outputDir: path.join(projectDir, "output", "storybook"), buildScript: undefined }
 }
 
 it.each([

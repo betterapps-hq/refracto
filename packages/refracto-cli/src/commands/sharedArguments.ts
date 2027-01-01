@@ -65,5 +65,5 @@ export const YES = { type: "boolean", description: "Do it without asking. Needed
 export const CAPTURE_ON = {
   type: "string",
   valueHint: "place",
-  description: "Use refracto (default), github or the HTTPS address of your capture service"
+  description: "For self-hosting, choose refracto for your farm or github for Actions"
 } as const

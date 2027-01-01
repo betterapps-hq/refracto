@@ -9,7 +9,11 @@ export function memoryObjects(): DeletableObjects {
     name: "memory",
     has: async (key) => objects.has(key),
     read: async (key) => objects.get(key) ?? null,
-    async write(key, bytes, { replaces }) {
+    async write(key, bytes, { replaces, createOnly }) {
+      if (createOnly && objects.has(key)) {
+        return false
+      }
+
       if (replaces !== undefined && objects.get(key)?.version !== replaces) {
         return false
       }

@@ -4,7 +4,7 @@ import { localFolder } from "../adapters/localFolder.ts"
 import type { BlobStore } from "../contracts/blobStore.ts"
 import type { RunRecord } from "../contracts/runRecord.ts"
 import { joinRun } from "../slicedRun.ts"
-import { DATA_DIR, ignoreLocalData } from "./dataDir.ts"
+import { DATA_DIR } from "./dataDir.ts"
 import { downloadArtifact, nameInArtifacts } from "./downloadArtifact.ts"
 import { joinOnDisk } from "./joinedRun.ts"
 import { collectImages, hasAllParts, openParts, partsDirectory } from "./partFiles.ts"
@@ -37,7 +37,6 @@ export async function fetchRun<Result>(
 ): Promise<Result> {
   const project = nameInArtifacts(await readProjectFolder(process.cwd()))
   const { branch, commit, ...source } = await findPullRequestRun(pullRequest, `refracto-part-0-of-${project}`, ask)
-  await ignoreLocalData()
 
   const folder = path.posix.join(DATA_DIR, "cache", `pull-request-${pullRequest}`)
   const downloads = `${folder}.download`

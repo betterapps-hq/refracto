@@ -4,15 +4,17 @@ import path from "node:path"
 import { parseArgs } from "node:util"
 import type { z } from "zod"
 import { fileExists } from "../src/adapters/files.ts"
-import { localFiles } from "../src/adapters/localFiles.ts"
 import { localFolder } from "../src/adapters/localFolder.ts"
+import { localObjects } from "../src/adapters/localObjects.ts"
 import { localRunner } from "../src/adapters/localRunner.ts"
+import { runsIn } from "../src/adapters/objectStorage.ts"
 import type { RecordStore } from "../src/contracts/recordStore.ts"
 import type { RunRecord } from "../src/contracts/runRecord.ts"
 import { applyDecisions } from "../src/engine/decisions.ts"
 import { summarizeRun } from "../src/engine/gate.ts"
 import { runStorybook } from "../src/engine/run.ts"
 import { runOrFail } from "../src/project/processes.ts"
+import { storedBaselines } from "../src/project/storedBaselines.ts"
 import { joinRun } from "../src/slicedRun.ts"
 import { generateStorybook } from "./generate.ts"
 
@@ -45,10 +47,8 @@ if (!cases.every((candidate): candidate is Case => Object.hasOwn(CASES, candidat
   throw new Error("Unknown benchmark case")
 }
 
-const records = localFiles({
-  baselines: path.join(DATA_DIR, `baselines-${storyCount}`),
-  runs: path.join(DATA_DIR, "runs")
-})
+const objects = localObjects(path.join(DATA_DIR, `benchmark-${storyCount}`))
+const records = { ...storedBaselines(objects), ...runsIn(objects) }
 
 const buildDir = await prepareStorybook(storyCount)
 

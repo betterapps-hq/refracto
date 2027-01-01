@@ -22,7 +22,6 @@ import { readPictures } from "./readPictures.ts"
 import type { ModeOfStory, StoryProblem, StoryView } from "./screens/drawStory.ts"
 import { hasStoryPage } from "./storyPage.ts"
 import { viewIssues } from "./viewIssues.ts"
-import { describePicture } from "./viewReviewStep.ts"
 import { cleanText, describeAge, findStates, firstLine } from "./viewRun.ts"
 
 /** Where a PNG file says how wide and how high it is. */
@@ -229,4 +228,26 @@ function countIgnoredIssues(results: readonly StoryResult[]): number {
         : []
     )
   ).length
+}
+
+function describePicture({ outcome }: StoryResult): string | null {
+  if (outcome.status === "removed") {
+    return "This story is no longer in the Storybook. Approve to delete its picture."
+  }
+
+  if (outcome.status !== "captured") {
+    return null
+  }
+
+  const { visual } = outcome
+
+  if (visual.unstable) {
+    return visual.status === "new"
+      ? "Two captures of this story disagreed, so this picture may be the wrong one."
+      : "Two captures of this story disagreed, so the difference may not be yours."
+  }
+
+  return visual.status === "new" && visual.previous
+    ? "Compared with the picture from before the browser upgrade."
+    : null
 }

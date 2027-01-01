@@ -1,10 +1,27 @@
-import { confirm, select, type CommonOptions } from "@clack/prompts"
+import { confirm, multiselect, select, type CommonOptions } from "@clack/prompts"
 
-export function pickStorybook(folders: readonly string[], io: CommonOptions = {}) {
+export function pickStorybooks(packages: readonly { folder: string; name?: string | null }[], io: CommonOptions = {}) {
+  return multiselect({
+    ...io,
+    message: "Which packages should Refracto test?",
+    options: packages.map(({ folder, name }) => ({
+      value: folder || ".",
+      label: name || folder || ".",
+      ...(name && { hint: folder || "." })
+    })),
+    required: true
+  })
+}
+
+export function pickHosting(io: CommonOptions = {}) {
   return select({
     ...io,
-    message: "Which Storybook?",
-    options: folders.map((folder) => ({ value: folder, label: folder || "." })),
+    message: "How do you want to use Refracto?",
+    options: [
+      { value: "managed", label: "Refracto’s managed cloud (recommended)" },
+      { value: "self", label: "Self-hosted" }
+    ],
+    initialValue: "managed",
     showInstructions: false
   })
 }
@@ -12,11 +29,10 @@ export function pickStorybook(folders: readonly string[], io: CommonOptions = {}
 export function pickCapture(io: CommonOptions = {}) {
   return select({
     ...io,
-    message: "Where should Refracto process screenshots?",
+    message: "Where should screenshots be processed?",
     options: [
-      { value: "refracto", label: "Refracto’s managed cloud (recommended)" },
-      { value: "github", label: "GitHub Actions runners" },
-      { value: "own", label: "Your own worker farm" }
+      { value: "refracto", label: "Your worker farm (recommended)" },
+      { value: "github", label: "GitHub Actions" }
     ],
     initialValue: "refracto",
     showInstructions: false

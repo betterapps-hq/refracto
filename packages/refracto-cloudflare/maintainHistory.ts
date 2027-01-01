@@ -1,8 +1,9 @@
 import { githubHistory } from "@better-apps/refracto/adapters/github/history"
 import { removePreview } from "@better-apps/refracto/adapters/previewRetention"
 import { projectFiles } from "@better-apps/refracto/adapters/projectObjects"
-import { baselineImages, pruneHistory } from "@better-apps/refracto/adapters/retention"
+import { pruneHistory } from "@better-apps/refracto/adapters/retention"
 import { reviewPublisher } from "@better-apps/refracto/adapters/reviewPublisher"
+import { baselineImages } from "@better-apps/refracto/project/storedBaselines"
 import { RetentionPolicy } from "@better-apps/refracto/retentionPolicy"
 import { findProjectId } from "@better-apps/refracto/reviewAddress"
 import { r2FromEnvironment } from "./src/r2.ts"
@@ -32,7 +33,7 @@ if (cli) {
 
 const bucket = r2FromEnvironment(process.env)
 
-for (const [directory, project] of projects) {
+for (const project of projects.values()) {
   const objects = projectFiles(bucket, { organization, project })
   const { REFRACTO_PUBLISHER: address, REFRACTO_PUBLISH_KEY: key } = process.env
 
@@ -57,7 +58,7 @@ for (const [directory, project] of projects) {
       ...github,
       policy,
       now: Date.now(),
-      baselines: await baselineImages(`${directory}/.refracto/baselines`),
+      baselines: await baselineImages(objects),
       hasPreview: async (id) => storybooksIn(objects).has(id),
       removePreview: async (number, id) => removePreview(objects, number, id)
     })

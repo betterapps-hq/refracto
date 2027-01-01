@@ -78,7 +78,7 @@ it("lists what flaky stories did apart, and leaves nothing to do", async () => {
 })
 
 describe("a story that fails", () => {
-  const command = "refracto failures record --all"
+  const command = "refracto runs start --all"
   const failure = { reason: "play", message: "No button." } as const
   const failed = { status: "failed", ...failure, image: null, content: null } as const
 

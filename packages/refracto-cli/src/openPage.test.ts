@@ -112,6 +112,5 @@ it("refuses what the dashboard has no page for", async () => {
     next: "refracto show card--default --run run-142"
   })
   await expect(open({ run: "2026-03-02T10-00-00-5123-1Z" })).rejects.toMatchObject({ code: "noRun" })
-  await expect(open({ run: "142", port: 80 })).rejects.toThrow("--port is only for the review app on this computer")
   expect(openBrowser).not.toHaveBeenCalled()
 })

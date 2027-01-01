@@ -2,11 +2,7 @@ import { createServer } from "node:http"
 import { text } from "node:stream/consumers"
 import { expect, it, onTestFinished } from "vite-plus/test"
 import { BRANCH, testBranchFiles } from "../../contract-tests/branchFilesContract.ts"
-import { testRecordStore } from "../../contract-tests/recordStoreContract.ts"
 import { fakeGit } from "../../fixtures/fakeGit.ts"
-import { memoryObjects } from "../../fixtures/memoryObjects.ts"
-import { gitBaselines } from "../gitBaselines.ts"
-import { runsIn } from "../objectStorage.ts"
 import { githubBranchFiles } from "./branchFiles.ts"
 
 const PREFIX = "/repos/ada/shop/"
@@ -48,16 +44,6 @@ async function startFakeGithub(git = fakeGit([BRANCH, "main"])) {
 }
 
 testBranchFiles("githubBranchFiles", async () => githubBranchFiles((await startFakeGithub()).options))
-
-testRecordStore("gitBaselines with GitHub", async () => {
-  const { options } = await startFakeGithub()
-
-  return {
-    ...runsIn(memoryObjects()),
-    // The contract tests use the main branch, which this store refuses to change.
-    ...gitBaselines(githubBranchFiles(options), { folder: "apps/shop/.refracto/baselines", mainBranch: "trunk" })
-  }
-})
 
 it("sends a large change in several parts, and makes one commit", async () => {
   const git = fakeGit([BRANCH])

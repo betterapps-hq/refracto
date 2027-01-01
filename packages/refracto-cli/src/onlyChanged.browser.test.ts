@@ -25,13 +25,19 @@ it(
     await writeFile(path.join(project.directory, "refracto.config.ts"), CONFIG)
 
     const capture = async (changes: Partial<typeof stories>, ...flags: string[]) =>
-      project.refracto("run", "--build-dir", await createFakeViteStorybook({ ...stories, ...changes }), ...flags)
+      project.refracto(
+        "ci",
+        "capture",
+        "--build-dir",
+        await createFakeViteStorybook({ ...stories, ...changes }),
+        ...flags
+      )
 
     const first = await capture({}, "--only-changed")
 
     expect(first.output).toContain("Capturing every story, because no earlier run")
     expect(first.output).toContain("3 results: 3 new.")
-    await project.refracto("approve", "--all")
+    await project.approve()
 
     const second = await capture({ card: heading("Bigger card") }, "--only-changed")
 
@@ -47,12 +53,12 @@ it(
     expect(third.output).toContain("3 results: 3 unchanged.")
     expect(third.code).toBe(0)
 
-    await writeFile(path.join(project.directory, ".refracto", "cache", "captures.json"), "damaged")
+    await writeFile(path.join(project.dataDir, "cache", "captures.json"), "damaged")
 
     expect((await capture({}, "--only-changed")).output).toContain("Taking 3 screenshots")
     // Without the flag, a run captures everything.
     expect((await capture({})).output).toContain("Taking 3 screenshots")
-    await access(path.join(project.directory, ".refracto", "cache", "captures.json"))
+    await access(path.join(project.dataDir, "cache", "captures.json"))
   }
 )
 
@@ -75,11 +81,11 @@ it("captures only what can have changed in a build from webpack or Rspack", { ti
       styles: { menu: `h1{color:${color}}` }
     })
 
-    return (await project.refracto("run", "--only-changed", "--build-dir", build)).output
+    return (await project.refracto("ci", "capture", "--only-changed", "--build-dir", build)).output
   }
 
   expect(await capture("Card", "red")).toContain("3 results: 3 new.")
-  await project.refracto("approve", "--all")
+  await project.approve()
 
   // Both modules are in the same file.
   const afterLabel = await capture("Bigger card", "red")
@@ -98,9 +104,9 @@ it("captures every story of a build that it can't read, and says why", { timeout
   await writeFile(path.join(project.directory, "refracto.config.ts"), CONFIG)
   const build = await createFakeStorybook(stories)
 
-  await project.refracto("run", "--build-dir", build)
-  await project.refracto("approve", "--all")
-  const { code, output } = await project.refracto("run", "--build-dir", build, "--only-changed")
+  await project.refracto("ci", "capture", "--build-dir", build)
+  await project.approve()
+  const { code, output } = await project.refracto("ci", "capture", "--build-dir", build, "--only-changed")
 
   expect(output).toContain(
     "Capturing every story, because Refracto doesn’t recognize the finished files of this Storybook."
@@ -115,9 +121,9 @@ it(
   async () => {
     const project = await createRunProject()
     const build = await createFakeViteStorybook(stories)
-    await project.refracto("run", "--build-dir", build)
-    await project.refracto("approve", "--all")
-    const { output } = await project.refracto("run", "--build-dir", build, "--only-changed")
+    await project.refracto("ci", "capture", "--build-dir", build)
+    await project.approve()
+    const { output } = await project.refracto("ci", "capture", "--build-dir", build, "--only-changed")
 
     expect(output).toContain("Capturing every story, because only a container")
     expect(output).toContain("Taking 3 screenshots")

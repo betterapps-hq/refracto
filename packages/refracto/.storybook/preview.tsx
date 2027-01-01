@@ -56,7 +56,7 @@ export default definePreview({
   },
   decorators: [
     (Story, { id, parameters, globals }) => (
-      <StoryApp key={`${id} ${globals.theme}`} url={parameters.url ?? "/runs"}>
+      <StoryApp key={`${id} ${globals.theme}`} inFrame={parameters.inFrame === true} url={parameters.url ?? "/runs"}>
         <Story />
       </StoryApp>
     )

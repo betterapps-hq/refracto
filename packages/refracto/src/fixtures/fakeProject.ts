@@ -1,7 +1,6 @@
 import path from "node:path"
 import { isString } from "es-toolkit"
 import { afterAll } from "vite-plus/test"
-import { localFiles } from "../adapters/localFiles.ts"
 import { localFolder } from "../adapters/localFolder.ts"
 import { localRunner } from "../adapters/localRunner.ts"
 import type { CaptureModes } from "../contracts/captureMode.ts"
@@ -12,6 +11,7 @@ import { runStorybook, type RunOptions } from "../engine/run.ts"
 import type { SavedCaptures } from "../engine/storySelection.ts"
 import { joinRun } from "../slicedRun.ts"
 import { createFakeStorybook } from "./fakeStorybook.ts"
+import { memoryRecords } from "./memoryRecords.ts"
 import { createTemporaryFolder } from "./temporaryFolder.ts"
 
 const desktop: CaptureModes = { default: { viewport: { width: 400, height: 300 } } }
@@ -37,7 +37,7 @@ afterAll(async () => (await session)?.close(), 60_000)
 /** Creates a project that can run several versions of a Storybook against the same baselines. */
 export async function createProject() {
   const directory = await createTemporaryFolder()
-  const records = localFiles({ baselines: path.join(directory, "baselines"), runs: path.join(directory, "runs") })
+  const records = memoryRecords()
 
   return {
     records,

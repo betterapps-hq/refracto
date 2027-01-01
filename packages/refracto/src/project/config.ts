@@ -4,19 +4,23 @@ import { lilconfig } from "lilconfig"
 import { z } from "zod"
 import { json } from "../adapters/json.ts"
 import { junit } from "../adapters/junit.ts"
-import { localFiles } from "../adapters/localFiles.ts"
 import { localFolder } from "../adapters/localFolder.ts"
+import { localObjects } from "../adapters/localObjects.ts"
 import { localRunner } from "../adapters/localRunner.ts"
+import { runsIn } from "../adapters/objectStorage.ts"
 import type { RefractoConfig } from "../config.ts"
 import { browserModes } from "../contracts/browserModes.ts"
 import { browsers, type CaptureModes } from "../contracts/captureMode.ts"
 import type { Stabilizer } from "../contracts/stabilizer.ts"
 import { writeFunction } from "../engine/pageStabilizers.ts"
 import { isBuiltIn, listStabilizers } from "../engine/stabilizers/list.ts"
-import { captureFarm } from "./captureFarm.ts"
+import { captureAddress, captureReader, captureFarm } from "./captureFarm.ts"
+import { DATA_DIR } from "./dataDir.ts"
+import { modeSchema, viewportSchema } from "./modeSchema.ts"
 import { readPackageFile } from "./packageFile.ts"
+import { storedBaselines } from "./storedBaselines.ts"
 
-type Optional = "buildScript" | "farm" | "storybooks" | "workers"
+type Optional = "projectId" | "dashboard" | "buildScript" | "farm" | "storybooks" | "workers"
 
 export type ResolvedConfig = Required<Omit<RefractoConfig, Optional | "browsers" | "modes">> &
   Pick<RefractoConfig, Optional> & {
@@ -28,18 +32,6 @@ export type ResolvedConfig = Required<Omit<RefractoConfig, Optional | "browsers"
 
 const adapter = <T extends { name: string }>() =>
   z.custom<T>((value) => value instanceof Object && "name" in value, "Expected an adapter object.")
-
-export const viewportSchema = z.object({ width: z.int().positive(), height: z.int().positive() })
-
-const modeSchema = z.object({
-  viewport: viewportSchema,
-  colorScheme: z.enum(["light", "dark"]).optional(),
-  globals: z.record(z.string(), z.string()).optional(),
-  accessibility: z.boolean().optional()
-})
-
-/** The modes in the results of a run. Drops settings that only another version of Refracto knows. */
-export const modesSchema = z.record(z.string(), modeSchema)
 
 const moment = <Name extends keyof Stabilizer>() =>
   z
@@ -87,6 +79,11 @@ const browserList = z
 
 const configSchema = z.strictObject({
   browsers: browserList,
+  projectId: z
+    .string()
+    .regex(/^[a-z0-9]{1,20}$/)
+    .optional(),
+  dashboard: z.string().optional(),
   project: z.string().min(1).optional(),
   // In a config, an unknown setting is a typing mistake.
   modes: z
@@ -135,7 +132,8 @@ export async function loadConfig(projectDir: string): Promise<ResolvedConfig> {
   const config = parsed.data
   const choice = process.env.REFRACTO_CAPTURE_ON
   const onGithub = choice === "github"
-  const farm = choice ? await captureFarm(choice, config.farm, projectDir) : config.farm
+  const dashboard = choice ? captureAddress(config) : undefined
+  const farm = choice ? await captureFarm(choice, config.farm, projectDir, dashboard) : config.farm
 
   // Its machines keep the pictures in the farm, so a review would look for them in the wrong place.
   if (farm && config.blobs) {
@@ -144,7 +142,27 @@ export async function loadConfig(projectDir: string): Promise<ResolvedConfig> {
     )
   }
 
+  const read = dashboard && captureReader(dashboard, projectDir)
+  const local = localFolder(path.join(DATA_DIR, "images"))
+
+  const scratch = {
+    ...runsIn(localObjects(path.join(DATA_DIR, "runs"))),
+    ...storedBaselines({ read: read || (async () => null) })
+  }
+
+  const blobs =
+    onGithub && read
+      ? {
+          ...local,
+          async read(hash: string) {
+            return (await local.read(hash)) ?? (await read(`images/${hash}.png`))?.bytes ?? null
+          }
+        }
+      : local
+
   return {
+    ...(config.projectId && { projectId: config.projectId }),
+    ...(config.dashboard && { dashboard: config.dashboard }),
     configFile: found && path.relative(projectDir, found.filepath),
     project: config.project ?? (await readPackageFile(projectDir)).name ?? path.basename(projectDir),
     modes: browserModes(config.modes ?? { default: { viewport: { width: 1280, height: 800 } } }, config.browsers),
@@ -158,8 +176,8 @@ export async function loadConfig(projectDir: string): Promise<ResolvedConfig> {
     ...(onGithub && { onGithub }),
     machines: config.machines ?? 200,
     targetMs: config.targetMs ?? 30_000,
-    blobs: onGithub ? localFolder() : (config.blobs ?? farm?.images ?? localFolder()),
-    records: config.records ?? localFiles(),
+    blobs: onGithub ? blobs : (config.blobs ?? farm?.images ?? local),
+    records: read ? scratch : (config.records ?? scratch),
     storybooks: config.storybooks,
     reporters: config.reporters ?? [json(), junit()]
   }

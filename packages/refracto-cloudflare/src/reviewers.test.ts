@@ -162,7 +162,7 @@ describe("the reviewers of a run", () => {
 
     await review("ada")
     expect(await open("ada")).toMatchObject({ outcome: "review" })
-    expect(opened.countCommits()).toBe(0)
+    expect(opened.countApprovalWrites()).toBe(0)
   })
 
   it("change together, or not at all", async () => {
@@ -182,7 +182,7 @@ describe("the reviewers of a run", () => {
     expect((await remove("ada", "bob", "gwen")).status).toBe(200)
     expect(await readStates()).toEqual({ ada: "approved" })
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
   })
 })
 
@@ -192,11 +192,11 @@ describe("a run that waits for several people", () => {
     expect((await review("ada", APPROVED, "Nice.")).status).toBe(200)
     expect(await open("ada")).toMatchObject({ outcome: "review", canChangeReview: true })
     expect(await readStates()).toEqual({ bob: "waiting", ada: "approved" })
-    expect(opened.countCommits()).toBe(0)
+    expect(opened.countApprovalWrites()).toBe(0)
 
     await review("bob", APPROVED, "Yes.")
     expect(await open("ada")).toMatchObject({ outcome: "approved", canChangeReview: false })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
 
     const notes = await (await ask("ada", `/runs/${run.id}/conversations`)).json()
     expect(notes).toMatchObject([
@@ -234,7 +234,7 @@ describe("a run that waits for several people", () => {
 
     await review("ada")
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
   })
 
   it("lets people take their answer back, and says who else answered", async () => {
@@ -255,7 +255,7 @@ describe("a run that waits for several people", () => {
 
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
     expect(await readStates()).toEqual({ bob: "waiting, optional", ada: "approved" })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
     expect((await remove("ada", "bob")).status).toBe(422)
   })
 
@@ -280,7 +280,7 @@ describe("a run whose last awaited reviewer leaves the organization", () => {
 
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
     expect(await readStates()).toEqual({ ada: "approved" })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
   })
 
   it("is approved however many newer runs there are elsewhere", async () => {
@@ -292,14 +292,9 @@ describe("a run whose last awaited reviewer leaves the organization", () => {
       )
     )
 
-    // A flaky mark is a commit, so it starts another run of the same pull request.
-    await opened.saveRun({ id: "2026-03-01", commit: "def" }, opened.shop)
-    const saved = await opened.loadRun(run.id, opened.shop)
-    await opened.saveRun({ ...saved, decisionCommits: ["def"] }, opened.shop)
-
     expect((await opened.removeFromOrganization("bob")).status).toBe(200)
     expect(await opened.loadRun(run.id, opened.shop)).toMatchObject({ review: { reviewer: { name: "ada" } } })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
   })
 
   it("still waits when it waits for someone else, too", async () => {
@@ -308,7 +303,7 @@ describe("a run whose last awaited reviewer leaves the organization", () => {
     expect((await opened.removeFromOrganization("bob")).status).toBe(200)
 
     expect(await readStates()).toEqual({ gwen: "waiting", ada: "approved" })
-    expect(opened.countCommits()).toBe(0)
+    expect(opened.countApprovalWrites()).toBe(0)
 
     expect((await opened.removeFromOrganization("gwen")).status).toBe(200)
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
@@ -318,16 +313,16 @@ describe("a run whose last awaited reviewer leaves the organization", () => {
     await opened.addGuest("gwen", opened.shop, "reviewer")
     expect((await opened.removeFromOrganization("bob", { hasAccount: false })).status).toBe(200)
     expect(await open("ada")).toMatchObject({ outcome: "review", canChangeReview: true })
-    expect(opened.countCommits()).toBe(0)
+    expect(opened.countApprovalWrites()).toBe(0)
 
     expect((await review("gwen")).status).toBe(200)
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
   })
 
   it("doesn't keep anyone in the organization when the approval can't be saved", async () => {
     const report = vi.spyOn(console, "error").mockReturnValue()
-    opened.setForgeDown(true)
+    opened.setStorageDown(true)
     expect((await opened.removeFromOrganization("bob")).status).toBe(200)
     expect(report).toHaveBeenCalledOnce()
     report.mockRestore()
@@ -335,11 +330,11 @@ describe("a run whose last awaited reviewer leaves the organization", () => {
     expect(await open("ada")).toMatchObject({ outcome: "review" })
 
     // Whoever approved it last can also change their own answer.
-    opened.setForgeDown(false)
+    opened.setStorageDown(false)
     await takeBack("ada")
     await review("ada")
     expect(await open("ada")).toMatchObject({ outcome: "approved" })
-    expect(opened.countCommits()).toBe(1)
+    expect(opened.countApprovalWrites()).toBe(1)
   })
 
   it("can also be finished by asking someone who doesn't have to answer", async () => {
@@ -361,7 +356,7 @@ describe("a run that a comment blocks", () => {
     await expectBlocked(await remove("ada", "bob"))
     expect(await readStates()).toEqual({ bob: "waiting", ada: "approved" })
     expect(await open("ada")).toMatchObject({ outcome: "review" })
-    expect(opened.countCommits()).toBe(0)
+    expect(opened.countApprovalWrites()).toBe(0)
 
     // The run still waits for Bob, so this approves nothing.
     expect((await invite("ada", "gwen", true)).status).toBe(200)
@@ -382,7 +377,7 @@ describe("a run that a comment blocks", () => {
     report.mockRestore()
     expect(await readStates()).toEqual({ ada: "approved" })
     expect(await open("ada")).toMatchObject({ outcome: "review" })
-    expect(opened.countCommits()).toBe(0)
+    expect(opened.countApprovalWrites()).toBe(0)
 
     // Then anyone who may approve can finish it.
     await resolve()

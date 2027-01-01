@@ -56,11 +56,15 @@ export function Terminal({ text, terminal: { background, columns, rows } }: Term
       disableStdin: true,
       fontFamily: "monospace",
       // A character is 0.6 times as wide as the font is high, so this gives it a whole number of pixels.
-      fontSize: 20,
+      fontSize:
+        columns <= 48
+          ? Math.min(20, Math.max(12, Math.floor((place.current.clientWidth - 56) / (columns * 0.62))))
+          : 20,
       theme
     })
 
     terminal.open(place.current)
+    terminal.textarea?.setAttribute("aria-label", "Refracto terminal output")
     // This draws blocks and lines itself, as most terminals do. The letters of a font leave thin gaps between them. Keeping
     // what it drew lets a screenshot see it.
     terminal.loadAddon(new WebglAddon(true))

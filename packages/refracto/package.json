@@ -69,9 +69,10 @@
     "./project/dataDir": "./src/project/dataDir.ts",
     "./project/fetchRun": "./src/project/fetchRun.ts",
     "./project/packageManager": "./src/project/packageManager.ts",
+    "./project/publishing": "./src/project/publishing.ts",
+    "./project/storedBaselines": "./src/project/storedBaselines.ts",
     "./project/partFiles": "./src/project/partFiles.ts",
     "./project/processes": "./src/project/processes.ts",
-    "./project/savedStorybook": "./src/project/savedStorybook.ts",
     "./review/*": "./src/review/*.ts",
     "./retentionPolicy": "./src/retentionPolicy.ts",
     "./reviewAddress": "./src/reviewAddress.ts",
@@ -111,6 +112,11 @@
     "sharp": "0.35.3",
     "ts-pattern": "^5.9.0",
     "zod": "^4.4.3"
+  },
+  "peerDependenciesMeta": {
+    "playwright": {
+      "optional": true
+    }
   },
   "peerDependencies": {
     "playwright": "^1.50.0"

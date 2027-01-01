@@ -321,7 +321,10 @@ describe("in their own organization", () => {
     expect(await approve("cleo", shop)).toBe(403)
     expect(commits).toEqual([])
     expect(await approve("bob", shop)).toBe(200)
-    expect(commits).toEqual(["git/shop"])
+    expect(commits).toEqual([])
+    expect(
+      await projectObjects(r2Binding(bucket), { organization: contoso, project: shop }).list("baselines/", 2)
+    ).toHaveLength(1)
   })
 
   it("lets a viewer search a run with draft decisions without granting approval rights", async () => {
@@ -491,7 +494,10 @@ describe("in another organization", () => {
     expect([project?.status, runs?.status]).toEqual([200, 200])
     expect(await detail?.json()).toMatchObject({ title: "A run of rival" })
     expect(await approve("eve", rival)).toBe(200)
-    expect(commits).toEqual(["git/rival"])
+    expect(commits).toEqual([])
+    expect(
+      await projectObjects(r2Binding(bucket), { organization: fabrikam, project: rival }).list("baselines/", 2)
+    ).toHaveLength(1)
   })
 
   it.each([

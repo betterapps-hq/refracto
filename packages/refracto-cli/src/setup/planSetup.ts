@@ -196,7 +196,6 @@ export async function planSetup(root: string, folder: string): Promise<SetupPlan
                   folder,
                   mainBranch,
                   dashboardUrl: capture.dashboardUrl,
-                  useAction: capture.captureOn === "refracto",
                   captureOn: capture.captureOn === "refracto" ? null : capture.captureOn,
                   existing,
                   ...describeInstall(manager, hasModernYarn)

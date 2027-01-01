@@ -1061,6 +1061,8 @@ Any repository calls the check with one `uses:` line. [Its README](../action/REA
 - **It is a reusable workflow**, because a single action can't start several machines. The source is
   `.github/workflows/refracto-review.yml`, and this repository uses the same file. It needs nothing from here: only GitHub's
   own actions, and the `refracto` command that the project installs.
+- **Managed cloud uses the Action.** Dashboard setup and `refracto init` generate a checkout step followed by
+  `betterapps-hq/refracto-github-action@v0`. GitHub runners and custom farms use the reusable workflow for parallel jobs.
 - **Each release copies it** to a small public repository and tags it with the package's version, as Chromatic does with
   `chromaui/action`. `packages/refracto/action/publishAction.ts` does this. A change to the workflow alone also needs a
   change file for `@better-apps/refracto`, or no release picks it up.

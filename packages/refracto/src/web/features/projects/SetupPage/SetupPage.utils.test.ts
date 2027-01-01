@@ -17,6 +17,16 @@ const SETUP = {
 
 const OWN = { place: "own", cloud: "cloudflare", address: "https://capture.contoso.com" } as const
 
+it("shows the same managed Action in the preview and GitHub editor", () => {
+  const lines = describeWorkflow(SETUP, { ...OWN, place: "refracto" })
+  const yaml = joinLines(lines)
+
+  expect(yaml).toContain("- uses: betterapps-hq/refracto-github-action@v0")
+  expect(yaml).toContain("dashboard: https://refracto.example")
+  expect(yaml).not.toContain("capture-on:")
+  expect(new URL(workflowEditorUrl(SETUP, lines)).searchParams.get("value")).toBe(yaml)
+})
+
 it("opens a new file on GitHub that is filled in", () => {
   const lines = describeWorkflow(SETUP, OWN)
   const url = new URL(workflowEditorUrl(SETUP, lines))

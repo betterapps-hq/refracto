@@ -1,12 +1,13 @@
 import path from "node:path"
 import { CommandError } from "@better-apps/refracto/commandError"
 import { dashboardAddress, isFarmAddress } from "@better-apps/refracto/reviewAddress"
+import { isCancel } from "@clack/prompts"
 import { findProject } from "../project/findProject.ts"
-import { capturePlaces, type captureQuestion } from "../screens/drawSetup.ts"
 import { systemKeys } from "../signIn/keyStore.ts"
 import { readSignIn } from "../signIn/savedSignIn.ts"
 import { askAddress } from "../terminal/askAddress.ts"
 import type { CaptureSettings } from "./planSetup.ts"
+import { pickCapture } from "./prompts.ts"
 import { readCaptureOn } from "./readCaptureOn.ts"
 
 export interface CaptureFlags {
@@ -20,7 +21,7 @@ export async function chooseCapture(
   { captureOn, dashboard }: CaptureFlags,
   root: string,
   folder: string,
-  ask: (() => Promise<(typeof captureQuestion.choices)[number] | null>) | null
+  interactive: boolean
 ): Promise<CaptureSettings | null> {
   let dashboardUrl = dashboard === undefined ? null : dashboardAddress(dashboard)
 
@@ -30,14 +31,14 @@ export async function chooseCapture(
     })
   }
 
-  if (captureOn === undefined && ask) {
-    const selected = await ask()
+  if (captureOn === undefined && interactive) {
+    const selected = await pickCapture()
 
-    if (selected === null) {
+    if (isCancel(selected)) {
       return null
     }
 
-    if (selected === capturePlaces.own) {
+    if (selected === "own") {
       const address = await askAddress(
         "Farm URL",
         isFarmAddress,
@@ -50,7 +51,7 @@ export async function chooseCapture(
 
       captureOn = address
     } else {
-      captureOn = selected === capturePlaces.refracto ? "refracto" : "github"
+      captureOn = selected
     }
   }
 
@@ -58,7 +59,7 @@ export async function chooseCapture(
   const destination = choice ?? "refracto"
 
   if (!dashboardUrl && destination !== "github") {
-    dashboardUrl = await findDashboard(root, folder, Boolean(ask), destination === "refracto")
+    dashboardUrl = await findDashboard(root, folder, interactive, destination === "refracto")
 
     if (!dashboardUrl) {
       return null
@@ -110,7 +111,7 @@ async function findDashboard(root: string, folder: string, interactive: boolean,
 export function describeCapture({ captureOn, dashboardUrl }: CaptureSettings) {
   const destinations = new Map([
     ["github", "GitHub Actions"],
-    ["refracto", "Refracto’s worker farm"]
+    ["refracto", "Refracto’s managed cloud"]
   ])
 
   const place = destinations.get(captureOn) ?? captureOn

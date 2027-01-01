@@ -5,14 +5,13 @@ import { createTemporaryFolder } from "@better-apps/refracto/fixtures/temporaryF
 import type * as processes from "@better-apps/refracto/project/processes"
 import { runCommand, runOrFail } from "@better-apps/refracto/project/processes"
 import { WORKFLOW_PATH } from "@better-apps/refracto/review/workflowPath"
+import { CANCEL_SYMBOL, confirm, select, text } from "@clack/prompts"
 import { beforeEach, describe, expect, it, onTestFinished, vi } from "vite-plus/test"
 import { prepareComputer } from "../fixtures/dashboard.ts"
 import { otherTerminals } from "../fixtures/terminals.ts"
 import { findProject } from "../project/findProject.ts"
 import { login } from "../signIn/login.ts"
 import { readSignIn } from "../signIn/savedSignIn.ts"
-import { askAddress } from "../terminal/askAddress.ts"
-import { openKeyboard } from "../terminal/keyboard.ts"
 import { readSize, readTerminal } from "../terminal/readTerminal.ts"
 import { init } from "./init.ts"
 
@@ -23,9 +22,7 @@ vi.mock("../signIn/login.ts")
 
 vi.mock("../signIn/savedSignIn.ts", { spy: true })
 
-vi.mock("../terminal/askAddress.ts")
-
-vi.mock("../terminal/keyboard.ts", { spy: true })
+vi.mock("@clack/prompts", { spy: true })
 
 vi.mock("../terminal/readTerminal.ts", { spy: true })
 
@@ -79,8 +76,7 @@ async function prepare(files: Record<string, string>, folder = "") {
   return { root, ...computer, read: (name: string) => readFile(path.join(root, name), "utf8") }
 }
 
-/** Presses these keys in a terminal. */
-function press(...keys: string[]) {
+function interactive() {
   vi.mocked(readTerminal).mockResolvedValue(otherTerminals.noColor)
   const { stdin, stdout } = process
   const before = { stdin: stdin.isTTY, stdout: stdout.isTTY }
@@ -91,11 +87,8 @@ function press(...keys: string[]) {
     stdout.isTTY = before.stdout
   })
 
-  vi.mocked(openKeyboard).mockReturnValue({
-    read: async () => keys.shift() ?? "escape",
-    startOver: () => undefined,
-    close: () => undefined
-  })
+  vi.mocked(select).mockReset().mockResolvedValue(CANCEL_SYMBOL)
+  vi.mocked(confirm).mockReset().mockResolvedValue(true)
 }
 
 const storybook = (folder: string) => ({
@@ -110,14 +103,21 @@ describe("where screenshots run", () => {
   const dashboard = "https://app.refracto.dev/projects/shop"
 
   it("defaults to Refracto, signs in and connects the selected Storybook", async () => {
-    const { read, root, readOutput } = await prepare(monorepo)
+    const { read, root } = await prepare(monorepo)
     const signIn = { address: "https://app.refracto.dev", token: "private", endsAt: "2099-01-01" }
     vi.mocked(readSignIn).mockResolvedValueOnce(null).mockResolvedValueOnce(signIn)
     vi.mocked(findProject).mockResolvedValueOnce({ name: "Shop", id: "shop", folder: "apps/web", organization: null })
-    press("down", "return", "return", "return")
+    interactive()
+    vi.mocked(select).mockResolvedValueOnce("apps/web").mockResolvedValueOnce("refracto")
 
     expect(await init({})).toBe(0)
-    expect(readOutput()).toContain("Where should Refracto process screenshots?")
+    expect(select).toHaveBeenLastCalledWith(
+      expect.objectContaining({
+        message: "Where should Refracto process screenshots?",
+        initialValue: "refracto",
+        options: expect.arrayContaining([{ value: "refracto", label: "Refracto’s managed cloud (recommended)" }])
+      })
+    )
     expect(login).toHaveBeenCalledOnce()
     expect(findProject).toHaveBeenCalledWith(signIn, path.join(root, "apps/web"), expect.any(Number))
     const workflow = await read(WORKFLOW_PATH)
@@ -140,7 +140,8 @@ describe("where screenshots run", () => {
 
   it("offers standalone GitHub runners without requiring a dashboard", async () => {
     const { read } = await prepare(shop)
-    press("down", "return", "return")
+    interactive()
+    vi.mocked(select).mockResolvedValueOnce("github")
     expect(await init({})).toBe(0)
     const workflow = await read(WORKFLOW_PATH)
     expect(workflow).toContain("capture-on: github")
@@ -150,8 +151,9 @@ describe("where screenshots run", () => {
 
   it("asks separately for the self-hosted farm and dashboard", async () => {
     const { read } = await prepare(shop)
-    vi.mocked(askAddress).mockResolvedValueOnce("https://farm.example").mockResolvedValueOnce(dashboard)
-    press("end", "return", "return")
+    vi.mocked(text).mockResolvedValueOnce("https://farm.example").mockResolvedValueOnce(dashboard)
+    interactive()
+    vi.mocked(select).mockResolvedValueOnce("own")
     expect(await init({})).toBe(0)
     const workflow = await read(WORKFLOW_PATH)
     expect(workflow).toContain("capture-on: https://farm.example")
@@ -179,9 +181,10 @@ describe("where screenshots run", () => {
 
   it("skips just the destination question when given a flag", async () => {
     const { readOutput } = await prepare(shop)
-    press("escape")
+    interactive()
+    vi.mocked(confirm).mockResolvedValueOnce(CANCEL_SYMBOL)
     expect(await init({ captureOn: "github" })).toBe(130)
-    expect(readOutput()).not.toContain("Where should Refracto process screenshots?")
+    expect(select).not.toHaveBeenCalled()
     expect(readOutput()).toContain("GitHub Actions will take and compare screenshots")
     expect(installed).toEqual([])
   })
@@ -382,7 +385,8 @@ describe("which Storybook", () => {
 
   it("asks when there are several, and then says how to get there", async () => {
     const { read, readOutput } = await prepare(monorepo)
-    press("down", "return", "down", "return", "return")
+    interactive()
+    vi.mocked(select).mockResolvedValueOnce("apps/web").mockResolvedValueOnce("github")
 
     expect(await init({})).toBe(0)
     expect(await read("apps/web/refracto.config.ts")).toContain("containerRunner")
@@ -427,7 +431,7 @@ describe("when it can't go on", () => {
 
   it("changes nothing when someone cancels", async () => {
     const { root } = await prepare(shop)
-    press("x", "escape")
+    interactive()
 
     expect(await init({})).toBe(130)
     expect(installed).toEqual([])

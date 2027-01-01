@@ -1,4 +1,5 @@
 import type { Meta, StoryObj } from "@storybook/react-vite"
+import { initPrompts } from "../fixtures/initPrompts.ts"
 import { fullTerminal, otherTerminals } from "../fixtures/terminals.ts"
 import type { Terminal as TerminalType } from "../terminal/terminal.ts"
 import { drawSetup, type SetupPart, type SetupView } from "./drawSetup.ts"
@@ -42,13 +43,20 @@ const done: Partial<SetupView> = {
 
 /** Shows what `refracto init` adds to a repository. */
 function Setup({ terminal, ...changes }: SetupProps) {
-  return <Terminal text={drawSetup({ ...view, ...changes }, terminal).join("\n")} terminal={terminal} />
+  const setup = { ...view, ...changes }
+  const lines = drawSetup(setup, terminal)
+
+  if (setup.step === "ask") {
+    lines.push(initPrompts.confirm.trimEnd())
+  }
+
+  return <Terminal text={lines.join("\n")} terminal={terminal} />
 }
 
 const meta = {
   title: "Screens/Setup",
   component: Setup,
-  args: { terminal: { ...fullTerminal, rows: 14 } }
+  args: { terminal: { ...fullTerminal, rows: 16 } }
 } satisfies Meta<typeof Setup>
 
 export default meta
@@ -78,4 +86,4 @@ export const Light: Story = { args: { ...done, terminal: { ...otherTerminals.lig
 
 export const OnlyLetters: Story = { args: { ...done, terminal: { ...otherTerminals.onlyLetters, rows: 14 } } }
 
-export const NarrowWindow: Story = { args: { terminal: { ...otherTerminals.narrow, rows: 18 } } }
+export const NarrowWindow: Story = { args: { terminal: { ...otherTerminals.narrow, rows: 22 } } }

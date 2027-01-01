@@ -2,10 +2,11 @@ import path from "node:path"
 import { writeFileSafely } from "@better-apps/refracto/adapters/files"
 import { CommandError } from "@better-apps/refracto/commandError"
 import { runCommand } from "@better-apps/refracto/project/processes"
+import { isCancel } from "@clack/prompts"
 import { findTextStream, print, printJson } from "../output.ts"
-import { captureQuestion, drawSetup, drawChoice, type SetupPart, type SetupView } from "../screens/drawSetup.ts"
+import { drawSetup, type SetupPart, type SetupView } from "../screens/drawSetup.ts"
 import { STOPPED_EXIT_CODE } from "../stoppedExitCode.ts"
-import { askForKey, openLines, sized } from "../terminal/askForKey.ts"
+import { openLines, sized } from "../terminal/askForKey.ts"
 import { readTerminal } from "../terminal/readTerminal.ts"
 import type { Terminal } from "../terminal/terminal.ts"
 import { chooseCapture, describeCapture, type CaptureFlags } from "./chooseCapture.ts"
@@ -18,6 +19,7 @@ import {
   type SetupFile,
   type SetupPlan
 } from "./planSetup.ts"
+import { confirmSetup, pickStorybook } from "./prompts.ts"
 
 const FRAME_MS = 100
 
@@ -26,9 +28,6 @@ const REASON_LINES = 6
 
 /** How many Storybooks a message names. */
 const NAMED_FOLDERS = 10
-
-const CONFIRM_KEYS = new Set(["return", "enter"])
-const CANCEL_KEYS = new Set(["escape", "q"])
 
 /** Runs a program of the project the way that people type it. */
 const RUNNERS = { bun: "bunx", npm: "npx", pnpm: "pnpm exec", yarn: "yarn" }
@@ -64,9 +63,9 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
     })
   }
 
-  const folder = storybooks.length === 1 ? storybooks[0]! : await askWhich("Which Storybook?", storybooks, terminal)
+  const folder = storybooks.length === 1 ? storybooks[0]! : await pickStorybook(storybooks)
 
-  if (folder === null) {
+  if (isCancel(folder)) {
     return STOPPED_EXIT_CODE
   }
 
@@ -85,8 +84,7 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
   let capture: CaptureSettings | null = null
 
   if (plan.workflow.write) {
-    const askPlace = () => askWhich(captureQuestion.question, captureQuestion.choices, terminal)
-    capture = await chooseCapture(flags, root, folder, canAsk ? askPlace : null)
+    capture = await chooseCapture(flags, root, folder, canAsk)
 
     if (!capture) {
       return STOPPED_EXIT_CODE
@@ -107,8 +105,12 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
     tick: 0
   }
 
-  if (!isThere && !(yes || (await askToAdd(view, terminal)))) {
-    return STOPPED_EXIT_CODE
+  if (!isThere && !yes) {
+    print(drawSetup(view, sized(terminal)).join("\n"))
+
+    if ((await confirmSetup()) !== true) {
+      return STOPPED_EXIT_CODE
+    }
   }
 
   if (!isThere) {
@@ -217,57 +219,6 @@ function showProgress(view: SetupView, terminal: Terminal) {
     }
   }
 }
-
-function askToAdd(view: SetupView, terminal: Terminal): Promise<boolean> {
-  return ask(
-    terminal,
-    () => undefined,
-    (now) => drawSetup(view, now)
-  )
-}
-
-async function askWhich<Value extends string>(
-  question: string,
-  choices: readonly Value[],
-  terminal: Terminal
-): Promise<Value | null> {
-  let chosen = 0
-
-  const isChosen = await ask(
-    terminal,
-    (key) => {
-      // A terminal without signs for the arrows shows K and J.
-      const steps = {
-        up: -1,
-        k: -1,
-        down: 1,
-        j: 1,
-        pageup: -10,
-        pagedown: 10,
-        home: -choices.length,
-        end: choices.length
-      }
-
-      const step = new Map(Object.entries(steps)).get(key) ?? 0
-      chosen = Math.min(choices.length - 1, Math.max(0, chosen + step))
-    },
-    (now) => drawChoice({ question, choices: choices.map((value) => value || "."), chosen }, now)
-  )
-
-  return isChosen ? choices[chosen]! : null
-}
-
-/** Shows something until someone agrees or stops. Other keys can change what it shows. */
-const ask = (terminal: Terminal, press: (key: string) => void, draw: (terminal: Terminal) => string[]) =>
-  askForKey(terminal, draw, (key) => {
-    if (CONFIRM_KEYS.has(key) || CANCEL_KEYS.has(key)) {
-      return CONFIRM_KEYS.has(key)
-    }
-
-    press(key)
-
-    return null
-  })
 
 /** Names the first folders, and says how many others there are. */
 function listSome(folders: readonly string[]): string {

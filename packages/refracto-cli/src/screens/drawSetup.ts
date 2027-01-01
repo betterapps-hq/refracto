@@ -23,29 +23,8 @@ export interface SetupView {
   tick: number
 }
 
-export interface ChoiceView {
-  question: string
-  choices: readonly string[]
-  chosen: number
-}
-
-export const capturePlaces = {
-  refracto: "Refracto’s worker farm (default)",
-  github: "GitHub Actions runners",
-  own: "Your own worker farm"
-} as const
-
-export const captureQuestion = {
-  question: "Where should Refracto process screenshots?",
-  choices: Object.values(capturePlaces)
-}
-
 const LABEL_COLUMNS = 12
 const KEY_GAP = "  "
-
-/** The lines around the list of Storybooks. */
-const LINES_AROUND = 8
-const FEWEST_CHOICES = 3
 
 /** Draws what gets added, before, during, and after it. */
 export function drawSetup(view: SetupView, terminal: Terminal): string[] {
@@ -55,7 +34,7 @@ export function drawSetup(view: SetupView, terminal: Terminal): string[] {
   const isNew = parts.some(({ state }) => state !== "there")
 
   const titles = {
-    ask: `Add Refracto to ${name}?`,
+    ask: `Changes for ${name}`,
     adding: `Adding Refracto to ${name}`,
     done: `Refracto is in ${name}`
   }
@@ -76,14 +55,6 @@ export function drawSetup(view: SetupView, terminal: Terminal): string[] {
   if (note) {
     page.line()
     page.sentence(style.text(note, "changed"))
-  }
-
-  if (step === "ask") {
-    page.line()
-    drawKeys(page, [
-      ["Enter", "Add"],
-      ["Esc", "Cancel"]
-    ])
   }
 
   if (step === "done") {
@@ -120,33 +91,6 @@ function drawPart(page: Page, { label, state, values }: SetupPart, tick: number,
 }
 
 const joinValues = (values: readonly string[], width: number) => wrap(values.join(", "), width)
-
-/** Draws one step of setup. A long list scrolls. */
-export function drawChoice({ question, choices, chosen }: ChoiceView, terminal: Terminal): string[] {
-  const page = createPage(terminal)
-  const { style } = page
-  const room = Math.max(FEWEST_CHOICES, terminal.rows - LINES_AROUND)
-  const first = Math.min(Math.max(0, chosen - Math.floor(room / 2)), Math.max(0, choices.length - room))
-  const shown = choices.slice(first, first + room)
-
-  page.line()
-  page.heading(question, choices.length > room ? `${chosen + 1} of ${choices.length}` : "")
-  page.line()
-
-  for (const [index, choice] of shown.entries()) {
-    const isChosen = first + index === chosen
-    page.line(isChosen ? `${style.text(style.symbols.next, "next")} ${style.bold(choice)}` : `  ${choice}`)
-  }
-
-  page.line()
-  drawKeys(page, [
-    [`${style.symbols.up} ${style.symbols.down}`, "Move"],
-    ["Enter", "Choose"],
-    ["Esc", "Cancel"]
-  ])
-
-  return [...page.lines]
-}
 
 /** Draws which keys there are, and what they do. */
 export function drawKeys(page: Page, keys: readonly (readonly [name: string, label: string])[]): void {

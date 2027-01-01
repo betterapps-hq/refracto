@@ -172,7 +172,8 @@ describe("the pull request", () => {
       title: "Add Refracto"
     })
     const text = proposal?.write(null)
-    expect(text).toContain("      capture-on: refracto\n")
+    expect(text).toContain("- uses: betterapps-hq/refracto-github-action@v0")
+    expect(text).toContain("capture-on: refracto\n")
     expect(text).toContain(`dashboard: ${ADDRESS}/projects/${shop}`)
   })
 
@@ -193,6 +194,7 @@ describe("the pull request", () => {
     expect(text.startsWith(file)).toBe(true)
     expect(text).toContain("\r\n  shop:\r\n")
     expect(text.replaceAll("\r\n", "")).not.toContain("\n")
+    expect(text).toContain("- uses: betterapps-hq/refracto-github-action@v0")
     expect(text).not.toContain("capture-on")
   })
 

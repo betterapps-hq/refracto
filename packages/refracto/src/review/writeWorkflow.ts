@@ -32,8 +32,6 @@ export interface WorkflowOptions extends WorkflowChoice {
   mainBranch: string
   /** Null when the runs stay on GitHub. */
   dashboardUrl: string | null
-  /** Use the single-job Action for managed capture. */
-  useAction?: boolean
   /** What installs the packages, where the workflow can't tell. */
   install?: string
   /** What has to run each time before the Storybook is built. */
@@ -212,7 +210,8 @@ function writeJob(options: WorkflowOptions, name: string, indent: string): Workf
     ["capture-on", captureOn]
   ] as const
 
-  const depth = options.useAction ? 5 : 3
+  const useAction = dashboardUrl !== null && (captureOn === null || captureOn === "refracto")
+  const depth = useAction ? 5 : 3
 
   const lines = settings.flatMap(([key, value]) =>
     value ? [{ text: `${indent.repeat(depth)}${key}: ${quote(value)}`, isMarked: key === "capture-on" }] : []
@@ -225,7 +224,7 @@ function writeJob(options: WorkflowOptions, name: string, indent: string): Workf
     plain(`${indent.repeat(3)}contents: read`),
     plain(`${indent.repeat(3)}actions: read`),
     ...(dashboardUrl ? [plain(`${indent.repeat(3)}id-token: write`)] : []),
-    ...(options.useAction
+    ...(useAction
       ? [
           plain(`${indent.repeat(2)}runs-on: ubuntu-latest`),
           plain(`${indent.repeat(2)}timeout-minutes: 30`),

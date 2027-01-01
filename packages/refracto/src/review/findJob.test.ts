@@ -6,7 +6,7 @@ const options = {
   folder: "packages/shop",
   mainBranch: "main",
   dashboardUrl: "https://refracto.example.com/projects/shop",
-  captureOn: null,
+  captureOn: "github",
   existing: null
 }
 
@@ -64,7 +64,7 @@ it("finds nothing in a file without jobs", () => {
 
 it("uses the caller's check for a Refracto step and ignores other steps' folders", () => {
   const file =
-    joinLines(writeWorkflow({ ...options, useAction: true })) +
+    joinLines(writeWorkflow({ ...options, captureOn: null })) +
     `      - uses: another/action@v1
         with:
           folder: apps/admin

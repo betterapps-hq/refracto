@@ -12,7 +12,7 @@ const OPTIONS: WorkflowOptions = {
   folder: "packages/design-system",
   mainBranch: "main",
   dashboardUrl: "https://refracto.example",
-  captureOn: "refracto",
+  captureOn: "github",
   existing: null
 }
 
@@ -40,9 +40,9 @@ jobs:
     with:
       folder: packages/design-system
       dashboard: https://refracto.example
-      capture-on: refracto
+      capture-on: github
 `)
-  expect(marked({})).toEqual(["      capture-on: refracto"])
+  expect(marked({})).toEqual(["      capture-on: github"])
   expect(marked({ captureOn: null })).toEqual([])
 })
 
@@ -117,10 +117,17 @@ jobs:
             contents: read
             actions: read
             id-token: write
-        uses: betterapps-hq/refracto-github-action/.github/workflows/review.yml@v0
-        with:
-            folder: apps/web
-            dashboard: https://refracto.example
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        steps:
+            - uses: actions/checkout@v7
+                with:
+                    fetch-depth: 2
+                    persist-credentials: false
+            - uses: betterapps-hq/refracto-github-action@v0
+                with:
+                    folder: apps/web
+                    dashboard: https://refracto.example
 
 # Shared
 env:
@@ -132,10 +139,9 @@ describe("a file that has the project's job already", () => {
   const update = (existing: string | null, captureOn: string | null = "https://capture.example") =>
     updateWorkflow({ ...OPTIONS, captureOn, existing })
 
-  const EDITED = write().replace(
-    "      dashboard:",
-    "      before-build: |\n        pnpm build\n\n        pnpm tokens\n      dashboard:"
-  )
+  const EDITED = write()
+    .replace("capture-on: github", "capture-on: refracto")
+    .replace("      dashboard:", "      before-build: |\n        pnpm build\n\n        pnpm tokens\n      dashboard:")
 
   it("only changes where the pictures are taken", () => {
     expect(update(EDITED)).toBe(EDITED.replace("capture-on: refracto", "capture-on: https://capture.example"))
@@ -164,7 +170,7 @@ describe("a file that has the project's job already", () => {
     const file = write({ captureOn: null }).replace("jobs:\n", `jobs:\n${other}`)
 
     expect(update(`${file}${other.replace("blog:", "docs:")}`)).toBe(
-      `${file}      capture-on: https://capture.example\n${other.replace("blog:", "docs:")}`
+      `${file}          capture-on: https://capture.example\n${other.replace("blog:", "docs:")}`
     )
   })
 
@@ -175,7 +181,7 @@ describe("a file that has the project's job already", () => {
   })
 
   it("gets the job when it has none", () => {
-    expect(update(null, "refracto")).toBe(write())
+    expect(update(null, "refracto")).toBe(write({ captureOn: "refracto" }))
     expect(update("jobs:\n  blog:\n    uses: some/workflow\n")).toContain("\n  design-system:\n")
   })
 })

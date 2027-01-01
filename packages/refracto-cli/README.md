@@ -43,8 +43,8 @@ The others need a project with Refracto, and say so. More commands for the dashb
 Run `refracto init` and choose where to take and compare screenshots. Use the arrow keys to move, Enter to choose and
 Esc to cancel. If the repository has several Storybooks, choose one first.
 
-- **Refracto’s worker farm** is selected by default. Sign in if prompted. Refracto looks up the dashboard project for
-  the repository and Storybook folder. If it can’t find a match, enter the project URL.
+- **Refracto’s managed cloud (recommended)** is selected when the prompt opens. Sign in if prompted. Refracto looks up
+  the dashboard project for the repository and Storybook folder. If it can’t find a match, enter the project URL.
 - **GitHub Actions runners** run the same image on GitHub. You can use this option without an account or dashboard.
 - **Your own worker farm** prompts for the HTTPS address of your farm. Remote farms use the dashboard project to
   identify the organization and Storybook.

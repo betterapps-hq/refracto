@@ -27,26 +27,20 @@ jobs:
       deployment: false
     permissions:
       contents: write
+      id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           persist-credentials: ${{ inputs.mode == 'publish' }}
           token: ${{ secrets.RELEASE_TOKEN || github.token }}
-      - name: Check the release settings
+      - name: Check that main still points to this commit
         if: inputs.mode == 'publish'
-        env:
-          HAS_TOKEN: ${{ secrets.NPM_TOKEN != '' }}
         run: |
-          if [[ "$HAS_TOKEN" != true ]]; then
-            echo "::error::Set NPM_TOKEN in the release environment before publishing."
-            exit 1
-          fi
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
       - uses: actions/setup-node@v7
         with:
           node-version-file: .nvmrc
-          registry-url: https://registry.npmjs.org
       - name: Install pnpm
         run: npm install --global pnpm@12.10.1
       - name: Resolve pnpm store
@@ -121,10 +115,8 @@ jobs:
       - name: Check the published capture image
         if: inputs.mode == 'publish'
         run: docker manifest inspect "$(node packages/refracto-container/src/cli.ts published)" > /dev/null
-      - name: Publish npm packages and push the version commit
+      - name: Publish to npm with OIDC and push the version commit
         if: inputs.mode == 'publish'
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"

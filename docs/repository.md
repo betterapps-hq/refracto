@@ -35,8 +35,11 @@ To inspect the exported files locally, run `node packages/refracto/action/publis
 
 1. Store the private half of a write-enabled deploy key for the Action repository as `REFRACTO_ACTION_DEPLOY_KEY`
    in the product repository’s `release` environment. Customers need no release credentials.
-2. Set `NPM_TOKEN` there for npm publication. Beachball pushes the version commit and tags with the workflow token.
-   If branch rules require separate push access, configure `RELEASE_TOKEN`.
+2. Configure [npm trusted publishing](https://docs.npmjs.com/trusted-publishers/) for `@better-apps/refracto`,
+   `@better-apps/refracto-cli` and `@better-apps/refracto-container`. In each package’s settings, allow
+   `npm publish` from GitHub Actions in `betterapps-hq/refracto`, workflow `release.yml`, environment `release`.
+   The npm CLI uses the job’s OIDC identity. Beachball pushes the version commit and tags with the GitHub workflow
+   token. If branch rules require separate push access, configure `RELEASE_TOKEN`.
 3. After changes to the capture image, run [Refracto image](../.github/workflows/refracto-image.yml), make the GHCR
    package public and record the printed digest in [publishedImage.ts](../packages/refracto-container/src/publishedImage.ts).
 

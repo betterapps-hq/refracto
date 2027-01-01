@@ -4,6 +4,36 @@ Keeps [Refracto](../refracto/README.md)'s images, runs, and Storybooks in Cloudf
 Cloudflare Workers. A team can then review a pull request in the browser, without running anything themselves. It can
 also [capture on many machines at once](#capture-on-a-farm).
 
+## Install a single-project dashboard
+
+Use a separate directory for the dashboard. Start with Node 26 and an authenticated Cloudflare CLI.
+
+```sh
+npm init -y
+npm pkg set type=module
+npm install @better-apps/refracto-cloudflare
+npm install -D cf@1 @cloudflare/vite-plugin@2 vite@8
+cp node_modules/@better-apps/refracto-cloudflare/starter/*.ts .
+```
+
+Edit `cloudflare.config.ts`. Set the dashboard domain, a separate Storybook host, Worker name, R2 bucket, organization,
+project ID, GitHub repository and its numeric ID. Use `.` for a repository root. Choose a short lowercase alphanumeric
+project ID. Create the GitHub App described below and install it on that repository. Store `GITHUB_CLIENT_ID`,
+`GITHUB_CLIENT_SECRET` and a random `SIGN_IN_SECRET` of at least 32 characters in a private JSON file **outside the
+repository**.
+
+```sh
+npx cf r2 buckets create --name review
+npx cf deploy --dry-run
+npx cf deploy --secrets-file /path/to/secrets.json
+```
+
+Use the bucket name from your configuration. In the Storybook repository, run `npx refracto init` and select
+**Self-hosted**. Enter your project ID and dashboard origin. Choose **GitHub Actions** to process screenshots without
+deploying a farm. For a [worker farm](#capture-on-a-farm), deploy the farm with the same bucket and project, enable
+`FARM_ADDRESS` on the dashboard and choose **Worker farm**. Both paths publish via the dashboard. The package includes
+the review app, both Worker entry points and the `r2`, `r2Binding` and `storybooksIn` adapters.
+
 ## Publish through the dashboard
 
 Use the [two GitHub workflows](../refracto/action/README.md#a-dashboard-for-your-team) with the dashboard's HTTPS
@@ -51,7 +81,7 @@ These are the settings for Cloudflare's `cf` CLI, in a `cloudflare.config.ts`:
 export default defineConfig({
   worker: {
     name: "refracto",
-    entrypoint: "packages/refracto-cloudflare/src/worker.ts",
+    entrypoint: "node_modules/@better-apps/refracto-cloudflare/dist/worker.mjs",
     compatibilityDate: "2026-12-01",
     compatibilityFlags: ["nodejs_compat"],
     domains: ["refracto.example.com"],
@@ -208,8 +238,8 @@ repository on GitHub:
 
 ## Capture on a farm
 
-`src/farm/farmWorker.ts` is a Worker that starts containers for each run and stops them when the last screenshot is
-done. It needs Cloudflare's Workers Paid plan. It has these connections and settings:
+The `@better-apps/refracto-cloudflare/farm` Worker starts containers for each run and stops them when the last
+screenshot is done. It needs Cloudflare's Workers Paid plan. It has these connections and settings:
 
 | Name       | What it is                                                                                                                                                                                                |
 | ---------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -224,8 +254,8 @@ First, put the image for the machines in Cloudflare's registry. It draws exactly
 [capture image](../refracto-container/README.md), because it is made from it:
 
 ```sh
-docker build --file packages/refracto-cloudflare/farm-image/Dockerfile \
-  --build-arg CAPTURE_IMAGE=<the capture image> --tag refracto-farm:1 packages/refracto/src/farm
+docker build --file node_modules/@better-apps/refracto/dist/farm/Dockerfile \
+  --build-arg CAPTURE_IMAGE=<the capture image> --tag refracto-farm:1 node_modules/@better-apps/refracto/dist/farm
 cf containers push refracto-farm:1
 ```
 
@@ -241,7 +271,7 @@ const farm = defineContainer({
 export default defineConfig({
   worker: {
     name: "refracto-farm",
-    entrypoint: "packages/refracto-cloudflare/src/farm/farmWorker.ts",
+    entrypoint: "node_modules/@better-apps/refracto-cloudflare/dist/farm.mjs",
     compatibilityDate: "2026-12-25",
     compatibilityFlags: ["nodejs_compat"],
     workersDev: true,

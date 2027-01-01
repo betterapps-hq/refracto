@@ -24,7 +24,7 @@
     "vite": "catalog:",
     "vite-plus": "catalog:",
     "@better-apps/refracto": "workspace:*",
-    "@repo/refracto-cloudflare": "workspace:*"
+    "@better-apps/refracto-cloudflare": "workspace:*"
   },
   "license": "FSL-1.1-MIT"
 }

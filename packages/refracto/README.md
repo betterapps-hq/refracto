@@ -984,7 +984,7 @@ codes.
 the same image. For projects with a dashboard, a separate trusted job publishes through its API using GitHub identity.
 
 To review pull requests in the browser, host the review app with
-[`@repo/refracto-cloudflare`](../refracto-cloudflare/README.md).
+[`@better-apps/refracto-cloudflare`](../refracto-cloudflare/README.md).
 
 ## Capture on a farm
 

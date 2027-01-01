@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Name the managed job Refracto review so it can be required before merging.",
+  "packageName": "@better-apps/refracto-cli",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

@@ -1,17 +1,22 @@
 {
-  "name": "@repo/refracto-cloudflare",
-  "version": "0.0.0",
-  "private": true,
+  "name": "@better-apps/refracto-cloudflare",
+  "version": "0.1.0",
   "license": "FSL-1.1-MIT",
   "type": "module",
   "description": "Keeps Refracto's images and runs in Cloudflare R2, and hosts its dashboard on Cloudflare Workers.",
   "exports": {
     "./r2": "./src/r2.ts",
-    "./storybooksIn": "./src/storybooksIn.ts"
+    "./storybooksIn": "./src/storybooksIn.ts",
+    "./worker": "./src/worker.ts",
+    "./farm": "./src/farm/farmWorker.ts",
+    "./r2Binding": "./src/r2Binding.ts",
+    "./package.json": "./package.json"
   },
   "files": [
+    "dist",
     "migrations",
-    "src"
+    "farm-index.sql",
+    "starter"
   ],
   "engines": {
     "node": ">=24.0.0"
@@ -39,6 +44,8 @@
     "drizzle-orm": "^0.45.2"
   },
   "devDependencies": {
+    "@cloudflare/vite-plugin": "2.2.3",
+    "cf": "1.3.0",
     "@repo/typescript-config": "workspace:*",
     "@types/node": "catalog:",
     "@vitest/coverage-v8": "catalog:",
@@ -49,6 +56,19 @@
     "vite-plus": "catalog:"
   },
   "publishConfig": {
-    "access": "public"
+    "access": "public",
+    "exports": {
+      "./r2": "./dist/r2.mjs",
+      "./storybooksIn": "./dist/storybooksIn.mjs",
+      "./worker": "./dist/worker.mjs",
+      "./farm": "./dist/farm.mjs",
+      "./r2Binding": "./dist/r2Binding.mjs",
+      "./package.json": "./package.json"
+    }
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/betterapps-hq/refracto.git",
+    "directory": "packages/refracto-cloudflare"
   }
 }

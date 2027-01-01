@@ -8,18 +8,22 @@ import { hashBytes, hashCode } from "../hash.ts"
  * Identifies everything but the Storybook, its modes, and the browser that decides how a capture turns out: Refracto's
  * own code, the packages it captures with, and the settings.
  */
-export async function identifySettings(settings: {
-  accessibility: boolean
-  stabilizers: StabilizerSettings
-  timeoutMs: number
-}): Promise<string> {
+export async function identifySettings(
+  settings: {
+    accessibility: boolean
+    stabilizers: StabilizerSettings
+    timeoutMs: number
+  },
+  browser: "farm" | "local" = "local"
+): Promise<string> {
   const { accessibility, stabilizers, timeoutMs } = settings
 
   const parts = await Promise.all([
     hashCode(import.meta.dirname),
     hashCode(path.join(import.meta.dirname, "stabilizers")),
     readVersion("axe-core"),
-    readVersion("playwright")
+    // Farm captures use the remote renderer identity, independently of the caller’s browser packages.
+    browser === "farm" ? "farm" : readVersion("playwright")
   ])
 
   return hashBytes(

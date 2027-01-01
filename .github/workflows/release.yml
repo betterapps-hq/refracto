@@ -1,12 +1,15 @@
 name: Package publication
 
 on:
+  push:
+    branches: [main]
+    paths: ["packages/*/CHANGELOG.json"]
   workflow_dispatch:
     inputs:
       mode:
-        description: Preview, publish packages and Action, or retry the Action for the published version
+        description: Preview a release, prepare its pull request, or retry the published Action
         type: choice
-        options: [preview, publish, action]
+        options: [preview, prepare, action]
         default: preview
         required: true
 
@@ -19,7 +22,7 @@ permissions:
 
 jobs:
   release:
-    name: Refracto (${{ inputs.mode }})
+    name: Refracto (${{ inputs.mode || 'publish' }})
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment:
@@ -27,16 +30,22 @@ jobs:
       deployment: false
     permissions:
       contents: write
+      pull-requests: write
       id-token: write
     steps:
       - uses: actions/checkout@v7
         with:
           fetch-depth: 0
-          persist-credentials: ${{ inputs.mode == 'publish' }}
-          token: ${{ secrets.RELEASE_TOKEN || github.token }}
-      - name: Check that main still points to this commit
-        if: inputs.mode == 'publish'
+          persist-credentials: ${{ inputs.mode == 'prepare' || github.event_name == 'push' }}
+      - name: Verify the merged version PR
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
+          gh api "repos/$GITHUB_REPOSITORY/commits/$GITHUB_SHA/pulls" |
+            jq -e --arg repo "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" '
+              any(.[]; .merged_at != null and .merge_commit_sha == $sha and .base.ref == "main" and
+                .head.repo.full_name == $repo and (.head.ref | startswith("release/versions-")))'
           [[ "$(git ls-remote origin refs/heads/main | cut -f1)" == "$GITHUB_SHA" ]]
       - uses: actions/setup-node@v7
         with:
@@ -52,6 +61,11 @@ jobs:
           key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
           restore-keys: ${{ runner.os }}-pnpm-
       - run: pnpm install --frozen-lockfile
+      - name: Prepare versions and changelogs
+        if: inputs.mode == 'preview' || inputs.mode == 'prepare'
+        run: |
+          pnpm exec beachball bump
+          jq -r '"\(.name) \(.version)"' packages/refracto*/package.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build
         if: inputs.mode != 'action'
         run: pnpm build
@@ -67,22 +81,26 @@ jobs:
           node packages/refracto/src/farm/buildMachineProgram.ts packages/refracto/dist/farm/machineProgram.json
           pnpm exec tsc --project packages/refracto-container/tsconfig.build.json
           pnpm --filter @better-apps/refracto-cli run build
+          pnpm --filter @better-apps/refracto-cloudflare exec vp pack
+          cp -r packages/refracto/dist/web packages/refracto-cloudflare/dist/web
       - name: Try the packed packages in a project of their own
         if: inputs.mode != 'action'
         run: |
           project="$RUNNER_TEMP/release-test"
           mkdir "$project"
-          for package in refracto refracto-cli refracto-container; do
+          for package in refracto refracto-cli refracto-container refracto-cloudflare; do
             pnpm --dir "packages/$package" pack --pack-destination "$project"
           done
           cd "$project"
           npm init --yes > /dev/null
-          npm install --no-audit --no-fund ./*.tgz playwright@~1.62.0
+          npm install --no-audit --no-fund ./*.tgz
+          test -s node_modules/@better-apps/refracto-cloudflare/dist/web/index.html
+          node --input-type=module -e 'import "@better-apps/refracto-cloudflare/r2Binding"'
           node -e 'require("./node_modules/@better-apps/refracto/dist/native/encode-linux-x64.node")'
           npx --no-install refracto --help
           npx --no-install refracto-container name
       - name: Prepare a consumer project with a prebuilt Storybook
-        if: inputs.mode == 'preview'
+        if: inputs.mode == 'preview' || inputs.mode == 'prepare'
         run: |
           mv "$RUNNER_TEMP/release-test" ./release-test
           node packages/refracto/action/publishAction.ts --export ./.refracto-action
@@ -91,7 +109,7 @@ jobs:
           cd release-test
           npm pkg set type=module
       - name: Try the generated Action with the packed CLI
-        if: inputs.mode == 'preview'
+        if: inputs.mode == 'preview' || inputs.mode == 'prepare'
         # Every screenshot in this isolated project is new and needs review.
         continue-on-error: true
         uses: ./.refracto-action
@@ -103,32 +121,40 @@ jobs:
           # Generated tarballs change independently of the tracked lockfile used for the Action cache.
           install: "npm ci --no-audit --no-fund # ${{ github.run_id }}-${{ github.run_attempt }}"
       - name: Check that the packed Action captured every story
-        if: inputs.mode == 'preview'
+        if: inputs.mode == 'preview' || inputs.mode == 'prepare'
         run: |
           jq -e '.summary.total > 0 and .summary.new == .summary.total and .summary.failed == 0 and
             (.results | length) == .summary.total' "$REFRACTO_DATA_DIR"/runs/*/report.json
-      - name: Preview the version bump
-        if: inputs.mode == 'preview'
-        run: |
-          pnpm exec beachball bump
-          jq -r '"\(.name) \(.version)"' packages/{refracto,refracto-cli,refracto-container}/package.json | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Check Action repository access before publishing
         if: inputs.mode != 'action'
         env:
           DEPLOY_KEY: ${{ secrets.REFRACTO_ACTION_DEPLOY_KEY }}
         run: bash packages/refracto/action/publish.sh --dry-run
       - name: Check the published capture image
-        if: inputs.mode == 'publish'
+        if: inputs.mode != 'action'
         run: docker manifest inspect "$(node packages/refracto-container/src/cli.ts published)" > /dev/null
-      - name: Publish to npm with OIDC and push the version commit
-        if: inputs.mode == 'publish'
+      - name: Preview npm publication
+        if: inputs.mode == 'preview' || inputs.mode == 'prepare'
+        run: bash .github/release.sh --dry-run ./release-test
+      - name: Open the version pull request
+        if: inputs.mode == 'prepare'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          pnpm exec beachball publish --yes --message "applying package updates [skip ci]"
-          git fetch origin main
+          branch="release/versions-$GITHUB_RUN_ID"
+          git switch -c "$branch"
+          git add -A -- change 'packages/*/package.json' 'packages/*/CHANGELOG.*' pnpm-lock.yaml
+          git commit -m "Update Refracto package versions and changelogs"
+          git push origin "HEAD:refs/heads/$branch"
+          gh pr create --base main --head "$branch" --title "Release Refracto packages" \
+            --body "Review the versions and changelogs. Merging publishes the packages and GitHub Action."
+      - name: Publish reviewed packages with npm trusted publishing
+        if: github.event_name == 'push'
+        run: bash .github/release.sh --publish "$RUNNER_TEMP/release-test"
       - name: Publish the Action and reusable workflows
-        if: inputs.mode == 'publish' || inputs.mode == 'action'
+        if: github.event_name == 'push' || inputs.mode == 'action'
         env:
           DEPLOY_KEY: ${{ secrets.REFRACTO_ACTION_DEPLOY_KEY }}
         run: bash packages/refracto/action/publish.sh --publish

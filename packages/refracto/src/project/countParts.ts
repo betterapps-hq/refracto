@@ -47,11 +47,14 @@ async function countCaptures(config: ResolvedConfig, flags: PartsFlags): Promise
   const { branch, commit } = await readGitDetails(process.cwd(), await findCiProvider()?.readChange(process.env))
 
   const [settings, fingerprintResult, manifest] = await Promise.all([
-    identifySettings({
-      accessibility: flags.accessibility && config.accessibility,
-      stabilizers,
-      timeoutMs: storyTimeoutMs
-    }),
+    identifySettings(
+      {
+        accessibility: flags.accessibility && config.accessibility,
+        stabilizers,
+        timeoutMs: storyTimeoutMs
+      },
+      config.onGithub ? "farm" : "local"
+    ),
     fingerprintStories(buildDir),
     records.loadBaselines({ project, branch, commit, environment })
   ])

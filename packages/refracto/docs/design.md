@@ -62,7 +62,7 @@ export default { projectId: "shop" }
 | `project/` | What a command does in a project: config loading, [building the Storybook](#building-the-storybook), running, joining parts, and default adapters | Everything |
 | `@better-apps/refracto-cli` | The commands, and everything they print or ask | Small parts of `@better-apps/refracto`, and `project.ts` of the one in the project |
 | `@better-apps/refracto-container` | Runner that captures in one pinned Linux image, on any computer | `@better-apps/refracto/contracts` and `adapters/` |
-| `@repo/refracto-cloudflare` | R2 object store, a Worker with the hosted dashboard and the published Storybooks, and a Worker that is a farm | `@better-apps/refracto/contracts`, `adapters/`, `farm/`, and `review/` |
+| `@better-apps/refracto-cloudflare` | R2 object store, a Worker with the hosted dashboard and the published Storybooks, and a Worker that is a farm | `@better-apps/refracto/contracts`, `adapters/`, `farm/`, and `review/` |
 
 The first seven are folders in `@better-apps/refracto`, and `demo/` holds a made-up project for the review app.
 `engine/stabilizers/` holds what makes a picture [repeatable](#stabilizers), and `story.ts` is the one file that a

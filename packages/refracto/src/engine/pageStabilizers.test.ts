@@ -68,6 +68,11 @@ describe("prepareStabilizers", () => {
   })
 })
 
+it("separates remote renderer settings from local browser settings", async () => {
+  const settings = { accessibility: true, stabilizers: {}, timeoutMs: 30_000 }
+  expect(await identifySettings(settings, "farm")).not.toBe(await identifySettings(settings, "local"))
+})
+
 it("tells two lists of stabilizers apart, and recognizes the same one", async () => {
   const identify = (stabilizers: Parameters<typeof prepareStabilizers>[0]) =>
     identifySettings({ accessibility: true, stabilizers, timeoutMs: 30_000 })

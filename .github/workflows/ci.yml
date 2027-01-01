@@ -24,7 +24,12 @@ jobs:
         bash packages/refracto/native/build.sh
       command: |
         if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
-          pnpm check:change
+          # The version PR consumes change files. A new change file would trigger another bump.
+          if [[ "$GITHUB_HEAD_REF" != release/versions-* ]] || ! git diff --quiet HEAD^1 HEAD -- . \
+            ':(exclude)change/*.json' ':(exclude)packages/*/package.json' ':(exclude)packages/*/CHANGELOG.*' \
+            ':(exclude)pnpm-lock.yaml'; then
+            pnpm check:change
+          fi
         fi
         pnpm guidance:check
         pnpm verify

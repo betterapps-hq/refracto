@@ -242,6 +242,7 @@ function writeJob(options: WorkflowOptions, name: string, indent: string): Workf
     ...(dashboardUrl ? [plain(`${indent.repeat(3)}id-token: write`)] : []),
     ...(useAction
       ? [
+          plain(`${indent.repeat(2)}name: Refracto review${folder ? ` (${name})` : ""}`),
           plain(`${indent.repeat(2)}runs-on: ubuntu-latest`),
           plain(`${indent.repeat(2)}timeout-minutes: 30`),
           plain(`${indent.repeat(2)}steps:`),

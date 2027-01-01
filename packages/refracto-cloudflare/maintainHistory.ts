@@ -59,7 +59,7 @@ for (const project of projects.values()) {
       policy,
       now: Date.now(),
       baselines: await baselineImages(objects),
-      hasPreview: async (id) => storybooksIn(objects).has(id),
+      hasPreview: async (id) => storybooksIn(objects, {}, policy).has(id),
       removePreview: async (number, id) => removePreview(objects, number, id)
     })
     await pruneAssets(objects, () => github.isIdle())

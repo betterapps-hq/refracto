@@ -45,6 +45,7 @@ jobs:
       - uses: betterapps-hq/pipelines/github/actions/setup@main
       - name: Build the dashboard
         env:
+          REFRACTO_OPEN_PR_PREVIEWS: ${{ vars.REFRACTO_OPEN_PR_PREVIEWS }}
           REFRACTO_FARM: ${{ vars.REFRACTO_FARM }}
         run: |
           pnpm --filter ./packages/refracto run build

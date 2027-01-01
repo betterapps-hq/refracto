@@ -150,8 +150,8 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
   const expired = new Set<string>()
   const previews = new Map<string, number>()
   const states = new Map<number, HistoryState>()
-  const keptRuns = new Set<number>()
-  const keptPreviews = new Set<number>()
+  const runs = new Map<number, number>()
+  const previewsByPr = new Map<number, number>()
   const ids = new Set([...heads.keys(), ...(await records.started.listIds(all))])
 
   for (const id of [...ids].sort(RetentionPolicy.compareRuns).reverse()) {
@@ -182,19 +182,11 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
         pullRequest: state,
         startedAt: started.startedAt,
         mainCommits: main,
-        isLatestRun: Boolean(head) && !keptRuns.has(number),
-        isLatestPreview: hasPreview && !keptPreviews.has(number)
+        runIndex: head ? nextIndex(runs, number) : null,
+        previewIndex: hasPreview ? nextIndex(previewsByPr, number) : null
       },
       options.now
     )
-
-    if (head) {
-      keptRuns.add(number)
-    }
-
-    if (hasPreview) {
-      keptPreviews.add(number)
-    }
 
     if (decision.removePreview && (hasPreview || started.hasStopped || decision.removeRun)) {
       previews.set(id, number)
@@ -264,4 +256,11 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
   }
 
   await objects.delete(unused)
+}
+
+function nextIndex(counts: Map<number, number>, number: number) {
+  const index = counts.get(number) ?? 0
+  counts.set(number, index + 1)
+
+  return index
 }

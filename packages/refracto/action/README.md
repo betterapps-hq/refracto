@@ -218,6 +218,12 @@ Set `fork-storybooks: true` only when every preview has its own isolated origin.
 Open the dashboard review and approve the screenshots. Approvals and baselines stay in project storage. Approve main
 before reviewing feature branches. After merging, review the new main run.
 
+## Temporary GitHub artifacts
+
+Set the repository variables `REFRACTO_ARTIFACT_DAYS` for Storybook builds and capture parts and
+`REFRACTO_VERIFIED_DAYS` for verified results. Use whole days within the repository's artifact limit. These settings
+apply to the Action and the reusable workflow. The dashboard controls how long reviews remain available.
+
 ## Versions
 
 `@v0` always gets the newest version that works with the rest of version 0. A full version, such as `@v0.1.0`, never

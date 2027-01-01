@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Centralize retention limits for PR reviews, previews and GitHub artifacts.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

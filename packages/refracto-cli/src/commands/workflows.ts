@@ -21,6 +21,16 @@ export const ci = defineGroup({
         }
       }
     }),
+    retention: defineCommand({
+      description: "Print the artifact lifetimes for GitHub Actions",
+      args: {},
+      isInternal: true,
+      run: async () => {
+        const { RetentionPolicy } = await import("@better-apps/refracto/retentionPolicy")
+        const { artifactDays, verifiedDays } = RetentionPolicy.fromEnvironment(process.env).limits
+        printJson({ artifactDays, verifiedDays })
+      }
+    }),
     parts: defineCommand({
       description: "Print the parts to share a run in, as a JSON list of values for ci capture --part",
       args: {

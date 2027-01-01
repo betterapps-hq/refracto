@@ -174,3 +174,34 @@ it("abandons deletion while publishing, on reopening, or if a review changed und
   await prune()
   expect(await records.loadRun("2026-03-31")).toBeNull()
 })
+
+it("protects recent completed runs and previews separately for each open PR", async () => {
+  const { save, options, records, previews, prune } = setup()
+  options.policy = new RetentionPolicy({ openRuns: 2, openPreviews: 2 })
+
+  for (const id of ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]) {
+    await save(id)
+  }
+
+  previews.delete("2026-01-04")
+  await save("2026-01-05", 8)
+  await prune()
+  expect(previews).toEqual(new Set(["2026-01-02", "2026-01-03", "2026-01-05"]))
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-01-04", "2026-01-03", "2026-01-02"])
+})
+
+it("retains the backing run until a longer closed preview grace period ends", async () => {
+  const { save, options, records, previews, prune } = setup()
+  options.policy = new RetentionPolicy({ closedDays: 1, closedPreviewDays: 3 })
+  await save("2026-03-01")
+  await save("2026-03-02")
+  previews.delete("2026-03-01")
+  options.pullRequest = async () => ({ state: "closed", closedAt: "2026-03-30T00:00:00Z" })
+  await prune()
+  expect(previews.has("2026-03-02")).toBe(true)
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-03-02"])
+  options.now = Date.parse("2026-04-02T00:00:00Z")
+  await prune()
+  expect(previews.size).toBe(0)
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual([])
+})

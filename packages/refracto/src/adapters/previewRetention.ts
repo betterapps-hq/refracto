@@ -1,5 +1,5 @@
 import type { DeletableObjects } from "../contracts/objectStore.ts"
-import { RetentionPolicy } from "../retentionPolicy.ts"
+import type { RetentionPolicy } from "../retentionPolicy.ts"
 import { manifestKey } from "./storybookKeys.ts"
 
 const folder = (number: number) => `published-storybooks/${number}/`
@@ -17,19 +17,20 @@ export async function removePreview(objects: DeletableObjects, number: number, i
 export async function publishPreview(
   objects: DeletableObjects,
   number: number,
-  id: string
+  id: string,
+  policy: RetentionPolicy
 ): Promise<void | "superseded"> {
   const prefix = folder(number)
   await objects.write(prefix + id, new Uint8Array(), { contentType: "application/octet-stream" })
   const published = await objects.list(prefix, Number.MAX_SAFE_INTEGER)
   const ids = published.map(({ key }) => key.slice(prefix.length))
-  const newest = RetentionPolicy.latestPreview(ids)
+  const retained = policy.retainedPreviews(ids)
 
-  for (const older of ids.filter((run) => run !== newest)) {
+  for (const older of ids.filter((run) => !retained.includes(run))) {
     await removePreview(objects, number, older)
   }
 
-  if (newest !== id) {
+  if (retained[0] !== id) {
     return "superseded"
   }
 }

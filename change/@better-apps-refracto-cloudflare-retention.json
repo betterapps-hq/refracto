@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Apply the configured preview limit when publishing Storybook builds.",
+  "packageName": "@better-apps/refracto-cloudflare",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

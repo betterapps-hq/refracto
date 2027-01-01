@@ -28,6 +28,9 @@ export default defineConfig({
       FOLDER: bindings.text("."),
       // Uncomment this binding to offer a farm alongside GitHub Actions.
       // FARM_ADDRESS: bindings.text("https://farm.team.workers.dev"),
+      ...(process.env.REFRACTO_OPEN_PR_PREVIEWS && {
+        REFRACTO_OPEN_PR_PREVIEWS: bindings.text(process.env.REFRACTO_OPEN_PR_PREVIEWS)
+      }),
       GITHUB_CLIENT_ID: bindings.secret(),
       GITHUB_CLIENT_SECRET: bindings.secret(),
       SIGN_IN_SECRET: bindings.secret()

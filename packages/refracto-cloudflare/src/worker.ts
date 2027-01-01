@@ -2,6 +2,7 @@ import { githubAccounts } from "@better-apps/refracto/adapters/github/accounts"
 import { githubHost } from "@better-apps/refracto/adapters/github/host"
 import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
 import { publishing } from "@better-apps/refracto/project/publishing"
+import { RetentionPolicy } from "@better-apps/refracto/retentionPolicy"
 import { accessByRepository } from "./accessByRepository.ts"
 import { comments } from "./comments.ts"
 import { offerConnection, withConnectedAccounts } from "./connectedAccounts.ts"
@@ -38,6 +39,7 @@ interface Settings {
   ASSETS: DashboardOptions["assets"]
   BUCKET: R2Bucket
   FARM_ADDRESS?: string
+  REFRACTO_OPEN_PR_PREVIEWS?: string
   /** The dashboard's own address, such as `https://refracto.example.com`. */
   ADDRESS: string
   /** Another address of this Worker, which shows the Storybooks. With `*.` in front, each run gets its own. */
@@ -150,6 +152,10 @@ function hasAll<Name extends keyof Environment>(
   return names.every((name) => environment[name])
 }
 
+function previewPolicy({ REFRACTO_OPEN_PR_PREVIEWS }: Settings) {
+  return RetentionPolicy.fromEnvironment({ REFRACTO_OPEN_PR_PREVIEWS })
+}
+
 function connectOneProject(environment: Settings & OneProjectSettings): Answer {
   const { ADDRESS: address, SIGN_IN_SECRET: secret, PROJECT_ID: id, REPOSITORY: repository } = environment
   const place = { organization: environment.ORGANIZATION, project: id }
@@ -192,7 +198,8 @@ function connectOneProject(environment: Settings & OneProjectSettings): Answer {
           }
         : null,
     environment.FARM_ADDRESS,
-    host.checkProof
+    host.checkProof,
+    previewPolicy(environment)
   )
 
   return answerBoth(site, dashboard, publish)
@@ -333,7 +340,8 @@ function connectOrganizations(environment: Environment & Settings & Organization
         : null
     },
     environment.FARM_ADDRESS,
-    github.checkProof
+    github.checkProof,
+    previewPolicy(environment)
   )
 
   return answerBoth(site, dashboard, publish)

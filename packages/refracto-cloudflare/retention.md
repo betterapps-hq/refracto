@@ -1,32 +1,41 @@
 # PR storage and compression
 
-The trusted publisher uses `projectFiles` to scope writes and deletions to one project. Each PR has one published
-Storybook per project. The publisher stores each distinct asset once per project, even when two files have different
-names. It publishes a manifest mapping paths to hashes after all assets arrive, then removes older PR manifests. A late
-upload cannot replace a newer deployment. A failed build leaves the previous link working. A historical link never opens
-the wrong revision. Runs without a verified PR number stay outside PR cleanup.
+The trusted publisher uses `projectFiles` to scope writes and deletions to one project. Each PR points to its latest
+working Storybook. The publisher stores each distinct asset once per project, even when two files have different names.
+It publishes a manifest mapping paths to hashes after all assets arrive, then removes manifests beyond the configured
+limit. A late upload cannot replace a newer deployment. A failed build leaves the previous link working. A historical
+link never opens the wrong revision. Runs without a verified PR number stay outside PR cleanup.
 
 Files are hashed before compression. Each upload checks the project's asset list, so a missing asset is uploaded again.
 The existing maintenance job removes unreferenced assets during its quiet window after rechecking the manifests.
 
 ## Retention
 
-The [maintenance workflow](../../.github/workflows/refracto-retention.yml) runs daily or manually on main. Set
-repository variables in GitHub Actions or pass environment variables to a self-hosted maintenance process. One
-[RetentionPolicy](../refracto/src/retentionPolicy.ts) applies to the deployment. It reads the durations once through
-`RetentionPolicy.fromEnvironment(process.env)`. A custom host can also construct it with
-`new RetentionPolicy({ historyDays: 60, closedDays: 7 })`.
+The [maintenance workflow](../../.github/workflows/refracto-retention.yml) runs on main only when `REFRACTO_PRUNE` is
+set to `true`. Changing a limit does not enable scheduled deletion. Set repository variables in GitHub Actions or pass
+environment variables to a self-hosted process. [RetentionPolicy](../refracto/src/retentionPolicy.ts) defines and
+validates all limits. Read them with `RetentionPolicy.fromEnvironment(process.env).limits`. An empty variable uses the
+default. All values are whole numbers.
 
-| Variable                  | Default | Purpose                                                                                        |
-| ------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `REFRACTO_PRUNE`          | `false` | Set to `true` to enable scheduled removal in the configured projects.                          |
-| `REFRACTO_RETENTION_DAYS` | `30`    | Days to retain superseded runs of open PRs from their start time. Use a positive whole number. |
-| `REFRACTO_CLOSED_PR_DAYS` | `0`     | Days to keep results after closing or merging a PR. Zero allows removal at the next cleanup.   |
+| Variable                       | Policy field        | What it controls                                                    |
+| ------------------------------ | ------------------- | ------------------------------------------------------------------- |
+| `REFRACTO_RETENTION_DAYS`      | `historyDays`       | Days to keep older open PR runs from their start time.              |
+| `REFRACTO_OPEN_PR_RUNS`        | `openRuns`          | Minimum number of recent complete runs to protect per open PR.      |
+| `REFRACTO_OPEN_PR_PREVIEWS`    | `openPreviews`      | Number of recent working Storybook previews to keep per open PR.    |
+| `REFRACTO_CLOSED_PR_DAYS`      | `closedDays`        | Days to keep reports and screenshots after closing or merging a PR. |
+| `REFRACTO_CLOSED_PREVIEW_DAYS` | `closedPreviewDays` | Days to keep PR Storybooks after closing or merging.                |
+| `REFRACTO_ARTIFACT_DAYS`       | `artifactDays`      | Days GitHub keeps temporary Storybook and capture artifacts.        |
+| `REFRACTO_VERIFIED_DAYS`       | `verifiedDays`      | Days GitHub keeps verified capture results for reuse.               |
 
-- Keep the latest complete run and the last working Storybook on each open PR, even after months of inactivity. Leave
-  the GitHub check alone. A failed upload can keep a second run alive if it owns the working preview.
-- Remove previews of closed and merged PRs. Remove closed PR runs after the configured period. For a merge, wait for a
-  full main run at the exact merge commit. If the project never ran on that commit, retain its PR results.
+The two closed PR limits allow zero for removal at the next cleanup. Other limits must be positive. GitHub artifact
+limits apply in the repository running the Action or reusable workflow and must fit its artifact policy. They apply even
+when scheduled R2 cleanup is off.
+
+Set `REFRACTO_OPEN_PR_PREVIEWS` on both the dashboard and the maintenance job. Redeploy the dashboard after changing it.
+Publishing retires older manifests as soon as a new preview succeeds. The most recent working preview and its run
+survive failed uploads. A closed PR preview keeps its backing run until the preview expires.
+
+- For merged PRs, keep run history until main has a complete run for the exact merge commit.
 - Keep main runs, approved baseline files and images they name. Images and result pages are shared by hash. Only delete
   files belonging to expired runs once no retained run or main baseline needs them.
 - Before removing a run, save an `audit/<PR>/<run>.json` record if it has new, changed or removed visuals. It records

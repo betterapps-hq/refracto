@@ -103,6 +103,7 @@ it("ships a single-job Action that uses the caller's checkout and the dashboard'
           uses: "actions/upload-artifact@v7",
           with: expect.objectContaining({
             name: "refracto-storybook-${{ steps.project.outputs.id }}",
+            "retention-days": "${{ steps.retention.outputs.artifactDays }}",
             path: "${{ steps.storybook.outputs.path }}"
           })
         }),
@@ -120,6 +121,7 @@ it("ships a single-job Action that uses the caller's checkout and the dashboard'
             STORYBOOK_DIR: "${{ steps.storybook.outputs.path }}"
           })
         }),
+        expect.objectContaining({ id: "retention", run: expect.stringContaining("refracto ci retention --json") }),
         expect.objectContaining({ id: "compare", run: expect.stringContaining("refracto ci merge") })
       ])
     }

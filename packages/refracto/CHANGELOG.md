@@ -1,8 +1,16 @@
 # Change Log - @better-apps/refracto
 
-<!-- This log was last generated on Sat, 02 Jan 2027 12:02:20 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 20:53:02 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.5.0
+
+Sat, 02 Jan 2027 20:53:02 GMT
+
+### Minor changes
+
+- Accept Azure build notifications asynchronously and upload Storybook assets concurrently. Preserve file types for gzip storage across Azure, GitHub and CLI publishing. (ajcraswell@gmail.com)
 
 ## 0.4.0
 

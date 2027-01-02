@@ -1,7 +1,0 @@
-{
-  "type": "minor",
-  "comment": "Accept Azure build notifications asynchronously and upload Storybook assets concurrently. Preserve file types for gzip storage across Azure, GitHub and CLI publishing.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

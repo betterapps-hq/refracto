@@ -2,6 +2,21 @@
   "name": "@better-apps/refracto",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 20:53:02 GMT",
+      "version": "0.5.0",
+      "tag": "@better-apps/refracto_v0.5.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "fc5b41bb70f21805505a5b54bc440901c13d245d",
+            "comment": "Accept Azure build notifications asynchronously and upload Storybook assets concurrently. Preserve file types for gzip storage across Azure, GitHub and CLI publishing."
+          }
+        ]
+      }
+    },
+    {
       "date": "Sat, 02 Jan 2027 12:02:20 GMT",
       "version": "0.4.0",
       "tag": "@better-apps/refracto_v0.4.0",

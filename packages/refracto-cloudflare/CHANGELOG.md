@@ -1,8 +1,17 @@
 # Change Log - @better-apps/refracto-cloudflare
 
-<!-- This log was last generated on Sat, 02 Jan 2027 12:02:20 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 20:53:02 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.4.0
+
+Sat, 02 Jan 2027 20:53:02 GMT
+
+### Minor changes
+
+- Resume interrupted Azure review imports on the dashboard’s scheduled trigger. (ajcraswell@gmail.com)
+- Bump @better-apps/refracto to v0.5.0
 
 ## 0.3.0
 

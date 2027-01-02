@@ -56,7 +56,7 @@ function open(branch = "buttons", artifact?: { report: unknown; png: Buffer }) {
 
   vi.stubGlobal("fetch", async (input: string, init: RequestInit) => {
     const url = new URL(input)
-    expect(init.redirect).toBe("error")
+    expect(init.redirect).toBe("manual")
 
     if (url.hostname === "example.artifacts.visualstudio.com" && artifact) {
       if (url.searchParams.get("subPath") === "/report.json") {

@@ -93,7 +93,7 @@ export async function azureArtifact(project: AzureProject, buildId: number, name
 
   async function download(entry: URL) {
     const found = await fetch(entry, {
-      redirect: "error",
+      redirect: "manual",
       headers: {
         authorization: azureAuthorization(await project.readToken()),
         "x-vss-forcemsapassthrough": "true",

@@ -90,7 +90,8 @@ export function prepareApp() {
       const url = new URL(route.request().url())
       const scoped = projectResource(url.pathname)
 
-      if (scoped) {
+      // The demo needs the requested ID to distinguish a viewer from an approver.
+      if (scoped && scoped.path !== "/api/review-access") {
         url.pathname = scoped.path
       }
 

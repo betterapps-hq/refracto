@@ -78,7 +78,7 @@ export function azureApi(endpoint: string, readToken: AzurePullRequest["readToke
   return async function request(path: string, method = "GET", body?: Update): Promise<Response> {
     const response = await fetch(endpoint + path + (path.includes("?") ? "&" : "?") + "api-version=7.1", {
       method,
-      redirect: "error",
+      redirect: "manual",
       headers: {
         authorization: azureAuthorization(await readToken()),
         "content-type": "application/json",

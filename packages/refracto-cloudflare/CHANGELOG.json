@@ -1,0 +1,38 @@
+{
+  "name": "@better-apps/refracto-cloudflare",
+  "entries": [
+    {
+      "date": "Sat, 02 Jan 2027 02:29:14 GMT",
+      "version": "0.1.1",
+      "tag": "@better-apps/refracto-cloudflare_v0.1.1",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "9d6b69b9032c132e5678ab53579cf4c43f528c2a",
+            "comment": "Skip unrelated Storybook files when checking for unused assets."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "6db3501e0f86365a86757e8bad848e86ef5e3455",
+            "comment": "Keep one active Storybook per PR and clear cached reviews when run history expires."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "2bd97f37e987b58cb8d2d44a68569f7d8da940bf",
+            "comment": "Ship a self-hosted dashboard, R2 storage adapters and optional farm as an installable package."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cloudflare",
+            "comment": "Bump @better-apps/refracto to v0.2.2",
+            "commit": "not available"
+          }
+        ]
+      }
+    }
+  ]
+}

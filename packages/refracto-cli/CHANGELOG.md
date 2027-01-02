@@ -1,8 +1,19 @@
 # Change Log - @better-apps/refracto-cli
 
-<!-- This log was last generated on Fri, 01 Jan 2027 21:24:22 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 02:29:14 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.2
+
+Sat, 02 Jan 2027 02:29:14 GMT
+
+### Patches
+
+- Provide artifact retention settings to the GitHub Action and reusable workflow. (ajcraswell@gmail.com)
+- Name the managed job Refracto review so it can be required before merging. (ajcraswell@gmail.com)
+- Bump @better-apps/refracto to v0.2.2
+- Bump @better-apps/refracto-container to v0.1.3
 
 ## 0.2.1
 

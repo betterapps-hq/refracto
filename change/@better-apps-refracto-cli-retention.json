@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Provide artifact retention settings to the GitHub Action and reusable workflow.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

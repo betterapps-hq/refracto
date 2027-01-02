@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Read artifact retention overrides from the calling workflow so the composite GitHub Action can start.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

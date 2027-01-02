@@ -2,6 +2,39 @@
   "name": "@better-apps/refracto",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 02:29:14 GMT",
+      "version": "0.2.2",
+      "tag": "@better-apps/refracto_v0.2.2",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "9d6b69b9032c132e5678ab53579cf4c43f528c2a",
+            "comment": "Check each pull request in its original repository during storage cleanup."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "b9ff90ac48d93803074f6ebbc4adf943dfb5238a",
+            "comment": "Centralize retention limits for PR reviews, previews and GitHub artifacts."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "2bd97f37e987b58cb8d2d44a68569f7d8da940bf",
+            "comment": "Use the remote browser for capture settings so managed and GitHub-hosted captures do not need a local Playwright installation."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "8ff66d7862776842ed138b05c9e3d90edca5c252",
+            "comment": "Read artifact retention overrides from the calling workflow so the composite GitHub Action can start."
+          }
+        ]
+      }
+    },
+    {
       "date": "Fri, 01 Jan 2027 21:24:22 GMT",
       "version": "0.2.1",
       "tag": "@better-apps/refracto_v0.2.1",

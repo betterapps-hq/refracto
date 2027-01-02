@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Keep one active Storybook per PR and clear cached reviews when run history expires.",
-  "packageName": "@better-apps/refracto-cloudflare",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

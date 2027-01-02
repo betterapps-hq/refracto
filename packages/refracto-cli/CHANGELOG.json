@@ -2,6 +2,21 @@
   "name": "@better-apps/refracto-cli",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 21:01:40 GMT",
+      "version": "0.5.0",
+      "tag": "@better-apps/refracto-cli_v0.5.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cli",
+            "commit": "not available",
+            "comment": "Publish Storybook assets with their media types so the dashboard can compress them."
+          }
+        ]
+      }
+    },
+    {
       "date": "Sat, 02 Jan 2027 12:02:20 GMT",
       "version": "0.4.0",
       "tag": "@better-apps/refracto-cli_v0.4.0",

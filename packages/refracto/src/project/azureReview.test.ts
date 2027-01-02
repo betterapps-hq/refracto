@@ -6,6 +6,7 @@ import { readAzureBuild } from "../adapters/azure/build.ts"
 import { azurePullRequests } from "../adapters/azure/pullRequests.ts"
 import { imagesIn, runsIn, watchRuns } from "../adapters/objectStorage.ts"
 import { describeReview } from "../adapters/reviewComment.ts"
+import { ASSETS, manifestKey } from "../adapters/storybookKeys.ts"
 import { testPullRequests } from "../contract-tests/pullRequestsContract.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
 import { memoryRecords } from "../fixtures/memoryRecords.ts"
@@ -483,4 +484,18 @@ it("rejects incomplete archives and reuses imported screenshots across retries",
   expect(current.downloads).toBe(2)
   expect((await capture()).missingPictures).toEqual([])
   expect(current.downloads).toBe(2)
+
+  const content = Buffer.from("preview")
+  const hash = hashBytes(content)
+  const storybook = { "index.html": hash, "iframe.html": hash, "index.json": hash }
+  Object.assign(artifact.report, { storybook })
+  const asset = "candidate/storybook/" + hash
+  artifact.png = Buffer.from(zipSync({ [asset]: Buffer.from("wrong") }))
+  await expect(capture()).rejects.toThrow("Invalid or oversized")
+  expect(await objects.has(manifestKey("run"))).toBe(false)
+  artifact.png = Buffer.from(zipSync({ [asset]: content }))
+  await capture()
+  expect(await objects.has(manifestKey("run"))).toBe(true)
+  expect(await objects.has(ASSETS + hash)).toBe(true)
+  expect(current.downloads).toBe(4)
 })

@@ -63,6 +63,110 @@
         }
       }
     },
+    "/azure-devops/projects": {
+      "post": {
+        "summary": "Connect an Azure validation pipeline",
+        "security": [
+          {
+            "session": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "organizationId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "organization": {
+                    "type": "string",
+                    "pattern": "^[a-z0-9][a-z0-9-]{0,49}$"
+                  },
+                  "project": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 64
+                  },
+                  "pipeline": {
+                    "type": "integer",
+                    "exclusiveMinimum": 0,
+                    "maximum": 9007199254740991
+                  },
+                  "token": {
+                    "type": "string",
+                    "minLength": 20,
+                    "maxLength": 256
+                  },
+                  "folder": {
+                    "type": "string",
+                    "maxLength": 240
+                  }
+                },
+                "required": [
+                  "organizationId",
+                  "organization",
+                  "project",
+                  "pipeline",
+                  "token",
+                  "folder"
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Connect an Azure validation pipeline",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "settings": {
+                      "type": "string"
+                    },
+                    "capture": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "settings",
+                    "capture"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          },
+          "503": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
     "/capture-service": {
       "get": {
         "summary": "check capture service",
@@ -17288,6 +17392,9 @@
       "ProjectOrganization": {
         "type": "object",
         "properties": {
+          "canConnectAzure": {
+            "type": "boolean"
+          },
           "id": {
             "type": "string"
           },

@@ -1,4 +1,6 @@
 import { spawn } from "node:child_process"
+import { createHash } from "node:crypto"
+import { writeFileSync, lstatSync } from "node:fs"
 import {
   cpSync,
   existsSync,
@@ -49,6 +51,16 @@ function invoke(cwd, data, args, stdout = log) {
     ) {
       env[key] = value
     }
+  }
+
+  const connection = process.env.INPUT_CAPTURECONNECTION?.trim()
+
+  if (connection) {
+    if (!connection.startsWith("{")) {
+      throw new Error("Set the capture connection to a secret pipeline variable from Refracto.")
+    }
+
+    env.REFRACTO_AZURE_CAPTURE = connection
   }
 
   const child = spawn("node", [cli, "ci", ...args], { cwd, env, stdio: ["ignore", "pipe", "pipe"] })
@@ -131,6 +143,49 @@ async function plan(cwd, data, args) {
 
   process.stdout.write("##vso[task.setvariable variable=matrix;isOutput=true]" + JSON.stringify(matrix) + "\n")
   log("Planned capture jobs: " + count)
+}
+
+function storybook(directory, output) {
+  const entries = Object.create(null)
+  const assets = path.join(output, "storybook")
+  mkdirSync(assets)
+  let total = 0
+
+  function visit(relative) {
+    for (const name of readdirSync(path.join(directory, relative))) {
+      const file = path.join(relative, name)
+      const source = path.join(directory, file)
+      const entry = lstatSync(source)
+
+      if (entry.isDirectory()) {
+        visit(file)
+        continue
+      }
+
+      total += entry.size
+
+      if (total > 256 * 1024 * 1024) {
+        throw new Error("The Storybook build exceeds 256 MB.")
+      }
+
+      if (!entry.isFile() || entry.size > 16 * 1024 * 1024) {
+        throw new Error("Storybook must contain only regular files up to 16 MB.")
+      }
+
+      const bytes = readFileSync(source)
+      const hash = createHash("sha256").update(bytes).digest("hex")
+      entries[file.split(path.sep).map(encodeURIComponent).join("/")] = hash
+      writeFileSync(path.join(assets, hash), bytes)
+    }
+  }
+
+  visit("")
+
+  if (!entries["index.html"] || !entries["iframe.html"] || !entries["index.json"]) {
+    throw new Error("Choose a complete Storybook build.")
+  }
+
+  return entries
 }
 
 async function run() {
@@ -219,7 +274,19 @@ async function run() {
 
   const output = path.join(data, "results")
   mkdirSync(output)
-  renameSync(report, path.join(output, "report.json"))
+
+  if (process.env.INPUT_PUBLISHSTORYBOOK?.toLowerCase() === "true") {
+    if (!prebuilt) {
+      throw new Error("Set storybookDir to include a preview.")
+    }
+
+    const content = JSON.parse(readFileSync(report, "utf8"))
+    content.storybook = storybook(inside(root, path.resolve(cwd, prebuilt)), output)
+    writeFileSync(path.join(output, "report.json"), JSON.stringify(content))
+  } else {
+    renameSync(report, path.join(output, "report.json"))
+  }
+
   const images = path.join(data, "images")
 
   if (existsSync(images)) {

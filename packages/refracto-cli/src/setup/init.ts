@@ -105,7 +105,7 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
       continue
     }
 
-    const capture = await chooseCapture(settings, root, item.folder, canAsk)
+    const capture = await chooseCapture(settings, root, item.folder, canAsk, item.azure)
 
     if (!capture) {
       return STOPPED_EXIT_CODE
@@ -128,8 +128,12 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
       )
     }
 
-    workflow = item.workflow.write?.(capture, workflow) ?? workflow
-    publisher = publisherFile({ ...item, publisher }, capture).content ?? publisher
+    if (item.azure) {
+      files.push({ path: item.workflow.path, content: item.workflow.write?.(capture) ?? null })
+    } else {
+      workflow = item.workflow.write?.(capture, workflow) ?? workflow
+      publisher = publisherFile({ ...item, publisher }, capture).content ?? publisher
+    }
   }
 
   const capture = projects.get(folder) ?? null
@@ -141,7 +145,10 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
 
   const shared = { path: plan.workflow.path, content: workflow ?? null }
   const publish = { path: PUBLISH_PATH, content: publisher === plan.publisher ? null : publisher }
-  files.push(shared, publish)
+
+  if (!plan.azure) {
+    files.push(shared, publish)
+  }
 
   if (install.length) {
     parts[0] = listParts(install[0]!)[0]!
@@ -154,11 +161,21 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
 
   for (const file of files) {
     parts.push({
-      label: labels.get(file) ?? "Settings",
+      label: labels.get(file) ?? (file.path.endsWith(".yml") ? "Pipeline" : "Settings"),
       values: [file.path],
       state: file.content === null ? "there" : "planned"
     })
   }
+
+  if (plan.azure) {
+    notes.push(
+      "Commit the pipeline and choose it in Azure Pipelines. Open Project settings → Refracto to connect visual review."
+    )
+  }
+
+  const next = multiple
+    ? [{ command: "npx refracto", reason: "Publish all configured Storybooks" }]
+    : listNext(plan, here)
 
   const view: SetupView = {
     name: multiple || !folder ? path.basename(root) : folder,
@@ -170,7 +187,7 @@ export async function init({ json = false, yes = false, ...flags }: InitFlags): 
         .join("\n")
     }),
     note: notes.join("\n") || null,
-    next: multiple ? [{ command: "npx refracto", reason: "Publish all configured Storybooks" }] : listNext(plan, here),
+    next: plan.azure ? [] : next,
     tick: 0
   }
 

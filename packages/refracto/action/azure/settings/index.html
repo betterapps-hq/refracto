@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Refracto visual review</title>
+    <style>
+      body {
+        font:
+          14px/1.5 "Segoe UI",
+          sans-serif;
+        color: var(--text-primary-color, inherit);
+        margin: 24px;
+        max-width: 650px;
+      }
+      header {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      h1 {
+        font-size: 22px;
+        font-weight: 600;
+      }
+      img {
+        width: 36px;
+      }
+      input {
+        box-sizing: border-box;
+        display: block;
+        width: 100%;
+        padding: 8px;
+        margin: 6px 0 16px;
+        background: transparent;
+        color: inherit;
+        border: 1px solid currentColor;
+        border-radius: 3px;
+      }
+      button {
+        border: none;
+        background: #0067b8;
+        color: white;
+        padding: 8px 16px;
+        border-radius: 3px;
+        font: inherit;
+        font-weight: 600;
+        cursor: pointer;
+      }
+      button:disabled {
+        opacity: 0.6;
+        cursor: default;
+      }
+      a {
+        color: var(--communication-foreground, #0067b8);
+      }
+      pre {
+        font: inherit;
+        white-space: pre-wrap;
+        overflow-wrap: anywhere;
+      }
+      label {
+        font-weight: 600;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <img src="icon.png" alt="" />
+      <h1>Refracto visual review</h1>
+    </header>
+    <p>
+      Connect an Azure Repos validation pipeline to a
+      <a href="https://app.refracto.dev" target="_blank" rel="noopener noreferrer">Refracto project</a>. You need
+      permission to manage service hooks and edit branch policies.
+    </p>
+    <form>
+      <label for="connection">Connection settings from Refracto</label>
+      <input type="password" required autocomplete="off" id="connection" spellcheck="false" aria-describedby="hint" />
+      <p id="hint">
+        Paste the setup code from the dashboard. Keep it private. Refracto will show you the changes before you apply
+        them.
+      </p>
+      <button id="preview" disabled>Review changes</button>
+    </form>
+    <pre role="status" aria-live="polite"></pre>
+    <button id="apply" hidden>Apply changes</button>
+    <script type="module" src="page.mjs"></script>
+  </body>
+</html>

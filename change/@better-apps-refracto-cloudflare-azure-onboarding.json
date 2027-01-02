@@ -1,0 +1,7 @@
+{
+  "type": "minor",
+  "comment": "Register Azure projects and authorize managed captures from connected repositories.",
+  "packageName": "@better-apps/refracto-cloudflare",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "none"
+}

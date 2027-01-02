@@ -1,9 +1,12 @@
+import { z } from "zod"
 import { azureArtifact } from "../adapters/azure/artifact.ts"
 import type { readAzureBuild } from "../adapters/azure/build.ts"
 import { azurePullRequests } from "../adapters/azure/pullRequests.ts"
 import { imagesIn } from "../adapters/objectStorage.ts"
+import { publishPreview } from "../adapters/previewRetention.ts"
+import { ASSETS, manifestKey } from "../adapters/storybookKeys.ts"
 import { collect } from "../collect.ts"
-import type { ObjectStore } from "../contracts/objectStore.ts"
+import type { DeletableObjects } from "../contracts/objectStore.ts"
 import type { StoryResult, RunRecord, VisualResult } from "../contracts/runRecord.ts"
 import { imagePresence } from "../engine/blobs.ts"
 import { compareText } from "../engine/capturePlan.ts"
@@ -14,20 +17,23 @@ import { hashBytes } from "../hash.ts"
 import { mapAhead } from "../mapAhead.ts"
 import { readPngSize } from "../pngSize.ts"
 import { publishedRun } from "./partSchema.ts"
+import { manifest as storybookManifest } from "./receiveStorybook.ts"
 import { storedBaselines } from "./storedBaselines.ts"
 
 type Build = Awaited<ReturnType<typeof readAzureBuild>>
 
 /** Ignore the artifact's origin, summary, baseline, review state and comparison. Only the dashboard makes those decisions. */
 export async function azureCapture(
-  objects: ObjectStore,
+  objects: DeletableObjects,
   build: Build,
   id: string,
   project: string,
   artifact: string
 ): Promise<RunRecord> {
   const files = await azureArtifact(build, build.buildId, artifact)
-  const report = publishedRun.parse(JSON.parse(await files.report()))
+  const raw: unknown = JSON.parse(await files.report())
+  const report = publishedRun.parse(raw)
+  const { storybook } = z.object({ storybook: storybookManifest.optional() }).parse(raw)
   const { environment, results } = report
 
   if (!results.length || new Set(results.map((item) => item.key)).size !== results.length) {
@@ -150,6 +156,56 @@ export async function azureCapture(
 
   if (sizes.missingPictures.length) {
     throw new Error("The Azure review has missing images.")
+  }
+
+  if (storybook) {
+    const names = Object.keys(storybook)
+
+    if (
+      !storybook["index.html"] ||
+      !storybook["iframe.html"] ||
+      !storybook["index.json"] ||
+      names.length > 10000 ||
+      names.some((name) =>
+        name
+          .split("/")
+          .some(
+            (segment) =>
+              !segment ||
+              segment === "." ||
+              segment === ".." ||
+              encodeURIComponent(decodeURIComponent(segment)) !== segment
+          )
+      )
+    ) {
+      throw new Error("Invalid Storybook manifest.")
+    }
+
+    // Fetch only files referenced by this build. Verify every byte before publishing its manifest.
+    const wanted = [...new Set(Object.values(storybook))]
+    const existing = new Set((await objects.list(ASSETS, Number.MAX_SAFE_INTEGER)).map((item) => item.key))
+    const missingAssets = wanted.filter((hash) => !existing.has(ASSETS + hash))
+    let size = 0
+
+    for await (const { hash, bytes } of files.assets(missingAssets)) {
+      size += bytes.length
+
+      if (hashBytes(bytes) !== hash || size > 256 * 1024 * 1024) {
+        throw new Error("Invalid or oversized Storybook preview.")
+      }
+
+      await objects.write(ASSETS + hash, bytes, {
+        contentType: "application/octet-stream",
+        createOnly: true,
+        isImmutable: true
+      })
+    }
+
+    await objects.write(manifestKey(id), Buffer.from(JSON.stringify(storybook)), {
+      contentType: "application/json",
+      createOnly: true
+    })
+    await publishPreview(objects, build.number, id)
   }
 
   return {

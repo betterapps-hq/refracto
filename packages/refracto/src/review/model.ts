@@ -499,6 +499,7 @@ export interface OrganizationTeam {
 }
 
 export interface ProjectOrganization {
+  canConnectAzure?: boolean
   id: string
   name: string
   canCreate: boolean

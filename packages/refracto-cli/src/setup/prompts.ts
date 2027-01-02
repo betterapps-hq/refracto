@@ -26,13 +26,13 @@ export function pickHosting(io: CommonOptions = {}) {
   })
 }
 
-export function pickCapture(io: CommonOptions = {}) {
+export function pickCapture(io: CommonOptions = {}, azure = false) {
   return select({
     ...io,
     message: "Where should screenshots be processed?",
     options: [
       { value: "refracto", label: "Your worker farm (recommended)" },
-      { value: "github", label: "GitHub Actions" }
+      azure ? { value: "azure", label: "Azure Pipelines" } : { value: "github", label: "GitHub Actions" }
     ],
     initialValue: "refracto",
     showInstructions: false

@@ -42,6 +42,7 @@ const FILES_LIFE_MS = 60_000
 const MOST_REPOSITORIES = 3
 
 export interface NewProjectsOptions {
+  connectAzure?: (request: Request, reviewer: Reviewer) => Promise<Response>
   /** The service with the repositories. */
   host: Pick<RepositoryHost, "address" | "name" | "readAccess" | "repositories">
   /** Where someone lets Refracto into another account there. */
@@ -61,7 +62,7 @@ interface FoundFiles {
   storybooks: readonly FoundStorybook[]
 }
 
-export function newProjects({ host, addAccountUrl, members, records }: NewProjectsOptions): NewProjects {
+export function newProjects({ connectAzure, host, addAccountUrl, members, records }: NewProjectsOptions): NewProjects {
   const recent = createMemory<FoundFiles>({ lifeMs: FILES_LIFE_MS, most: MOST_REPOSITORIES })
 
   /** Only admins see teams that they aren't in, because a team's name can tell about a project that someone shouldn't know. */
@@ -75,6 +76,7 @@ export function newProjects({ host, addAccountUrl, members, records }: NewProjec
       return {
         id,
         name,
+        ...(connectAzure && role === "admin" && { canConnectAzure: true }),
         canCreate: role === "admin" || role === "reviewer",
         teams: role === "admin" ? teams : teams.filter(({ isMine }) => isMine)
       }
@@ -264,6 +266,10 @@ export function newProjects({ host, addAccountUrl, members, records }: NewProjec
 
   async function answer(request: Request, reviewer: Reviewer, openId: string | null): Promise<Response | null> {
     const { pathname, searchParams } = new URL(request.url)
+
+    if (connectAzure && request.method === "POST" && pathname === "/api/azure-devops/projects") {
+      return connectAzure(request, reviewer)
+    }
 
     if (request.method === "POST" && pathname === PROJECTS) {
       return create(request, reviewer)

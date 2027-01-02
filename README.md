@@ -60,3 +60,9 @@ record changes for Beachball. `pnpm guidance:check` checks the shared Playbook. 
 its files, or `pnpm guidance:update` to update the dependency and sync it.
 
 See [LICENSE](LICENSE) for the terms that apply to the dashboard, packages, enterprise features and tooling.
+
+## Azure DevOps
+
+[Set up Azure Pipelines and require visual review in Azure Repos](packages/refracto/action/azure/overview.md). In an
+Azure Repos checkout, `refracto init` writes `azure-pipelines-refracto.yml` for each selected Storybook. Use
+`--dashboard https://your-dashboard.example --capture-on azure` for self-hosted agent captures.

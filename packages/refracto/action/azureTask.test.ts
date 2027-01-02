@@ -1,6 +1,6 @@
 import { spawnSync } from "node:child_process"
 import { existsSync } from "node:fs"
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
+import { readFile, readdir, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { afterAll, beforeAll, expect, it } from "vite-plus/test"
@@ -160,4 +160,17 @@ it("links the final build to its exact review", () => {
   })
 
   expect(stdout).toContain("https://app.refracto.dev/api/projects/shop/azure-devops/builds/15")
+})
+
+it("includes only the requested Storybook and deduplicates identical assets", async () => {
+  for (const file of ["index.html", "iframe.html", "index.json"]) {
+    await writeFile(path.join(root, "ui", "my build", file), "{}")
+  }
+
+  const { status, stdout } = run("ui", "my build", { INPUT_PUBLISHSTORYBOOK: "true" })
+  expect(status).toBe(0)
+  const output = stdout.match(/resultsDirectory;isOutput=true\](.+)/)?.[1] ?? ""
+  expect(await readdir(path.join(output, "storybook"))).toHaveLength(1)
+  const report = await readFile(path.join(output, "report.json"), "utf8")
+  expect(JSON.parse(report)).toMatchObject({ storybook: { "index.json": expect.stringMatching(/^[a-f0-9]{64}$/) } })
 })

@@ -8,6 +8,8 @@ export interface AccessOptions {
   /** Where the repositories are. */
   host: Pick<RepositoryHost, "checkProof">
   projects: readonly FarmProject[]
+  lookup?: (place: ProjectPlace) => Promise<{ host: string; repository: string; repositoryId: string } | null>
+  checkAzure?: (place: ProjectPlace, token: string) => Promise<boolean>
 }
 
 export interface FarmProject extends ProjectPlace {
@@ -34,9 +36,26 @@ export function readProjects(text: string): FarmProject[] | null {
  * Says who can use the farm for a project: who has the farm's key, and the runs of the project's own repository. Anyone can ask
  * for any project, so what counts is the farm's list and what the host confirms.
  */
-export function createAccessCheck({ audience, key, host, projects }: AccessOptions) {
+export function createAccessCheck({ audience, key, host, projects, lookup, checkAzure }: AccessOptions) {
   return async (authorization: string | null, { organization, project }: ProjectPlace): Promise<boolean> => {
     const token = authorization?.startsWith("Bearer ") ? authorization.slice("Bearer ".length) : ""
+
+    if (lookup && token) {
+      const registered = await lookup({ organization, project })
+
+      if (registered?.host === "dev.azure.com") {
+        return checkAzure?.({ organization, project }, token) ?? false
+      }
+
+      if (registered?.host !== "github.com") {
+        return false
+      }
+
+      const proof = await host.checkProof(token, audience, "capture").catch(() => null)
+
+      return proof?.id === registered.repositoryId && proof.path.toLowerCase() === registered.repository.toLowerCase()
+    }
+
     const found = projects.filter((one) => one.organization === organization && one.project === project)
 
     if (token === "" || found.length === 0) {

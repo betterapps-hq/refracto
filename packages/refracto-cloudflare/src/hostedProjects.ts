@@ -1,6 +1,6 @@
 import { runsIn } from "@better-apps/refracto/adapters/objectStorage"
-import { projectObjects, type ProjectPlace } from "@better-apps/refracto/adapters/projectObjects"
-import type { ObjectStore } from "@better-apps/refracto/contracts/objectStore"
+import { projectFiles, type ProjectPlace } from "@better-apps/refracto/adapters/projectObjects"
+import type { DeletableObjects } from "@better-apps/refracto/contracts/objectStore"
 import type { RepositoryHost } from "@better-apps/refracto/contracts/repositoryHost"
 import { azureDelivery, type azureConnection } from "@better-apps/refracto/project/azureDelivery"
 import { accessByRole } from "./accessByRole.ts"
@@ -31,9 +31,10 @@ const MOST_CHECKS = 200
 type Site = Pick<StorybookSite, "forProject">
 
 export interface HostedProjectsOptions {
+  azureFor?: (project: Project) => Promise<HostedProjectsOptions["azure"] | null>
   azure?: ReturnType<typeof azureConnection> & { dashboardUrl: string }
   /** The files of all projects. */
-  objects: ObjectStore
+  objects: DeletableObjects
   records: Pick<
     OrganizationRecords,
     "findGrants" | "findProject" | "findRemoved" | "findState" | "saveState" | "takeUnchecked"
@@ -77,11 +78,19 @@ export function hostedProjects(options: HostedProjectsOptions) {
 
   const versionOf = (project: Project) => JSON.stringify(project)
 
-  function open(project: Project, host: RepositoryHost, site: Site): ProjectPages {
+  async function connection(project: Project) {
+    if (project.host !== "dev.azure.com") {
+      return null
+    }
+
+    return options.azure?.projectId === project.id ? options.azure : options.azureFor?.(project)
+  }
+
+  async function open(project: Project, host: RepositoryHost, site: Site): Promise<ProjectPages> {
     const place = placeOf(project)
 
-    const files = projectObjects(objects, place)
-    const azure = options.azure
+    const files = projectFiles(objects, place)
+    const azure = await connection(project)
 
     const delivery =
       azure?.projectId === project.id &&
@@ -118,7 +127,7 @@ export function hostedProjects(options: HostedProjectsOptions) {
 
   /** Costs one request, whatever the number of runs. A project whose storage isn't answering has its turn again later. */
   async function hasNewRuns(project: Project, known: string | null): Promise<boolean> {
-    const runs = runsIn(projectObjects(objects, placeOf(project)))
+    const runs = runsIn(projectFiles(objects, placeOf(project)))
     const versions = await attempted(runs.listVersions(MOST_RUNS).then(fingerprint))
 
     if (versions instanceof Error) {
@@ -141,16 +150,21 @@ export function hostedProjects(options: HostedProjectsOptions) {
       return project && placeOf(project)
     },
     async answerAzure(this: void, request: Request) {
-      const azure = options.azure
+      const id = /^\/api\/projects\/([a-z0-9]{1,20})\/azure-devops\/builds(?:\/|$)/.exec(
+        new URL(request.url).pathname
+      )?.[1]
 
-      if (!azure || !new URL(request.url).pathname.startsWith("/api/projects/" + azure.projectId + "/azure-devops/")) {
+      if (!id) {
         return null
       }
 
-      const project = await findProject(azure.projectId)
+      const project = await findProject(id)
+      const azure = project && (await connection(project))
 
       if (
         !project ||
+        !azure ||
+        azure.projectId !== id ||
         project.host !== "dev.azure.com" ||
         project.repositoryId !== azure.project.repository ||
         !hosts.has(project.host)
@@ -158,7 +172,7 @@ export function hostedProjects(options: HostedProjectsOptions) {
         return new Response(null, { status: 404 })
       }
 
-      return azureDelivery({ ...azure, objects: projectObjects(objects, placeOf(project)) }).answer(request)
+      return azureDelivery({ ...azure, objects: projectFiles(objects, placeOf(project)) }).answer(request)
     },
     async findPages(id: string, site: Site): Promise<ProjectPages | null> {
       const project = await findProject(id)
@@ -171,7 +185,7 @@ export function hostedProjects(options: HostedProjectsOptions) {
       // When something about the project changes, it opens anew.
       const version = versionOf(project)
 
-      return opened.read(version) ?? opened.keep(version, open(project, host, site))
+      return opened.read(version) ?? opened.keep(version, await open(project, host, site))
     },
     /** Ends the wait of runs that nobody has to answer anymore, as far as this person may approve them. */
     async settleRuns(places: readonly AwaitedPlace[], reviewer: Reviewer, site: Site): Promise<void> {
@@ -202,7 +216,7 @@ export function hostedProjects(options: HostedProjectsOptions) {
 
         if (isOld && host) {
           // One after another, and without keeping them: the runs of many projects don't fit into a Worker's memory.
-          await (opened.read(versionOf(project)) ?? open(project, host, site)).updateState()
+          await (opened.read(versionOf(project)) ?? (await open(project, host, site))).updateState()
         }
       }
     }

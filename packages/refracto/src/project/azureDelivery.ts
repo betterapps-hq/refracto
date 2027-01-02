@@ -2,7 +2,8 @@ import { timingSafeEqual } from "node:crypto"
 import { z } from "zod"
 import { readAzureBuild, SupersededBuild, type AzureProject } from "../adapters/azure/build.ts"
 import { runsIn } from "../adapters/objectStorage.ts"
-import type { ObjectStore } from "../contracts/objectStore.ts"
+import { manifestKey } from "../adapters/storybookKeys.ts"
+import type { ObjectStore, DeletableObjects } from "../contracts/objectStore.ts"
 import type { RunStore } from "../contracts/recordStore.ts"
 import { isOnMain } from "../engine/mainBranch.ts"
 import { createRunId } from "../engine/runParts.ts"
@@ -54,7 +55,7 @@ interface Delivery {
   hookSecret: string
   artifact: string
   dashboardUrl?: string
-  objects: ObjectStore
+  objects: DeletableObjects
 }
 
 /** A replay of Azure's build-complete event also retries a failed status or comment without replacing the saved review. */
@@ -66,7 +67,11 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
     const found = await objects.read(bindingKey(run))
 
     return (
-      found && { ...origin.parse(JSON.parse(new TextDecoder().decode(found.bytes))), dashboardUrl, hasStorybook: false }
+      found && {
+        ...origin.parse(JSON.parse(new TextDecoder().decode(found.bytes))),
+        dashboardUrl,
+        hasStorybook: await objects.has(manifestKey(run))
+      }
     )
   }
 

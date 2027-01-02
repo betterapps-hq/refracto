@@ -14,6 +14,7 @@ import { browsers, type CaptureModes } from "../contracts/captureMode.ts"
 import type { Stabilizer } from "../contracts/stabilizer.ts"
 import { writeFunction } from "../engine/pageStabilizers.ts"
 import { isBuiltIn, listStabilizers } from "../engine/stabilizers/list.ts"
+import { farmAt } from "../farm/farmAt.ts"
 import { captureAddress, captureReader, captureFarm } from "./captureFarm.ts"
 import { DATA_DIR } from "./dataDir.ts"
 import { modeSchema, viewportSchema } from "./modeSchema.ts"
@@ -133,7 +134,33 @@ export async function loadConfig(projectDir: string): Promise<ResolvedConfig> {
   const choice = process.env.REFRACTO_CAPTURE_ON
   const onGithub = choice === "github"
   const dashboard = choice ? captureAddress(config) : undefined
-  const farm = choice ? await captureFarm(choice, config.farm, projectDir, dashboard) : config.farm
+  const connection = process.env.TF_BUILD && process.env.REFRACTO_AZURE_CAPTURE
+  let farm = choice ? await captureFarm(choice, config.farm, projectDir, dashboard) : config.farm
+
+  if (connection) {
+    let value: unknown
+
+    try {
+      value = JSON.parse(connection)
+    } catch {
+      throw new Error("Check the Azure capture connection in your pipeline variables.")
+    }
+
+    const azure = z
+      .object({
+        organization: z.string().regex(/^[a-z0-9]{1,20}$/),
+        project: z.string().regex(/^[a-z0-9]{1,20}$/),
+        key: z.string().regex(/^rfc_[\w-]{43}$/),
+        address: z.url({ protocol: /^https$/ })
+      })
+      .safeParse(value).data
+
+    if (!azure || azure.project !== config.projectId || choice) {
+      throw new Error("Use the capture connection for this Refracto project.")
+    }
+
+    farm = farmAt(azure)
+  }
 
   // Its machines keep the pictures in the farm, so a review would look for them in the wrong place.
   if (farm && config.blobs) {

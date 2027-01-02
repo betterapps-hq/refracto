@@ -12,6 +12,8 @@
       "entry": [
         "refracto.config.ts",
         "action/azure/task/index.mjs!",
+        "action/azure/package.mjs!",
+        "action/azure/settings/page.mjs!",
         "benchmark/farm.ts",
         "src/engine/comparisonThread.ts!",
         "src/farm/{machine.ts,start.mjs,measureImage.ts,probeRenderer.ts}!",

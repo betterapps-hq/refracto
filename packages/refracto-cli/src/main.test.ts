@@ -82,6 +82,18 @@ it("compares two pictures in a folder without a project, and ends with the code 
   expect(missing.code).toBe(2)
 })
 
+it("passes the configured artifact lifetimes to the workflow", async () => {
+  const project = await createRunProject()
+  vi.stubEnv("REFRACTO_ARTIFACT_DAYS", "8")
+  vi.stubEnv("REFRACTO_VERIFIED_DAYS", "12")
+  onTestFinished(() => {
+    vi.unstubAllEnvs()
+  })
+  const { code, output } = await project.refracto("ci", "retention", "--json")
+  expect(code).toBe(0)
+  expect(JSON.parse(output)).toEqual({ artifactDays: 8, verifiedDays: 12 })
+})
+
 it("says which version it is", async () => {
   const project = await createRunProject()
   const [text, json] = await Promise.all([project.refracto("--version"), project.refracto("--version", "--json")])

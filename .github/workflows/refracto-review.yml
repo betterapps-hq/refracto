@@ -66,6 +66,7 @@ jobs:
     outputs:
       id: ${{ steps.project.outputs.id }}
       parts: ${{ steps.parts.outputs.parts }}
+      artifact-days: ${{ steps.retention.outputs.artifactDays }}
       results: ${{ steps.results.outputs.cache-matched-key }}
     env: &env
       REFRACTO_CAPTURE_ON: ${{ inputs.capture-on }}
@@ -337,6 +338,15 @@ jobs:
           mv "$RUNNER_TEMP/verified.json" "$REFRACTO_DATA_DIR"/cache/captures.json
           echo "flag=--only-changed" >> "$GITHUB_OUTPUT"
           echo "Rechecking the captures from run $id against this build."
+      - name: Read artifact lifetimes
+        id: retention
+        working-directory: ${{ inputs.folder }}
+        env:
+          REFRACTO_ARTIFACT_DAYS: ${{ vars.REFRACTO_ARTIFACT_DAYS }}
+          REFRACTO_VERIFIED_DAYS: ${{ vars.REFRACTO_VERIFIED_DAYS }}
+        run: |
+          policy=$(refracto ci retention --json)
+          jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "$policy" >> "$GITHUB_OUTPUT"
       - name: Divide the stories
         id: parts
         working-directory: ${{ inputs.folder }}
@@ -353,7 +363,7 @@ jobs:
           path: ${{ steps.storybook.outputs.path }}
           if-no-files-found: error
           include-hidden-files: true
-          retention-days: 3
+          retention-days: ${{ steps.retention.outputs.artifactDays }}
       # From here on, this machine is only needed if it can do everything alone.
       - name: Capture the stories
         if: steps.parts.outputs.parts == '["1/1"]'
@@ -368,7 +378,7 @@ jobs:
           path: ${{ steps.project.outputs.data }}/parts
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 3
+          retention-days: ${{ steps.retention.outputs.artifactDays }}
       - name: Compare with the approved images
         id: compare
         if: steps.parts.outputs.parts == '["1/1"]'
@@ -419,7 +429,7 @@ jobs:
           path: ${{ steps.project.outputs.data }}/cache/captures.json
           include-hidden-files: true
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: ${{ steps.retention.outputs.verifiedDays }}
       - name: Keep the results for pull requests
         if: always() && steps.parts.outputs.parts == '["1/1"]' && github.event_name == 'push'
         uses: actions/cache/save@v6
@@ -495,7 +505,7 @@ jobs:
             ${{ steps.project.outputs.data }}/cache/accessibility
           include-hidden-files: true
           if-no-files-found: error
-          retention-days: 3
+          retention-days: ${{ needs.capture.outputs.artifact-days }}
 
   # Require this check to block merges. It is skipped when one machine did everything and nothing needs a review, and
   # GitHub counts a skipped check as passed.

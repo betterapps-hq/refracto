@@ -1,8 +1,8 @@
 # PR storage and compression
 
-The trusted publisher uses `projectFiles` to scope writes and deletions to one project. Each PR has one published
-Storybook per project. The publisher stores each distinct asset once per project, even when two files have different
-names. It publishes a manifest mapping paths to hashes after all assets arrive, then removes older PR manifests. A late
+The trusted publisher uses `projectFiles` to scope writes and deletions to one project. Each PR points to its latest
+working Storybook. The publisher stores each distinct asset once per project, even when two files have different names.
+It publishes a manifest mapping paths to hashes after all assets arrive, then removes the previous PR manifest. A late
 upload cannot replace a newer deployment. A failed build leaves the previous link working. A historical link never opens
 the wrong revision. Runs without a verified PR number stay outside PR cleanup.
 
@@ -11,33 +11,41 @@ The existing maintenance job removes unreferenced assets during its quiet window
 
 ## Retention
 
-The [maintenance workflow](../../.github/workflows/refracto-retention.yml) runs daily or manually on main. Set
-repository variables in GitHub Actions or pass environment variables to a self-hosted maintenance process. One
-[RetentionPolicy](../refracto/src/retentionPolicy.ts) applies to the deployment. It reads the durations once through
-`RetentionPolicy.fromEnvironment(process.env)`. A custom host can also construct it with
-`new RetentionPolicy({ historyDays: 60, closedDays: 7 })`.
+The [maintenance workflow](../../.github/workflows/refracto-retention.yml) runs on main only when `REFRACTO_PRUNE` is
+set to `true`. Changing a limit does not enable scheduled deletion. Set repository variables in GitHub Actions or pass
+environment variables to a self-hosted process. [RetentionPolicy](../refracto/src/retentionPolicy.ts) defines and
+validates all limits. Read them with `RetentionPolicy.fromEnvironment(process.env).limits`. An empty variable uses the
+default. All values are whole numbers.
 
-| Variable                  | Default | Purpose                                                                                        |
-| ------------------------- | ------- | ---------------------------------------------------------------------------------------------- |
-| `REFRACTO_PRUNE`          | `false` | Set to `true` to enable scheduled removal in the configured projects.                          |
-| `REFRACTO_RETENTION_DAYS` | `30`    | Days to retain superseded runs of open PRs from their start time. Use a positive whole number. |
-| `REFRACTO_CLOSED_PR_DAYS` | `0`     | Days to keep results after closing or merging a PR. Zero allows removal at the next cleanup.   |
+| Variable                       | Policy field        | What it controls                                               |
+| ------------------------------ | ------------------- | -------------------------------------------------------------- |
+| `REFRACTO_HISTORY_MONTHS`      | `historyMonths`     | Calendar months to keep run metadata and approval history.     |
+| `REFRACTO_RETENTION_DAYS`      | `historyDays`       | Days to keep older screenshots on open PRs.                    |
+| `REFRACTO_OPEN_PR_RUNS`        | `openRuns`          | Minimum number of recent complete runs to protect per open PR. |
+| `REFRACTO_CLOSED_PR_DAYS`      | `closedDays`        | Days to keep screenshots after closing or merging a PR.        |
+| `REFRACTO_CLOSED_PREVIEW_DAYS` | `closedPreviewDays` | Days to keep PR Storybooks after closing or merging.           |
+| `REFRACTO_ARTIFACT_DAYS`       | `artifactDays`      | Days GitHub keeps temporary Storybook and capture artifacts.   |
+| `REFRACTO_VERIFIED_DAYS`       | `verifiedDays`      | Days GitHub keeps verified capture results for reuse.          |
 
-- Keep the latest complete run and the last working Storybook on each open PR, even after months of inactivity. Leave
-  the GitHub check alone. A failed upload can keep a second run alive if it owns the working preview.
-- Remove previews of closed and merged PRs. Remove closed PR runs after the configured period. For a merge, wait for a
-  full main run at the exact merge commit. If the project never ran on that commit, retain its PR results.
-- Keep main runs, approved baseline files and images they name. Images and result pages are shared by hash. Only delete
-  files belonging to expired runs once no retained run or main baseline needs them.
-- Before removing a run, save an `audit/<PR>/<run>.json` record if it has new, changed or removed visuals. It records
-  the commit author, story and mode, before and after hashes, decisions and available reviewers. A run-level review is
-  distinct from a person's explicit decision on an image. Author information identifies the tested commit. It cannot
-  prove who first introduced a regression. Unreferenced candidate images can expire. Audit records have no automatic
-  expiration.
+The two closed PR limits allow zero for removal at the next cleanup. Other limits must be positive. GitHub artifact
+limits apply in the repository running the Action or reusable workflow and must fit its artifact policy. They apply even
+when scheduled R2 cleanup is off.
 
-Use the job only with a single publisher and a quiet maintenance window. It checks the capture and publishing workflows,
-run versions and PR closure before deletion. External writers need separate coordination. Keep the R2 credentials in the
-trusted job. The dashboard's database summaries and GitHub Actions artifacts and caches have separate lifetimes.
+By default the dashboard keeps runs, reviewer names, decisions and timestamps for 12 calendar months from the run's
+start time. At expiry, maintenance removes the record, its indexes, unshared result pages and cached database rows. The
+latest complete run and the run behind the working preview of an open PR stay available even after that deadline.
+
+- An open PR has one Storybook. A successful upload immediately replaces the previous preview. Failed or late uploads
+  leave the newest working preview in place.
+- The latest complete run keeps its screenshots. Older open PR captures expire after 30 days from each run's start.
+- At the next cleanup after merge or closure, the PR preview and unshared screenshots expire. The run and its review
+  remain in the dashboard until the history deadline.
+- Baseline manifests and the images they reference never expire. Other retained runs also protect shared images. The
+  project's stable Storybook is independent of PR cleanup.
+
+Run maintenance only during a quiet window with one publisher. It rechecks active workflows, PR state, stored runs and
+baseline versions before deleting files. The hosted job uses the dashboard's Cloudflare environment to clear outdated D1
+cache entries and scoped bucket credentials to remove expired objects. It stays off until explicitly enabled.
 
 ## Differences
 

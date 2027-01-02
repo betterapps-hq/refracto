@@ -1,7 +1,0 @@
-{
-  "type": "minor",
-  "comment": "Detect Azure Repos and generate an Azure Pipelines workflow during init.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

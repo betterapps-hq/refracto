@@ -2,6 +2,27 @@
   "name": "@better-apps/refracto-cli",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 12:02:20 GMT",
+      "version": "0.4.0",
+      "tag": "@better-apps/refracto-cli_v0.4.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cli",
+            "commit": "84c8e0f40b5873d1c412463b85656a6e38ea563e",
+            "comment": "Detect Azure Repos and generate an Azure Pipelines workflow during init."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cli",
+            "comment": "Bump @better-apps/refracto to v0.4.0",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Sat, 02 Jan 2027 11:10:12 GMT",
       "version": "0.3.0",
       "tag": "@better-apps/refracto-cli_v0.3.0",

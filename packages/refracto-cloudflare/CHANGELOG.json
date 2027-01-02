@@ -2,6 +2,27 @@
   "name": "@better-apps/refracto-cloudflare",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 12:02:20 GMT",
+      "version": "0.3.0",
+      "tag": "@better-apps/refracto-cloudflare_v0.3.0",
+      "comments": {
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "84c8e0f40b5873d1c412463b85656a6e38ea563e",
+            "comment": "Register Azure projects and authorize managed captures from connected repositories."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cloudflare",
+            "comment": "Bump @better-apps/refracto to v0.4.0",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Sat, 02 Jan 2027 11:10:12 GMT",
       "version": "0.2.0",
       "tag": "@better-apps/refracto-cloudflare_v0.2.0",

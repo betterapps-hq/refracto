@@ -1,8 +1,16 @@
 # Change Log - @better-apps/refracto
 
-<!-- This log was last generated on Sat, 02 Jan 2027 11:10:12 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 12:02:20 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.4.0
+
+Sat, 02 Jan 2027 12:02:20 GMT
+
+### Minor changes
+
+- Use managed capture and attach Storybook previews to Azure Repos reviews. (ajcraswell@gmail.com)
 
 ## 0.3.0
 

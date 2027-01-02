@@ -125,6 +125,7 @@ it("round trips compressed bytes and range reads through both S3 and the Worker"
   const key = "storybooks/run/iframe.html"
   await store.write(key, bytes, { contentType: "text/html", isImmutable: true })
   const encoded = objects.get(key)!
+  expect(metadata.get(key)).toMatchObject({ "x-amz-meta-refracto": "gzip" })
   expect(encoded.length).toBeLessThan(bytes.length)
 
   const customMetadata = Object.fromEntries(

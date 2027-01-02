@@ -12,6 +12,7 @@ import { receiveStorybook } from "./receiveStorybook.ts"
 it("replaces one production site without a farm or a run and rejects stale publishes", async () => {
   const site = await createTemporaryFolder()
   const objects = memoryObjects()
+  const write = vi.spyOn(objects, "write")
   const address = "https://review.example.com/projects/fake"
   onTestFinished(() => {
     vi.unstubAllGlobals()
@@ -30,6 +31,11 @@ it("replaces one production site without a farm or a run and rejects stale publi
   await writeFile(index, "first")
   const link = { url: `${address}/storybooks/production/` }
   expect(await publish((await issueUpload(objects))!.key)).toEqual(link)
+  expect(write).toHaveBeenCalledWith(
+    expect.stringContaining("storybook-assets/"),
+    expect.anything(),
+    expect.objectContaining({ contentType: "text/html; charset=utf-8", isImmutable: true })
+  )
   const first = await current()
   const stale = await issueUpload(objects)
   await writeFile(index, "second")

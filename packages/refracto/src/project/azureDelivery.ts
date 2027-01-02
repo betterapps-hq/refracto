@@ -3,12 +3,13 @@ import { z } from "zod"
 import { readAzureBuild, SupersededBuild, type AzureProject } from "../adapters/azure/build.ts"
 import { runsIn } from "../adapters/objectStorage.ts"
 import { manifestKey } from "../adapters/storybookKeys.ts"
-import type { ObjectStore, DeletableObjects } from "../contracts/objectStore.ts"
+import type { DeletableObjects } from "../contracts/objectStore.ts"
 import type { RunStore } from "../contracts/recordStore.ts"
 import { isOnMain } from "../engine/mainBranch.ts"
 import { createRunId } from "../engine/runParts.ts"
 import { runAddress } from "../reviewAddress.ts"
 import { azureCapture } from "./azureCapture.ts"
+import { withAzureLease } from "./azureLease.ts"
 import { azureReview, azureReviewPublisher } from "./azureReview.ts"
 
 const id = z.int().positive()
@@ -32,10 +33,8 @@ const origin = z.object({ buildId: id, number: id, iteration: id, commit: requir
 const bindingKey = (run: string) => "azure-builds/" + run + ".json"
 const linkKey = (id: number) => "azure-links/" + id + ".txt"
 const json = { contentType: "application/json" }
-const lease = z.object({ owner: z.uuid(), until: z.number() })
 
-const encode = (value: z.infer<typeof origin> | z.infer<typeof lease>) =>
-  new TextEncoder().encode(JSON.stringify(value))
+const encode = (value: z.infer<typeof origin>) => new TextEncoder().encode(JSON.stringify(value))
 
 /** A private dashboard binding. Keep the Azure PAT off the agent and scope the service hook to one project. */
 export function azureConnection(value: string) {
@@ -81,7 +80,7 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
     const saved = await lookup(run)
 
     if (saved) {
-      await serialized(objects, saved.number, () => publish(records, run))
+      await withAzureLease(objects, saved.number, () => publish(records, run))
     }
   }
 
@@ -94,20 +93,20 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
 
     const run = createRunId(new Date(build.queued)).replace(/Z$/, "-" + buildId + "Z")
 
-    return serialized(objects, build.number, async () => {
+    await withAzureLease(objects, build.number, async (checkLease) => {
       const records = runsIn(objects, undefined, { createOnly: true })
       const review = azureReview(records, { ...build, dashboardUrl, hasStorybook: false })
 
       if (!build.completed) {
         await review.started()
 
-        return null
+        return
       }
 
       if (!build.succeeded) {
         await review.failed()
 
-        return null
+        return
       }
 
       const binding = origin.parse(build)
@@ -131,25 +130,27 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
         await review.started()
 
         try {
-          const capture = await azureCapture(objects, build, run, projectId, artifact)
+          const capture = await azureCapture(objects, build, run, projectId, artifact, checkLease)
+          checkLease()
           await records.saveRun(capture)
         } catch (error) {
+          checkLease()
           await review.failed()
           throw error
         }
       }
 
+      checkLease()
       await objects.write(linkKey(buildId), new TextEncoder().encode(run), {
         contentType: "text/plain",
         createOnly: true
       })
+      checkLease()
       await publish(records, run)
-
-      return run
     })
   }
 
-  async function answer(request: Request) {
+  async function answer(request: Request, enqueue: (buildId: number) => Promise<void>) {
     const pathname = new URL(request.url).pathname
 
     // The task knows its build ID before Azure sends the build-completed event.
@@ -188,62 +189,23 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
     }
 
     try {
-      const runId = await receive(event.data.resource.id)
+      await enqueue(event.data.resource.id)
 
-      return Response.json({ runId })
-    } catch (error) {
-      if (error instanceof SupersededBuild) {
-        return new Response(null, { status: 204 })
-      }
-
-      console.error("Unable to synchronize Azure review for build " + event.data.resource.id + ".")
-
+      return new Response(null, { status: 202 })
+    } catch {
       return new Response(null, { status: 503 })
     }
   }
 
-  return { answer, publishReviewStatus }
-}
-
-/** Conditional writes coordinate overlapping webhook retries and dashboard decisions across Worker instances. */
-async function serialized<T>(objects: ObjectStore, number: number, work: () => Promise<T>) {
-  const key = "azure-delivery/" + number
-  const owner = crypto.randomUUID()
-
-  const read = async () => {
-    const item = await objects.read(key)
-
-    return item && { ...lease.parse(JSON.parse(new TextDecoder().decode(item.bytes))), version: item.version }
-  }
-
-  for (let attempt = 0; ; attempt++) {
-    const previous = await read()
-    const held = previous && previous.until > Date.now()
-
-    if (
-      !held &&
-      (await objects.write(key, encode({ owner, until: Date.now() + 300000 }), {
-        ...json,
-        ...(previous ? { replaces: previous.version } : { createOnly: true })
-      }))
-    ) {
-      break
-    }
-
-    if (attempt === 4) {
-      throw new Error("An Azure review update is in progress. Retry this delivery.")
-    }
-
-    await new Promise((resolve) => setTimeout(resolve, 250 * 2 ** attempt))
-  }
-
-  try {
-    return await work()
-  } finally {
-    const latest = await read()
-
-    if (latest?.owner === owner) {
-      await objects.write(key, encode({ owner, until: 0 }), { ...json, replaces: latest.version })
+  async function processBuild(buildId: number) {
+    try {
+      await receive(buildId)
+    } catch (error) {
+      if (!(error instanceof SupersededBuild)) {
+        throw error
+      }
     }
   }
+
+  return { answer, processBuild, publishReviewStatus }
 }

@@ -2,6 +2,7 @@ import { z } from "zod"
 import { ASSETS, manifestKey } from "../adapters/storybookKeys.ts"
 import { issueUpload, uploadSession } from "../adapters/uploadAccess.ts"
 import type { ObjectStore } from "../contracts/objectStore.ts"
+import { assetContentType } from "../engine/contentTypes.ts"
 import { hashBytes } from "../hash.ts"
 
 export const manifest = z.record(z.string(), z.string().regex(/^[a-f0-9]{64}$/))
@@ -43,7 +44,7 @@ export async function saveAsset(request: Request, files: ObjectStore, hash: stri
   }
 
   const saved = await files.write(ASSETS + hash, bytes, {
-    contentType: "application/octet-stream",
+    contentType: assetContentType(request.headers.get("content-type")),
     createOnly: true,
     isImmutable: true
   })

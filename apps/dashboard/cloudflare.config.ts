@@ -8,7 +8,10 @@ export default defineConfig({
     compatibilityFlags: ["nodejs_compat"],
     domains: ["app.refracto.dev"],
     // Every Storybook has an address of its own, on another site than the dashboard.
-    triggers: [triggers.fetch({ pattern: "*.refracto.page/*", zone: "refracto.page" })],
+    triggers: [
+      triggers.scheduled({ schedule: "* * * * *" }),
+      triggers.fetch({ pattern: "*.refracto.page/*", zone: "refracto.page" })
+    ],
     workersDev: false,
     previewUrls: false,
     // Near GitHub. From Seattle, a third of the requests to it got no answer.

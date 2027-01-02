@@ -10,6 +10,11 @@ Azure.
 
 ## Connect a self-hosted dashboard
 
+Keep the one-minute scheduled trigger in the dashboard configuration. The hook saves the project and build IDs in the
+existing bucket before it returns 202. The dashboard starts the import immediately. The schedule retries interrupted
+imports. After eight failed attempts, inspect the Worker logs and the `azure-failed/` entry, correct the cause and
+redeliver the build event in Azure DevOps. No additional queue service is required.
+
 Run
 `npx @better-apps/refracto-cli init --yes --project-id shop --dashboard https://review.example.com --capture-on azure`
 from the Azure Repos checkout to capture on agents. For your own farm, omit `--capture-on azure`. Set a secret pipeline

@@ -23,10 +23,14 @@ project ID. Create the GitHub App described below and install it on that reposit
 repository**.
 
 ```sh
-npx cf r2 buckets create --name review
+npx cf r2 buckets create --name review --location-hint enam
 npx cf deploy --dry-run
 npx cf deploy --secrets-file /path/to/secrets.json
 ```
+
+The starter places the dashboard near Virginia. The `enam` hint requests eastern North America for a new bucket. If you
+change placement, choose a [matching R2 location](https://developers.cloudflare.com/r2/reference/data-location/). Check
+the actual location after creation. The hint is best effort and cannot move an existing bucket.
 
 Use the bucket name from your configuration. In the Storybook repository, run `npx refracto init` and select
 **Self-hosted**. Enter your project ID and dashboard origin. Choose **GitHub Actions** to process screenshots without

@@ -836,29 +836,8 @@
           }
         },
         "responses": {
-          "200": {
-            "description": "Receive an Azure build completion",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "type": "object",
-                  "properties": {
-                    "runId": {
-                      "type": [
-                        "string",
-                        "null"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "runId"
-                  ]
-                }
-              }
-            }
-          },
-          "204": {
-            "description": "Accepted"
+          "202": {
+            "description": "Receive an Azure build completion"
           },
           "400": {
             "description": "Request failed"
@@ -9622,7 +9601,7 @@
         "requestBody": {
           "required": true,
           "content": {
-            "application/octet-stream": {
+            "*/*": {
               "schema": {
                 "type": "string",
                 "format": "binary"

@@ -23,6 +23,12 @@ Capture jobs can read capture settings, baseline snapshots and individual images
 | HEAD, PUT | `/runs/{id}/storybook` | Check or publish a run's Storybook manifest. |
 | PUT | `/pull-requests/{number}/storybook` | Select the current preview with a JSON body such as `{"runId":"..."}`. |
 
+Send each Storybook asset with its file media type and the SHA-256 hash of the original bytes. Azure imports infer the
+type from the manifest. The dashboard checks the hash before storage. The shared storage codec uses gzip for immutable
+text, JSON and SVG files of at least 1 KiB when it saves more than 128 bytes. Store the returned `refracto=gzip`
+custom metadata with the object and decode it before serving the file. The manifest and deduplication keys always use
+the original hash.
+
 Run transfers use `application/x-ndjson`. Send a run header with an empty results array, then run slices in story key
 order, then a final line such as `{"count":42}` with the total result count. The dashboard validates incoming slices,
 creates its own indexes and returns 201 with the run location. CI cannot submit approval decisions in this stream.
@@ -41,8 +47,8 @@ Publishing the stable Storybook creates no comparison run.
 
 Configure the [Azure service hook](../action/azure/review.md) to send a build completion event to
 `POST /api/projects/{projectId}/azure-devops/builds`. Authenticate with HTTP Basic using the dashboard's hook
-credentials. Only the build ID is used to retrieve the PR and artifact from Azure. A successful import returns
-`{ "runId": "..." }`. A failed build returns a null run ID. Superseded builds return 204. Retry a 503 with
-the same event. Dashboard review and withdrawal use the run resources above.
+credentials. Only the build ID is used to retrieve the PR and artifact from Azure. The dashboard returns 202 once it saves the job.
+Retry a 503 with the same event. The dashboard checks the current PR before importing a build. It ignores superseded
+builds and reports failed builds directly on the PR. Dashboard review and withdrawal use the run resources above.
 
 Use `GET /api/projects/{projectId}/azure-devops/builds/{buildId}` to redirect to the published review. It returns 404 until the dashboard has imported the report. Normal dashboard permissions apply to the review.

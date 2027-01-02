@@ -1,10 +1,13 @@
-import type { StoredObject } from "@better-apps/refracto/contracts/objectStore"
+import type { StoredObject, WriteOptions } from "../contracts/objectStore.ts"
 
-type Packed = { bytes: Uint8Array; metadata?: Record<string, string> }
+export type { StoredObject, WriteOptions }
 
-/** Compress immutable text assets before publishing them to R2. */
-export async function pack(bytes: Uint8Array, contentType: string): Promise<Packed> {
-  if (bytes.length < 1024 || !/^(?:image\/svg\+xml|application\/json|text\/)/.test(contentType)) {
+/** Write bytes and metadata together so readers can identify gzip even for partial reads. */
+export type Packed = { bytes: Uint8Array; metadata?: Record<string, string> }
+
+/** Save the returned metadata alongside the bytes as custom object metadata. */
+export async function pack(bytes: Uint8Array, { isImmutable, contentType }: WriteOptions): Promise<Packed> {
+  if (!isImmutable || bytes.length < 1024 || !/^(?:image\/svg\+xml|application\/json|text\/)/.test(contentType)) {
     return { bytes }
   }
 
@@ -21,6 +24,7 @@ export async function pack(bytes: Uint8Array, contentType: string): Promise<Pack
   }
 }
 
+/** Restore original bytes before applying a range to a gzip object. */
 export async function unpack(
   stored: StoredObject,
   metadata: Record<string, string> | undefined,

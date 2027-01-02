@@ -10,6 +10,7 @@ import type { DeletableObjects } from "../contracts/objectStore.ts"
 import type { StoryResult, RunRecord, VisualResult } from "../contracts/runRecord.ts"
 import { imagePresence } from "../engine/blobs.ts"
 import { compareText } from "../engine/capturePlan.ts"
+import { contentTypeOf } from "../engine/contentTypes.ts"
 import { measurePngs } from "../engine/imageComparison.ts"
 import { measurePictures, pictureMeasurements } from "../engine/measurePictures.ts"
 import { findRemovedStories } from "../engine/removedStories.ts"
@@ -28,7 +29,8 @@ export async function azureCapture(
   build: Build,
   id: string,
   project: string,
-  artifact: string
+  artifact: string,
+  checkLease?: () => void
 ): Promise<RunRecord> {
   const files = await azureArtifact(build, build.buildId, artifact)
   const raw: unknown = JSON.parse(await files.report())
@@ -73,8 +75,8 @@ export async function azureCapture(
 
   const missing: string[] = []
 
-  for (const hash of required) {
-    if (!(await has(hash))) {
+  for await (const hash of mapAhead(required, async (hash) => ((await has(hash)) ? null : hash))) {
+    if (hash) {
       missing.push(hash)
     }
   }
@@ -182,12 +184,12 @@ export async function azureCapture(
     }
 
     // Fetch only files referenced by this build. Verify every byte before publishing its manifest.
-    const wanted = [...new Set(Object.values(storybook))]
+    const types = new Map(Object.entries(storybook).map(([name, hash]) => [hash, contentTypeOf(name)]))
     const existing = new Set((await objects.list(ASSETS, Number.MAX_SAFE_INTEGER)).map((item) => item.key))
-    const missingAssets = wanted.filter((hash) => !existing.has(ASSETS + hash))
+    const missingAssets = [...types.keys()].filter((hash) => !existing.has(ASSETS + hash))
     let size = 0
 
-    for await (const { hash, bytes } of files.assets(missingAssets)) {
+    const saveAsset = async ({ hash, bytes }: { hash: string; bytes: Buffer }) => {
       size += bytes.length
 
       if (hashBytes(bytes) !== hash || size > 256 * 1024 * 1024) {
@@ -195,16 +197,20 @@ export async function azureCapture(
       }
 
       await objects.write(ASSETS + hash, bytes, {
-        contentType: "application/octet-stream",
+        contentType: types.get(hash)!,
         createOnly: true,
         isImmutable: true
       })
     }
 
+    // Leave connections for the ZIP stream and lease renewal. Never publish a partial preview.
+    await collect(mapAhead(files.assets(missingAssets), saveAsset, 4))
+
     await objects.write(manifestKey(id), Buffer.from(JSON.stringify(storybook)), {
       contentType: "application/json",
       createOnly: true
     })
+    checkLease?.()
     await publishPreview(objects, build.number, id)
   }
 

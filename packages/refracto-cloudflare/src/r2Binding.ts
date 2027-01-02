@@ -1,5 +1,5 @@
+import { pack, unpack } from "@better-apps/refracto/adapters/packedObjects"
 import type { DeletableObjects, ObjectVersion } from "@better-apps/refracto/contracts/objectStore"
-import { pack, unpack } from "./packedObjects.ts"
 
 /** The most that R2 lists or deletes at once. */
 const PAGE_SIZE = 1000
@@ -48,8 +48,9 @@ export function r2Binding(bucket: R2Bucket): DeletableObjects {
         )
       )
     },
-    async write(key, bytes, { contentType, isImmutable, replaces, createOnly }) {
-      const packed = isImmutable ? await pack(bytes, contentType) : { bytes }
+    async write(key, bytes, options) {
+      const { contentType, isImmutable, replaces, createOnly } = options
+      const packed = await pack(bytes, options)
 
       const saved = await bucket.put(key, packed.bytes, {
         ...(packed.metadata && { customMetadata: packed.metadata }),

@@ -1,0 +1,7 @@
+{
+  "type": "minor",
+  "comment": "Resume interrupted Azure review imports on the dashboard’s scheduled trigger.",
+  "packageName": "@better-apps/refracto-cloudflare",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "none"
+}

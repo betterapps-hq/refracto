@@ -149,15 +149,7 @@ export function hostedProjects(options: HostedProjectsOptions) {
 
       return project && placeOf(project)
     },
-    async answerAzure(this: void, request: Request) {
-      const id = /^\/api\/projects\/([a-z0-9]{1,20})\/azure-devops\/builds(?:\/|$)/.exec(
-        new URL(request.url).pathname
-      )?.[1]
-
-      if (!id) {
-        return null
-      }
-
+    async findAzure(this: void, id: string) {
       const project = await findProject(id)
       const azure = project && (await connection(project))
 
@@ -169,10 +161,10 @@ export function hostedProjects(options: HostedProjectsOptions) {
         project.repositoryId !== azure.project.repository ||
         !hosts.has(project.host)
       ) {
-        return new Response(null, { status: 404 })
+        return null
       }
 
-      return azureDelivery({ ...azure, objects: projectFiles(objects, placeOf(project)) }).answer(request)
+      return azureDelivery({ ...azure, objects: projectFiles(objects, placeOf(project)) })
     },
     async findPages(id: string, site: Site): Promise<ProjectPages | null> {
       const project = await findProject(id)

@@ -21,6 +21,8 @@
   "exports": {
     ".": "./src/config.ts",
     "./adapters/*": "./src/adapters/*.ts",
+    "./adapters/azure/drawComment": null,
+    "./adapters/commentHeader": null,
     "./adapters/ciProviders": null,
     "./adapters/files": "./src/adapters/files.ts",
     "./adapters/github/*": null,
@@ -170,6 +172,8 @@
         "types": "./dist/adapters/*.d.ts",
         "default": "./dist/adapters/*.js"
       },
+      "./adapters/azure/drawComment": null,
+      "./adapters/commentHeader": null,
       "./adapters/ciProviders": null,
       "./adapters/files": null,
       "./adapters/github/*": null,

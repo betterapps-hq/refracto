@@ -5,6 +5,12 @@
 ```ts
 
 // @public
+export const BUTTON_GAP = 0.02;
+
+// @public
+export const BUTTON_HEIGHT = 40;
+
+// @public
 export const BUTTON_SHARE = 0.2;
 
 // Warning: (ae-forgotten-export) The symbol "BUTTONS" needs to be exported by the entry point commentCard.d.ts
@@ -41,6 +47,7 @@ export const COMMENT_CARDS = "/comment/cards/";
 export interface CommentCard extends Pick<ReviewComment, "commit" | "state" | "stories"> {
     // (undocumented)
     hasStorybook: boolean;
+    part?: "top" | "body" | "gap" | "bottom";
 }
 
 // @public (undocumented)

@@ -5,6 +5,7 @@ import { z } from "zod"
 import { readAzureBuild } from "../adapters/azure/build.ts"
 import { azurePullRequests } from "../adapters/azure/pullRequests.ts"
 import { imagesIn, runsIn, watchRuns } from "../adapters/objectStorage.ts"
+import { describeReview } from "../adapters/reviewComment.ts"
 import { testPullRequests } from "../contract-tests/pullRequestsContract.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
 import { memoryRecords } from "../fixtures/memoryRecords.ts"
@@ -172,6 +173,41 @@ function open(branch = "buttons", artifact?: { report: unknown; png: Buffer }) {
 
 testPullRequests("Azure Repos", async (branch) => open(branch))
 
+it("shows new stories without a baseline and keeps removals visible below the previews", async () => {
+  const { pullRequests, comments } = open()
+  const change = { branch: "buttons", commit: "new" }
+  const story = { title: "Button", difference: null, unstable: false }
+
+  const review = describeReview(
+    { ...change, dashboardUrl: "https://example.org", id: "run", hasStorybook: true },
+    {
+      stories: 2,
+      storiesToReview: 2,
+      toReview: [
+        {
+          ...story,
+          storyId: "button--save",
+          name: "Save",
+          reasons: ["new"],
+          pictures: { before: null, after: "a".repeat(64), areas: [] }
+        },
+        { ...story, storyId: "button--cancel", name: "Cancel", reasons: ["removed"], pictures: null }
+      ]
+    }
+  )
+
+  await pullRequests.comment(change, review, { isOnlyUpdate: false })
+  expect(comments[0]).toContain("No baseline")
+  expect(comments[0]).not.toContain('alt="Before"')
+  expect(comments[0]).toContain('alt="After"')
+  expect(comments[0]).toContain("button--cancel")
+  expect(comments[0]).toContain('alt="Removed"')
+  expect(comments[0]).toContain('href="https://example.org/storybooks/run/"')
+
+  review.link.url = "http://example.org"
+  await expect(pullRequests.comment(change, review, { isOnlyUpdate: false })).rejects.toThrow("HTTPS")
+})
+
 it("refuses builds from another pipeline or a superseded merge", async () => {
   const { current } = open()
   current.pipeline = 9
@@ -320,7 +356,16 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
   expect(current.thread).toBe("active")
   expect(comments[0]).toContain("1 screenshot, 1 changed")
   expect(comments[0]).toContain("1 story needs review")
-  expect(comments[0]).toContain("[Review screenshots in Refracto](" + current.target + ")")
+  expect(comments[0]).toContain('href="' + current.target + '"')
+  expect(comments[0]).toContain('alt="Review screenshots in Refracto"')
+  expect(comments[0]).not.toContain(">Review screenshots in Refracto</a>")
+  expect(comments[0]).toContain("/comment/cards/review-button.svg")
+  expect(comments[0]).not.toContain("<picture>")
+  expect(comments[0]).toContain('/comment/changed.svg"')
+  expect(comments[0]).toContain('alt="Before"')
+  expect(comments[0]).toMatch(/<th style="text-align:right">.*After<\/span>[^<]*%.*alt="Changed".*<\/th>/)
+  expect(comments[0]).toContain('href="' + current.target + '/button--primary"><img')
+  const pendingComment = comments[0]
   expect(comments[0]).not.toContain("Open the Azure build")
   const records = runsIn(objects)
   const saved = await records.loadRun()
@@ -359,12 +404,16 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
 
   expect(approved.status).toBe(200)
   expect(current.thread).toBe("closed")
-  expect(comments[0]).toContain("[View run in Refracto](" + current.target + ")")
+  expect(comments[0]).toContain("Review complete")
+  expect(comments[0]).toContain('href="' + current.target + '"')
+  expect(comments[0]).toContain(">View run in Refracto</a>")
+  expect(comments[0]).not.toContain("/comment/pictures/")
   expect(readStatuses().review).toContain("success")
   expect((await send())?.status).toBe(200)
   expect(readStatuses().review).toContain("success")
   const withdrawn = await handleReviewRequest(source, new Request(url, { method: "DELETE" }))
   expect(withdrawn.ok).toBe(true)
+  expect(comments[0]).toBe(pendingComment)
   expect(current.thread).toBe("active")
   expect(readStatuses().review).toContain("pending")
   expect(comments).toHaveLength(1)

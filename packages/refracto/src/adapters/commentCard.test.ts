@@ -71,8 +71,8 @@ it("draws the button as an image of its own", () => {
 
   expect(parseCardButton(new URL(describeCardButton(button), "https://refracto.example.com"))).toEqual(button)
   expect(parseCardButton(new URL("https://refracto.example.com/comment/cards/passed-button.svg"))).toBeNull()
-  expect(findWords(drawCardButton(button))).toEqual(["Open the review", "Review", "Review"])
-  expect(findWords(drawCardButton({ state: "stopped", hasStorybook: false }))).toEqual(["Open the log", "Log", "Log"])
+  expect(findWords(drawCardButton(button))).toEqual(["Open the review", "Review"])
+  expect(findWords(drawCardButton({ state: "stopped", hasStorybook: false }))).toEqual(["Open the log", "Log"])
 })
 
 it("shows the sample pictures only when nothing needs a review", async () => {
@@ -83,20 +83,20 @@ it("shows the sample pictures only when nothing needs a review", async () => {
   expect(await drawCommentCard(review, readSample)).not.toContain("<image")
 })
 
-it("changes the layout of every part at the same width of the comment", async () => {
-  const findLimits = (drawing: string) => [...drawing.matchAll(/max-width: (\d+)px/g)].map(([, width]) => Number(width))
-
-  const readLimits = async (card: CommentCard) => findLimits(await drawCommentCard(card, readSample))
-  const limitsAt = (share: number) => [755, 539].map((width) => Math.ceil((width + 1) * share) - 1)
-
-  expect(await readLimits({ ...passed, hasStorybook: false })).toEqual([755, 539])
-  expect(await readLimits(passed)).toEqual(limitsAt(0.74))
-  expect(await readLimits(review)).toEqual(limitsAt(0.54))
-  expect(await readLimits({ ...review, hasStorybook: false })).toEqual(limitsAt(0.8))
-  expect(findLimits(drawCardButton({ state: "review", hasStorybook: true }))).toEqual(limitsAt(0.2))
+it("keeps a 100-story title on one line at 368px unless Storybook also needs space", async () => {
+  const body = await drawCommentCard({ ...review, part: "body", stories: { total: 100, toReview: 100 } }, readSample)
+  const limits = [...body.matchAll(/max-width: (\d+)px/g)].map(([, width]) => Number(width))
+  const wrap = Math.min(...limits)
+  expect(wrap).toBeLessThan(368 * 0.8)
+  expect(wrap).toBeGreaterThan(368 * 0.54)
 })
 
-it("closes the card on the right when no Storybook follows", async () => {
-  expect(await drawCommentCard(review, readSample)).toContain("calc(100% + 20px)")
-  expect(await drawCommentCard({ ...review, hasStorybook: false }, readSample)).toContain("calc(100% - 1px)")
+it("addresses the unlinked margins independently of the button", async () => {
+  for (const part of ["top", "body", "bottom", "gap"] as const) {
+    const card = { ...review, part }
+    expect(parse(describeCommentCard(card))).toEqual(card)
+    expect((await readWords(card)).length > 0).toBe(part === "body")
+  }
+
+  expect(parse(describeCommentCard(review) + "?part=other")).toBeNull()
 })

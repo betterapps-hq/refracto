@@ -32,8 +32,17 @@ import {
 } from "./signIn.ts"
 import { timed, withTimings } from "./timings.ts"
 
-/** The images in Refracto's comments on pull requests. GitHub loads them without signing in. */
+/** GitHub and Azure Repos load public comment images without signing in. */
 const COMMENT_IMAGES = "/comment/"
+
+/** Azure Repos requests external images with crossorigin="anonymous". */
+function commentImage(response: Response): Response {
+  if (response.ok && response.headers.get("content-type")?.startsWith("image/")) {
+    response.headers.set("access-control-allow-origin", "https://dev.azure.com")
+  }
+
+  return response
+}
 
 /** The app's own code. Its page for signing in needs it, too. */
 const APP_CODE = "/assets/"
@@ -232,17 +241,19 @@ export function createDashboard(options: DashboardOptions) {
     }
 
     if (path.startsWith(COMMENT_PICTURES)) {
-      return openCommentPicture(projectId, inProject)
+      return commentImage(await openCommentPicture(projectId, inProject))
     }
 
     if (path.startsWith(COMMENT_CARDS)) {
-      return openCommentCard(inProject)
+      return commentImage(await openCommentCard(inProject))
     }
 
     const isForSigningIn = path === SIGN_IN_PAGE || path === TERMINAL_PAGE || path.startsWith(APP_CODE)
 
     if (path.startsWith(COMMENT_IMAGES) || isForSigningIn) {
-      return openPage(await assets.fetch(new Request(inProject, request)))
+      const asset = openPage(await assets.fetch(new Request(inProject, request)))
+
+      return isForSigningIn ? asset : commentImage(asset)
     }
 
     const isData = path.startsWith(DATA)

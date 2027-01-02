@@ -1,5 +1,6 @@
 import { expect, it } from "vite-plus/test"
 import type { StoryToReview } from "../../contracts/reporter.ts"
+import { drawHeader } from "../commentHeader.ts"
 import {
   describeCapturing,
   describeEnd,
@@ -39,7 +40,7 @@ function readRows(comment: string): string[] {
     .filter((line) => line.startsWith("<tr>"))
     .map((line) =>
       line
-        .replaceAll(/<img [^>]*alt="([^"]*)">/g, "[$1]")
+        .replaceAll(/<img [^>]*alt="([^"]+)">/g, "[$1]")
         .replaceAll("</td><td", "</td> | <td")
         .replaceAll("</th><th", "</th> | <th")
         .replaceAll(/<[^>]+>/g, "")
@@ -59,12 +60,18 @@ function readCard(comment: string): string[][] {
 
 it("starts with a card that leads to the run and to its Storybook, only from its buttons when it has them", () => {
   const run = `${page}/runs/run-1`
-  const storybook = [`${page}/storybooks/run-1/`, `${page}/comment/card-storybook.svg`, "26%", "Open Storybook"]
+
+  const storybook = [
+    `${page}/storybooks/run-1/`,
+    `${page}/comment/card-storybook.svg?part=button`,
+    "24%",
+    "Open Storybook"
+  ]
 
   expect(readCard(drawComment(describeCapturing(subject)))).toEqual([
     [
       run,
-      `${page}/comment/cards/97b93b9/capturing-storybook.svg`,
+      `${page}/comment/cards/97b93b9/capturing-storybook.svg?part=body`,
       "74%",
       "Refracto: Taking pictures. Commit 97b93b9. Open the run."
     ],
@@ -73,7 +80,7 @@ it("starts with a card that leads to the run and to its Storybook, only from its
   expect(readCard(drawComment(describeEnd(subject, { stories: 2 })))).toEqual([
     [
       run,
-      `${page}/comment/cards/97b93b9/passed-0-2-storybook.svg`,
+      `${page}/comment/cards/97b93b9/passed-0-2-storybook.svg?part=body`,
       "74%",
       "Refracto: Nothing to review. Checked 2 stories at 97b93b9. Open the run."
     ],
@@ -82,13 +89,32 @@ it("starts with a card that leads to the run and to its Storybook, only from its
   expect(readCard(drawReview([story("Button", "Primary")], 2))).toEqual([
     [
       "picture",
-      `${page}/comment/cards/97b93b9/review-1-2-storybook.svg`,
+      `${page}/comment/cards/97b93b9/review-1-2-storybook.svg?part=body`,
       "54%",
       "Refracto: 1 of 2 stories to review. Commit 97b93b9."
     ],
-    [run, `${page}/comment/cards/review-button-storybook.svg`, "20%", "Open the review"],
-    [storybook[0], `${page}/comment/card-storybook-review.svg`, "26%", "Open Storybook"]
+    [run, `${page}/comment/cards/review-button-storybook.svg?part=button`, "18%", "Open the review"],
+    [storybook[0], `${page}/comment/card-storybook-review.svg?part=button`, "24%", "Open Storybook"]
   ])
+})
+
+it("keeps padding out of the review and Storybook links on both hosts", () => {
+  const content = describeReview(subject, { stories: 100, storiesToReview: 100, toReview: [] })
+
+  for (const host of ["azure", "github"] as const) {
+    const [top, middle, bottom] = drawHeader(content, host).split("<br>")
+
+    expect(top).toContain("part=top")
+    expect(bottom).toContain("part=bottom")
+    expect([top, bottom].join("")).not.toContain("<a ")
+    const actions = [...middle!.matchAll(/<a href="([^"]+)"><img [^>]+><\/a>/g)]
+    expect(actions.map(([, url]) => url)).toEqual([content.link.url, content.storybookUrl])
+
+    for (const [action] of actions) {
+      expect(action).toContain('height="40"')
+      expect(action).toContain("part=button")
+    }
+  }
 })
 
 it("fills the width without a Storybook", () => {
@@ -97,11 +123,11 @@ it("fills the width without a Storybook", () => {
   expect(readCard(drawComment(describeStopped(closed, "https://github.com/log")))).toEqual([
     [
       "picture",
-      `${page}/comment/cards/97b93b9/stopped.svg`,
+      `${page}/comment/cards/97b93b9/stopped.svg?part=body`,
       "80%",
       "Refracto: This run didn’t finish. Commit 97b93b9."
     ],
-    ["https://github.com/log", `${page}/comment/cards/stopped-button.svg`, "20%", "Open the log"]
+    ["https://github.com/log", `${page}/comment/cards/stopped-button.svg?part=button`, "18%", "Open the log"]
   ])
   expect(readCard(drawComment(describeEnd(closed, null)))).toEqual([
     [

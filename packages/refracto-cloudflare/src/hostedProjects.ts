@@ -100,7 +100,7 @@ export function hostedProjects(options: HostedProjectsOptions) {
       }),
       host,
       objects: files,
-      access: accessByRole({ project, host, members, records }),
+      access: accessByRole({ project, host, members, records, approval: delivery ? "organization" : "repository" }),
       storybooks: site.forProject(place),
       comments,
       reviewers,

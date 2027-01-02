@@ -1,7 +1,8 @@
 # Require visual review in Azure Repos
 
-Use a dedicated Refracto project for one repository and validation pipeline. The existing dashboard login and reviewer
-permissions still apply. Azure sign-in alone doesn't grant review access.
+Use a dedicated Refracto project for one repository and validation pipeline. On the managed dashboard, organization
+admins and reviewers with access to the linked project can approve changes. Reviewers sign in to Refracto. Viewers,
+project guests and people with only Azure repository access cannot approve.
 
 ## Connect the dashboard
 

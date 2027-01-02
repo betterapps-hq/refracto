@@ -97,8 +97,13 @@ async function hire(name: string, organization: string, roleSlug: Role | "audito
 }
 
 /** Both organizations have a run of the same ID, because whoever uploads a run chooses its ID. */
-async function addProject(organizationId: string, name: string, isOpenToEveryone = true): Promise<string> {
-  const place = { host: "forge.example", repositoryId: name, repository: `git/${name}`, folder: "" }
+async function addProject(
+  organizationId: string,
+  name: string,
+  isOpenToEveryone = true,
+  host = "forge.example"
+): Promise<string> {
+  const place = { host, repositoryId: name, repository: `git/${name}`, folder: "" }
   const id = await records.addProject({ organizationId, name, ...place, isOpenToEveryone })
   const objects = projectObjects(r2Binding(bucket), { organization: organizationId, project: id! })
   await runsIn(objects).saveRun({ ...run, title: `A run of ${name}` })
@@ -171,13 +176,34 @@ const forge: RepositoryHost = {
 }
 
 /** Each has its own memory, as each of the computers that the Worker runs on. */
-function openDashboard() {
+function openDashboard(azureId?: string) {
   const objects = r2Binding(bucket)
 
   const members = workosMembers(workos)
   const hosts = new Map([[forge.address, forge]])
 
+  if (azureId) {
+    hosts.set("dev.azure.com", { ...forge, address: "dev.azure.com", readAccess: async () => null })
+  }
+
   const projects = hostedProjects({
+    ...(azureId && {
+      azure: {
+        projectId: azureId,
+        hookSecret: "test",
+        artifact: "refracto",
+        dashboardUrl: ORIGIN + "/projects/" + azureId,
+        project: {
+          organization: "contoso",
+          project: "shop",
+          repository: "azure",
+          pipeline: 3,
+          publisherId: "bot",
+          targetBranch: "main",
+          readToken: async () => "test"
+        }
+      }
+    }),
     hideAddress: fingerprintWith("only-for-this-test"),
     objects,
     records,
@@ -268,6 +294,21 @@ async function askWhyNot(name: string, project: string) {
 
   return { status: answer.status, ...(await answer.json()) }
 }
+
+it("only lets authorized organization members approve Azure reviews without a repository connection", async () => {
+  const id = await addProject(contoso, "azure", true, "dev.azure.com")
+  const other = await addProject(contoso, "unbound", true, "dev.azure.com")
+  dashboard = openDashboard(id)
+  unconnected.add("bob")
+  await records.inviteGuest(id, emailOf("kim"), "reviewer")
+
+  expect(await approve("cleo", id)).toBe(403)
+  expect(await approve("eve", id)).toBe(404)
+  expect(await approve("kim", id)).toBe(404)
+  expect(await approve("bob", other)).toBe(403)
+  expect(await approve("bob", shop)).toBe(403)
+  expect(await approve("bob", id)).toBe(200)
+})
 
 beforeEach(async () => {
   const roles = ["admin", "reviewer", "viewer", "auditor"].map((slug) => ({ slug, name: slug }))

@@ -43,6 +43,8 @@ const MOST_KEPT = 12
  * stories of each kind it has, so a decision only reads the pages that it changes.
  */
 export interface SavedRun extends PageOwner, Pick<RunFacts, "environmentChange"> {
+  /** The run remains reviewable as history, but cached sizes no longer prove that the images exist. */
+  picturesExpired?: boolean
   changes: PageRef | null
   settled: PageRef | null
   /** One line for each story in `changes`, in the same order. */
@@ -339,7 +341,8 @@ export function openSavedRun(objects: ObjectStore, saved: SavedRun, { mostKept =
     }
 
     const page = await pages.read<RunPage>(hash)
-    const found = { page, slice: toSlice(saved, page, times) }
+    const slice = toSlice(saved, page, times)
+    const found = { page, slice: saved.picturesExpired ? omit(slice, ["pictureSizes"]) : slice }
 
     if (kept.size < mostKept) {
       kept.set(hash, found)
@@ -517,10 +520,16 @@ function openLines(pages: Pages, saved: SavedRun): RunLines {
         return isInside
       }
 
-      yield* mapAhead(pages.list(lines, isWanted), async (ref) => ({
-        start: starts.get(ref)!,
-        page: await pages.read<LinePage>(ref.hash)
-      }))
+      yield* mapAhead(pages.list(lines, isWanted), async (ref) => {
+        const page = await pages.read<LinePage>(ref.hash)
+
+        return {
+          start: starts.get(ref)!,
+          page: saved.picturesExpired
+            ? { ...page, lines: page.lines.map((line) => ({ ...line, picture: null })) }
+            : page
+        }
+      })
     },
     async readChangesSince(version) {
       const earlier = await pages.findList(version)

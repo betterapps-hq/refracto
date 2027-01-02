@@ -4,7 +4,6 @@ import path from "node:path"
 import { projectFiles, projectObjects } from "@better-apps/refracto/adapters/projectObjects"
 import { ASSETS, manifestKey } from "@better-apps/refracto/adapters/storybookKeys"
 import type { ObjectStore } from "@better-apps/refracto/contracts/objectStore"
-import { RetentionPolicy } from "@better-apps/refracto/retentionPolicy"
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test"
 import { memoryBucket } from "./fixtures/memoryBucket.ts"
 import { r2Binding } from "./r2Binding.ts"
@@ -143,19 +142,6 @@ it("keeps one complete deployment per PR even after failed and out-of-order uplo
   expect(await objects.list("storybooks/run-2/", 10)).toEqual([])
   expect(await objects.list("storybooks/run-9/", 10)).toEqual([])
   expect(await site.has("run-10")).toBe(true)
-  expect(await site.has("run-3")).toBe(true)
-})
-
-it("keeps the configured number of finished previews in run order", async () => {
-  const directory = await mkdtemp(path.join(tmpdir(), "refracto-"))
-  onTestFinished(() => rm(directory, { recursive: true }))
-  await writeFile(path.join(directory, "index.html"), "ready")
-  const site = storybooksIn(r2Binding(memoryBucket()), {}, new RetentionPolicy({ openPreviews: 2 }))
-  await site.save("run-1", directory, 7)
-  await site.save("run-3", directory, 7)
-  expect(await site.save("run-2", directory, 7)).toBe("superseded")
-  expect(await site.has("run-1")).toBe(false)
-  expect(await site.has("run-2")).toBe(true)
   expect(await site.has("run-3")).toBe(true)
 })
 

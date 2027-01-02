@@ -2,9 +2,9 @@
 
 The trusted publisher uses `projectFiles` to scope writes and deletions to one project. Each PR points to its latest
 working Storybook. The publisher stores each distinct asset once per project, even when two files have different names.
-It publishes a manifest mapping paths to hashes after all assets arrive, then removes manifests beyond the configured
-limit. A late upload cannot replace a newer deployment. A failed build leaves the previous link working. A historical
-link never opens the wrong revision. Runs without a verified PR number stay outside PR cleanup.
+It publishes a manifest mapping paths to hashes after all assets arrive, then removes the previous PR manifest. A late
+upload cannot replace a newer deployment. A failed build leaves the previous link working. A historical link never opens
+the wrong revision. Runs without a verified PR number stay outside PR cleanup.
 
 Files are hashed before compression. Each upload checks the project's asset list, so a missing asset is uploaded again.
 The existing maintenance job removes unreferenced assets during its quiet window after rechecking the manifests.
@@ -17,36 +17,35 @@ environment variables to a self-hosted process. [RetentionPolicy](../refracto/sr
 validates all limits. Read them with `RetentionPolicy.fromEnvironment(process.env).limits`. An empty variable uses the
 default. All values are whole numbers.
 
-| Variable                       | Policy field        | What it controls                                                    |
-| ------------------------------ | ------------------- | ------------------------------------------------------------------- |
-| `REFRACTO_RETENTION_DAYS`      | `historyDays`       | Days to keep older open PR runs from their start time.              |
-| `REFRACTO_OPEN_PR_RUNS`        | `openRuns`          | Minimum number of recent complete runs to protect per open PR.      |
-| `REFRACTO_OPEN_PR_PREVIEWS`    | `openPreviews`      | Number of recent working Storybook previews to keep per open PR.    |
-| `REFRACTO_CLOSED_PR_DAYS`      | `closedDays`        | Days to keep reports and screenshots after closing or merging a PR. |
-| `REFRACTO_CLOSED_PREVIEW_DAYS` | `closedPreviewDays` | Days to keep PR Storybooks after closing or merging.                |
-| `REFRACTO_ARTIFACT_DAYS`       | `artifactDays`      | Days GitHub keeps temporary Storybook and capture artifacts.        |
-| `REFRACTO_VERIFIED_DAYS`       | `verifiedDays`      | Days GitHub keeps verified capture results for reuse.               |
+| Variable                       | Policy field        | What it controls                                               |
+| ------------------------------ | ------------------- | -------------------------------------------------------------- |
+| `REFRACTO_HISTORY_MONTHS`      | `historyMonths`     | Calendar months to keep run metadata and approval history.     |
+| `REFRACTO_RETENTION_DAYS`      | `historyDays`       | Days to keep older screenshots on open PRs.                    |
+| `REFRACTO_OPEN_PR_RUNS`        | `openRuns`          | Minimum number of recent complete runs to protect per open PR. |
+| `REFRACTO_CLOSED_PR_DAYS`      | `closedDays`        | Days to keep screenshots after closing or merging a PR.        |
+| `REFRACTO_CLOSED_PREVIEW_DAYS` | `closedPreviewDays` | Days to keep PR Storybooks after closing or merging.           |
+| `REFRACTO_ARTIFACT_DAYS`       | `artifactDays`      | Days GitHub keeps temporary Storybook and capture artifacts.   |
+| `REFRACTO_VERIFIED_DAYS`       | `verifiedDays`      | Days GitHub keeps verified capture results for reuse.          |
 
 The two closed PR limits allow zero for removal at the next cleanup. Other limits must be positive. GitHub artifact
 limits apply in the repository running the Action or reusable workflow and must fit its artifact policy. They apply even
 when scheduled R2 cleanup is off.
 
-Set `REFRACTO_OPEN_PR_PREVIEWS` on both the dashboard and the maintenance job. Redeploy the dashboard after changing it.
-Publishing retires older manifests as soon as a new preview succeeds. The most recent working preview and its run
-survive failed uploads. A closed PR preview keeps its backing run until the preview expires.
+By default the dashboard keeps runs, reviewer names, decisions and timestamps for 12 calendar months from the run's
+start time. At expiry, maintenance removes the record, its indexes, unshared result pages and cached database rows. The
+latest complete run and the run behind the working preview of an open PR stay available even after that deadline.
 
-- For merged PRs, keep run history until main has a complete run for the exact merge commit.
-- Keep main runs, approved baseline files and images they name. Images and result pages are shared by hash. Only delete
-  files belonging to expired runs once no retained run or main baseline needs them.
-- Before removing a run, save an `audit/<PR>/<run>.json` record if it has new, changed or removed visuals. It records
-  the commit author, story and mode, before and after hashes, decisions and available reviewers. A run-level review is
-  distinct from a person's explicit decision on an image. Author information identifies the tested commit. It cannot
-  prove who first introduced a regression. Unreferenced candidate images can expire. Audit records have no automatic
-  expiration.
+- An open PR has one Storybook. A successful upload immediately replaces the previous preview. Failed or late uploads
+  leave the newest working preview in place.
+- The latest complete run keeps its screenshots. Older open PR captures expire after 30 days from each run's start.
+- At the next cleanup after merge or closure, the PR preview and unshared screenshots expire. The run and its review
+  remain in the dashboard until the history deadline.
+- Baseline manifests and the images they reference never expire. Other retained runs also protect shared images. The
+  project's stable Storybook is independent of PR cleanup.
 
-Use the job only with a single publisher and a quiet maintenance window. It checks the capture and publishing workflows,
-run versions and PR closure before deletion. External writers need separate coordination. Keep the R2 credentials in the
-trusted job. The dashboard's database summaries and GitHub Actions artifacts and caches have separate lifetimes.
+Run maintenance only during a quiet window with one publisher. It rechecks active workflows, PR state, stored runs and
+baseline versions before deleting files. The hosted job uses the dashboard's Cloudflare environment to clear outdated D1
+cache entries and scoped bucket credentials to remove expired objects. It stays off until explicitly enabled.
 
 ## Differences
 

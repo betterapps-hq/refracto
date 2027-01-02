@@ -5,7 +5,6 @@ import { projectFiles, type ProjectPlace } from "../adapters/projectObjects.ts"
 import { ASSETS, manifestKey } from "../adapters/storybookKeys.ts"
 import type { DeletableObjects } from "../contracts/objectStore.ts"
 import type { RepositoryHost } from "../contracts/repositoryHost.ts"
-import { RetentionPolicy } from "../retentionPolicy.ts"
 import { findWorkflowRun } from "../workflowRunId.ts"
 import { receiveStorybook } from "./receiveStorybook.ts"
 import { isBaselineKey } from "./storedBaselines.ts"
@@ -35,8 +34,7 @@ export function publishing(
   objects: DeletableObjects,
   find: (id: string | null) => Promise<Target | null>,
   farmAddress: string | undefined,
-  verify: RepositoryHost["checkProof"],
-  policy = new RetentionPolicy()
+  verify: RepositoryHost["checkProof"]
 ) {
   return async (request: Request): Promise<Response | null> => {
     const url = new URL(request.url)
@@ -119,7 +117,7 @@ export function publishing(
           return reply(400)
         }
 
-        return reply((await publishPreview(files, number.data, run, policy)) === "superseded" ? 202 : 204)
+        return reply((await publishPreview(files, number.data, run)) === "superseded" ? 202 : 204)
       }
 
       const limit = z.coerce.number().int().min(1).max(1000).safeParse(params.get("limit"))

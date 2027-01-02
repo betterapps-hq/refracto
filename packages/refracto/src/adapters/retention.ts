@@ -1,75 +1,25 @@
 import { isEqual } from "es-toolkit"
 import type { DeletableObjects, ObjectStore } from "../contracts/objectStore.ts"
-import type { RunRecord, StoryResult } from "../contracts/runRecord.ts"
 import { listPictures } from "../listPictures.ts"
 import { RetentionPolicy, type HistoryState } from "../retentionPolicy.ts"
-import { findLooks } from "../review/local/findPictures.ts"
 import type { RunPage } from "../runPage.ts"
 import { nameFor, RUNS, runIndexes, runsIn, STARTED } from "./objectStorage.ts"
 import { PAGES, pagesIn, type PageRef } from "./pageTree.ts"
 import type { SavedRun } from "./savedRun.ts"
+import { manifestKey } from "./storybookKeys.ts"
 
 const all = Number.MAX_SAFE_INTEGER
 
 type Options = {
   policy: RetentionPolicy
   now: number
-  baselines: ReadonlySet<string>
+  baselines: () => Promise<ReadonlySet<string>>
   pullRequest: (number: number) => Promise<HistoryState>
   /** Recheck the trusted publisher immediately before committing the plan. */
   isIdle: () => Promise<boolean>
+  invalidate?: (ids: readonly string[]) => Promise<void>
   hasPreview: (id: string) => Promise<boolean>
   removePreview: (number: number, id: string) => Promise<void>
-}
-
-function auditChange(result: StoryResult, run: RunRecord) {
-  const { key, outcome, decisions } = result
-
-  if (outcome.status === "failed" || (outcome.status === "captured" && outcome.visual.status === "unchanged")) {
-    return []
-  }
-
-  const { before, after } = findLooks(result)
-
-  const reviewers = run.answers?.flatMap(({ reviewer, personId, submittedAt, decisions: own }) => {
-    const decision = own[key]?.image
-
-    return decision ? [{ reviewer, personId, submittedAt, decision }] : []
-  })
-
-  return [{ key, before: before?.image ?? null, after: after?.image ?? null, decision: decisions.image, reviewers }]
-}
-
-/** Only keep evidence about visually changed stories. The source commit author comes from the trusted workflow event. */
-async function archive(objects: ObjectStore, run: RunRecord) {
-  const changes = run.results.flatMap((result) => auditChange(result, run))
-
-  if (!changes.length) {
-    return
-  }
-
-  const { id, commit, pullRequest, review, earlyApprovals } = run
-  const started = await runsIn(objects).started.load(id)
-
-  const evidence = {
-    id,
-    commit,
-    pullRequest: pullRequest!.number,
-    author: started?.author ?? null,
-    review: review && { reviewer: review.reviewer, submittedAt: review.submittedAt },
-    earlyApprovals: earlyApprovals?.map(({ reviewer, submittedAt }) => ({ reviewer, submittedAt })),
-    changes
-  }
-
-  const saved = await objects.write(
-    `audit/${pullRequest!.number}/${id}.json`,
-    new TextEncoder().encode(JSON.stringify(evidence)),
-    { contentType: "application/json" }
-  )
-
-  if (!saved) {
-    throw new Error("Could not archive the review.")
-  }
 }
 
 /** Visit each shared page once per set. Only result pages contain image references. */
@@ -120,11 +70,14 @@ function references(objects: ObjectStore) {
 
 /** Run in a quiet maintenance window with no concurrent publishers. Never sweep arbitrary unreferenced bucket objects. */
 export async function pruneHistory(objects: DeletableObjects, options: Options) {
-  const snapshot = async () => Promise.all([objects.list(RUNS, all), objects.list(STARTED, all)])
+  const snapshot = async () =>
+    Promise.all([objects.list(RUNS, all), objects.list(STARTED, all), objects.list("baselines/", all)])
+
   const initial = await snapshot()
+  const baselines = await options.baselines()
   const records = runsIn(objects)
   const heads = new Map<string, SavedRun>()
-  const main = new Set<string>()
+  const versions = new Map<string, string>()
 
   for (const { key } of initial[0]) {
     const file = await objects.read(key)
@@ -141,35 +94,41 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
     }
 
     heads.set(head.id, saved)
-
-    if (RetentionPolicy.isOnMain(head) && !head.onlyStories && !head.pullRequest) {
-      main.add(head.commit)
-    }
+    versions.set(head.id, file.version)
   }
 
   const expired = new Set<string>()
+  const retiring = new Set<string>()
   const previews = new Map<string, number>()
   const states = new Map<number, HistoryState>()
   const runs = new Map<number, number>()
-  const previewsByPr = new Map<number, number>()
+  const workingPreviews = new Set<number>()
   const ids = new Set([...heads.keys(), ...(await records.started.listIds(all))])
 
   for (const id of [...ids].sort(RetentionPolicy.compareRuns).reverse()) {
     const head = heads.get(id)?.head
+    const started = await records.started.load(id)
+    const run = started ?? head
 
-    if (head && (RetentionPolicy.isOnMain(head) || !head.pullRequest || head.onlyStories)) {
+    if (!run || (!head && !started?.hasStopped)) {
       continue
     }
 
-    const started = await records.started.load(id)
-    const number = started?.pullRequest?.number
-
     if (
-      !started ||
-      !number ||
-      RetentionPolicy.isOnMain(started) ||
-      (head && (head.pullRequest?.number !== number || head.commit !== started.commit))
+      head &&
+      started &&
+      (head.pullRequest?.number !== started.pullRequest?.number || head.commit !== started.commit)
     ) {
+      continue
+    }
+
+    const number = run.pullRequest?.number
+
+    if (!number || RetentionPolicy.isOnMain(run)) {
+      if (options.policy.historyExpired(run.startedAt, options.now)) {
+        expired.add(id)
+      }
+
       continue
     }
 
@@ -180,33 +139,49 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
     const decision = options.policy.decide(
       {
         pullRequest: state,
-        startedAt: started.startedAt,
-        mainCommits: main,
-        runIndex: head ? nextIndex(runs, number) : null,
-        previewIndex: hasPreview ? nextIndex(previewsByPr, number) : null
+        startedAt: run.startedAt,
+        runIndex: head && !head.onlyStories ? nextIndex(runs, number) : null,
+        isLatestPreview: hasPreview && !workingPreviews.has(number)
       },
       options.now
     )
 
-    if (decision.removePreview && (hasPreview || started.hasStopped || decision.removeRun)) {
+    if (hasPreview) {
+      workingPreviews.add(number)
+    }
+
+    if (decision.removePreview && (hasPreview || decision.removeRun)) {
       previews.set(id, number)
     }
 
-    if (decision.removeRun && (head || started.hasStopped)) {
+    if (decision.removeRun) {
       expired.add(id)
+    } else if (decision.removePictures && head && !heads.get(id)?.picturesExpired) {
+      retiring.add(id)
     }
   }
 
-  if (!expired.size && !previews.size) {
+  if (!expired.size && !retiring.size && !previews.size) {
     return
   }
 
+  // History still owns result pages, including decisions, but no longer pins image bytes.
   const keep = references(objects)
+  const history = references(objects)
+  const archived = references(objects)
   const remove = references(objects)
 
-  if (expired.size) {
+  if (expired.size || retiring.size) {
     for (const [id, saved] of heads) {
-      await (expired.has(id) ? remove : keep).add(saved)
+      if (expired.has(id)) {
+        await remove.add(saved)
+      } else if (saved.picturesExpired) {
+        await archived.add(saved)
+      } else if (retiring.has(id)) {
+        await history.add(saved)
+      } else {
+        await keep.add(saved)
+      }
     }
   }
 
@@ -215,7 +190,7 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
   }
 
   for (const [number, state] of states) {
-    if (state.state !== "open" && !isEqual(state, await options.pullRequest(number))) {
+    if (!isEqual(state, await options.pullRequest(number))) {
       return
     }
   }
@@ -224,17 +199,35 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
     await options.removePreview(number, id)
   }
 
-  for (const id of expired) {
-    const run = await records.loadRun(id)
+  // Removing old Storybooks can take minutes. A new run may now share a candidate.
+  if ((!expired.size && !retiring.size) || !isEqual(initial, await snapshot()) || !(await options.isIdle())) {
+    return
+  }
 
-    if (run) {
-      await archive(objects, run)
+  const unused = [...remove.keys].filter(
+    (key) => !keep.keys.has(key) && !history.keys.has(key) && !archived.keys.has(key)
+  )
+
+  for (const hash of new Set([...remove.images, ...history.images])) {
+    if (/^[a-f0-9]{64}$/.test(hash) && !baselines.has(hash) && !keep.images.has(hash)) {
+      unused.push(`images/${hash}.png`, `previews/${hash}.webp`)
     }
   }
 
-  // Uploading the audit and removing old Storybooks can take minutes. A new run may now share a candidate.
-  if (!expired.size || !isEqual(initial, await snapshot()) || !(await options.isIdle())) {
-    return
+  await options.invalidate?.([...expired, ...retiring])
+
+  for (const id of retiring) {
+    const saved = heads.get(id)!
+    const bytes = new TextEncoder().encode(JSON.stringify({ ...saved, picturesExpired: true }))
+
+    const written = await objects.write(RUNS + nameFor(id), bytes, {
+      contentType: "application/json",
+      replaces: versions.get(id)!
+    })
+
+    if (!written) {
+      return
+    }
   }
 
   for (const id of expired) {
@@ -244,15 +237,11 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
       await objects.delete(runIndexes(head))
     }
 
-    await objects.delete([RUNS + nameFor(id), STARTED + nameFor(id)])
-  }
-
-  const unused = [...remove.keys].filter((key) => !keep.keys.has(key))
-
-  for (const hash of remove.images) {
-    if (/^[a-f0-9]{64}$/.test(hash) && !options.baselines.has(hash) && !keep.images.has(hash)) {
-      unused.push(`images/${hash}.png`, `previews/${hash}.webp`)
+    if (id !== "production" && !previews.has(id) && /^[\w-]+$/.test(id)) {
+      unused.push(manifestKey(id))
     }
+
+    await objects.delete([RUNS + nameFor(id), STARTED + nameFor(id)])
   }
 
   await objects.delete(unused)

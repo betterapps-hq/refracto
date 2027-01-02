@@ -17,6 +17,7 @@ jobs:
       github.ref == 'refs/heads/main' && vars.REFRACTO_ADDRESS != '' && vars.REFRACTO_PRUNE == 'true'
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    environment: refracto
     steps:
       - uses: actions/checkout@v7
         with:
@@ -29,16 +30,23 @@ jobs:
       - run: pnpm install --frozen-lockfile --filter "@better-apps/refracto-cloudflare..."
       - name: Maintain hosted PR history
         env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.REFRACTO_CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.REFRACTO_R2_ACCOUNT_ID }}
           GITHUB_TOKEN: ${{ github.token }}
           REFRACTO_PRUNE: ${{ vars.REFRACTO_PRUNE }}
+          REFRACTO_HISTORY_MONTHS: ${{ vars.REFRACTO_HISTORY_MONTHS }}
           REFRACTO_RETENTION_DAYS: ${{ vars.REFRACTO_RETENTION_DAYS }}
           REFRACTO_CLOSED_PR_DAYS: ${{ vars.REFRACTO_CLOSED_PR_DAYS }}
           REFRACTO_CLOSED_PREVIEW_DAYS: ${{ vars.REFRACTO_CLOSED_PREVIEW_DAYS }}
           REFRACTO_OPEN_PR_RUNS: ${{ vars.REFRACTO_OPEN_PR_RUNS }}
-          REFRACTO_OPEN_PR_PREVIEWS: ${{ vars.REFRACTO_OPEN_PR_PREVIEWS }}
           REFRACTO_CLI_ADDRESS: ${{ vars.REFRACTO_CLI_ADDRESS }}
           R2_BUCKET: ${{ vars.REFRACTO_R2_BUCKET }}
           R2_ACCOUNT_ID: ${{ secrets.REFRACTO_R2_ACCOUNT_ID }}
           R2_ACCESS_KEY_ID: ${{ secrets.REFRACTO_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.REFRACTO_R2_SECRET_ACCESS_KEY }}
-        run: node packages/refracto-cloudflare/maintainHistory.ts
+        working-directory: packages/refracto-cloudflare
+        run: |
+          database=$(pnpm exec cf d1 list --name refracto --fields uuid --fields name |
+            jq -er 'map(select(.name == "refracto")) | select(length == 1) | .[0].uuid')
+          echo "::add-mask::$database"
+          REFRACTO_DATABASE_ID="$database" pnpm exec node maintainHistory.ts

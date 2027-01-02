@@ -2,6 +2,7 @@ import { expect, it, vi } from "vite-plus/test"
 import type { RunRecord } from "../contracts/runRecord.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
 import { createResult, createRun } from "../fixtures/results.ts"
+import { baselineImages, storedBaselines } from "../project/storedBaselines.ts"
 import { RetentionPolicy } from "../retentionPolicy.ts"
 import { imagesIn, runsIn } from "./objectStorage.ts"
 import { pruneHistory } from "./retention.ts"
@@ -45,15 +46,19 @@ const same = createResult({
   }
 })
 
-function setup() {
+async function setup() {
   const objects = memoryObjects()
   const records = runsIn(objects)
+  await storedBaselines(objects).updateBaselines(createRun([]), [
+    { key: "button--save/default@chrome", from: null, to: { image: baseline, violations: {} } }
+  ])
   const previews = new Set<string>()
 
   const options: Parameters<typeof pruneHistory>[1] = {
     policy: new RetentionPolicy(),
     now: Date.parse("2026-04-01"),
-    baselines: new Set([baseline]),
+    baselines: () => baselineImages(objects),
+    invalidate: vi.fn<(ids: readonly string[]) => Promise<void>>().mockResolvedValue(undefined),
     isIdle: async () => true,
     pullRequest: async () => ({ state: "open" }),
     hasPreview: async (id) => previews.has(id),
@@ -82,7 +87,8 @@ function setup() {
 }
 
 it("pins the latest run and latest working preview independently even for a dormant PR", async () => {
-  const { records, previews, save, prune } = setup()
+  const { records, previews, save, prune, options } = await setup()
+  options.now = Date.parse("2028-01-01")
   await save("2026-01-01")
   await save("2026-01-02")
   await save("2026-01-03")
@@ -96,7 +102,7 @@ it("pins the latest run and latest working preview independently even for a dorm
 })
 
 it("purges expired changes while shared images, baseline images and reviewer evidence survive", async () => {
-  const { objects, records, previews, save, prune } = setup()
+  const { objects, records, previews, save, prune, options } = await setup()
   const images = imagesIn(objects)
 
   for (const hash of [current, gone, baseline]) {
@@ -108,6 +114,7 @@ it("purges expired changes while shared images, baseline images and reviewer evi
   const review = { reviewer, submittedAt: "2026-01-01", note: "fine" }
   await save("2026-01-01", 7, {
     results: [changed, same],
+    pictureSizes: { [gone]: [100, 80] },
     review,
     answers: [
       { ...review, personId: "grace", verdict: "approved", decisions: { [changed.key]: { image: "accepted" } } }
@@ -118,39 +125,56 @@ it("purges expired changes while shared images, baseline images and reviewer evi
   await prune()
   await prune()
   expect(previews).toEqual(new Set(["2026-03-16"]))
-  expect(await records.listIds(10, { branch: "buttons" })).toEqual(["2026-03-16", "2026-03-15"])
+  expect(await records.listIds(10, { branch: "buttons" })).toEqual(["2026-03-16", "2026-03-15", "2026-01-01"])
   expect(await images.read(current)).not.toBeNull()
   expect(await images.read(baseline)).not.toBeNull()
   expect(await images.read(gone)).toBeNull()
   expect(await images.previews.read(gone)).toBeNull()
-  const audit = await objects.read("audit/7/2026-01-01.json")
-  expect(JSON.parse(new TextDecoder().decode(audit!.bytes))).toMatchObject({
-    author: { name: "Ada Kowalski" },
-    commit: "2026-01-01",
-    review: { reviewer },
-    changes: [
-      { key: changed.key, before: baseline, after: gone, reviewers: [{ personId: "grace", decision: "accepted" }] }
-    ]
-  })
+  const retained = await records.loadRun("2026-01-01")
+  expect(retained?.review).toMatchObject({ reviewer, submittedAt: review.submittedAt })
+  expect(retained?.answers?.[0]?.decisions[changed.key]?.image).toBe("accepted")
+  expect(retained?.pictureSizes?.[gone]).toBeUndefined()
+  expect(options.invalidate).toHaveBeenCalledWith(["2026-01-01"])
+  options.now = Date.parse("2027-01-01")
+  await prune()
+  expect(await records.loadRun("2026-01-01")).toBeNull()
+  expect(await images.read(baseline)).not.toBeNull()
+  expect(await images.read(current)).not.toBeNull()
 })
 
-it("waits for the exact main commit after merge, then removes even the latest PR run", async () => {
-  const { save, prune, records, options, previews } = setup()
-  await save("2026-03-31")
+it("removes merged PR images and the preview while approvals remain in the run list until the anniversary", async () => {
+  const { objects, save, prune, records, options, previews } = await setup()
+  const images = imagesIn(objects)
+  await images.write(gone, new Uint8Array([1]))
+  const review = { reviewer: { name: "Grace", email: "grace@example.com" }, submittedAt: "2026-03-31", note: "fine" }
+  await save("2026-03-31", 7, { results: [changed], review })
   options.pullRequest = async () => ({ state: "merged", closedAt: "2026-03-31T00:00:00Z", commit: "merge" })
-  await records.saveRun({ ...createRun([same]), id: "other", commit: "other" })
   await prune()
   expect(previews.size).toBe(0)
-  expect(await records.loadRun("2026-03-31")).not.toBeNull()
-  await records.saveRun({ ...createRun([same]), id: "main", commit: "merge" })
+  expect(await images.read(gone)).toBeNull()
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-03-31"])
+  expect((await records.loadRun("2026-03-31"))?.review).toEqual(review)
+  options.now = Date.parse("2027-03-31")
   await prune()
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual([])
   expect(await records.loadRun("2026-03-31")).toBeNull()
-  expect((await records.loadRun("main"))?.results[0]?.key).toBe(same.key)
+  expect(await objects.list("audit/", 10)).toEqual([])
+})
+
+it("retires old main metadata without deleting the stable Storybook", async () => {
+  const { objects, records, prune, options } = await setup()
+  await records.saveRun({ ...createRun([same]), id: "main-1" })
+  await objects.write("storybooks/production/manifest.json", new Uint8Array([1]), { contentType: "application/json" })
+  options.now = Date.parse("2027-01-01")
+  await prune()
+  expect(await records.loadRun("main-1")).toBeNull()
+  expect(await objects.has("storybooks/production/manifest.json")).toBe(true)
 })
 
 it("abandons deletion while publishing, on reopening, or if a review changed underneath it", async () => {
-  const { save, prune, records, options, previews } = setup()
+  const { save, prune, records, options, previews } = await setup()
   await save("2026-03-31")
+  options.now = Date.parse("2027-04-01")
   options.pullRequest = async () => ({ state: "closed", closedAt: "2026-03-31T00:00:00Z" })
   options.isIdle = async () => false
   await prune()
@@ -176,8 +200,9 @@ it("abandons deletion while publishing, on reopening, or if a review changed und
 })
 
 it("protects recent completed runs and previews separately for each open PR", async () => {
-  const { save, options, records, previews, prune } = setup()
-  options.policy = new RetentionPolicy({ openRuns: 2, openPreviews: 2 })
+  const { save, options, records, previews, prune } = await setup()
+  options.policy = new RetentionPolicy({ openRuns: 2 })
+  options.now = Date.parse("2027-04-01")
 
   for (const id of ["2026-01-01", "2026-01-02", "2026-01-03", "2026-01-04"]) {
     await save(id)
@@ -186,12 +211,12 @@ it("protects recent completed runs and previews separately for each open PR", as
   previews.delete("2026-01-04")
   await save("2026-01-05", 8)
   await prune()
-  expect(previews).toEqual(new Set(["2026-01-02", "2026-01-03", "2026-01-05"]))
-  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-01-04", "2026-01-03", "2026-01-02"])
+  expect(previews).toEqual(new Set(["2026-01-03", "2026-01-05"]))
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-01-04", "2026-01-03"])
 })
 
 it("retains the backing run until a longer closed preview grace period ends", async () => {
-  const { save, options, records, previews, prune } = setup()
+  const { save, options, records, previews, prune } = await setup()
   options.policy = new RetentionPolicy({ closedDays: 1, closedPreviewDays: 3 })
   await save("2026-03-01")
   await save("2026-03-02")
@@ -199,9 +224,9 @@ it("retains the backing run until a longer closed preview grace period ends", as
   options.pullRequest = async () => ({ state: "closed", closedAt: "2026-03-30T00:00:00Z" })
   await prune()
   expect(previews.has("2026-03-02")).toBe(true)
-  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-03-02"])
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-03-02", "2026-03-01"])
   options.now = Date.parse("2026-04-02T00:00:00Z")
   await prune()
   expect(previews.size).toBe(0)
-  expect(await records.listIds(10, { pullRequest: 7 })).toEqual([])
+  expect(await records.listIds(10, { pullRequest: 7 })).toEqual(["2026-03-02", "2026-03-01"])
 })

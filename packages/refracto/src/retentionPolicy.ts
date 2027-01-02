@@ -5,11 +5,11 @@ const DAY = 86_400_000
 
 const settings = z
   .object({
+    historyMonths: z.int().positive().default(12),
     historyDays: z.int().positive().default(30),
     closedDays: z.int().nonnegative().default(0),
     closedPreviewDays: z.int().nonnegative().default(0),
     openRuns: z.int().positive().default(1),
-    openPreviews: z.int().positive().default(1),
     artifactDays: z.int().positive().default(3),
     verifiedDays: z.int().positive().default(7)
   })
@@ -24,8 +24,7 @@ type Revision = {
   pullRequest: HistoryState
   startedAt: string
   runIndex: number | null
-  previewIndex: number | null
-  mainCommits: ReadonlySet<string>
+  isLatestPreview: boolean
 }
 
 /** A deployment supplies retention limits once. The policy only needs facts about a run, never storage or a clock. */
@@ -54,37 +53,51 @@ export class RetentionPolicy {
     }
 
     return new RetentionPolicy({
+      historyMonths: integer("REFRACTO_HISTORY_MONTHS"),
       historyDays: integer("REFRACTO_RETENTION_DAYS"),
       closedDays: integer("REFRACTO_CLOSED_PR_DAYS"),
       closedPreviewDays: integer("REFRACTO_CLOSED_PREVIEW_DAYS"),
       openRuns: integer("REFRACTO_OPEN_PR_RUNS"),
-      openPreviews: integer("REFRACTO_OPEN_PR_PREVIEWS"),
       artifactDays: integer("REFRACTO_ARTIFACT_DAYS"),
       verifiedDays: integer("REFRACTO_VERIFIED_DAYS")
     })
   }
 
-  retainedPreviews(ids: readonly string[]) {
-    return ids.toSorted(RetentionPolicy.compareRuns).reverse().slice(0, this.limits.openPreviews)
+  static latestPreview(ids: readonly string[]) {
+    return ids.toSorted(RetentionPolicy.compareRuns).at(-1)
   }
 
-  decide({ pullRequest, startedAt, runIndex, previewIndex, mainCommits }: Revision, now: number) {
-    const { historyDays, closedDays, closedPreviewDays, openRuns, openPreviews } = this.limits
+  /** Expire on the same UTC date, or the last day of a shorter month. */
+  historyExpired(startedAt: string, now: number) {
+    const end = new Date(startedAt)
+    const date = end.getUTCDate()
+    end.setUTCMonth(end.getUTCMonth() + this.limits.historyMonths + 1, 0)
+    end.setUTCDate(Math.min(date, end.getUTCDate()))
+
+    return end.getTime() <= now
+  }
+
+  decide({ pullRequest, startedAt, runIndex, isLatestPreview }: Revision, now: number) {
+    const { historyDays, closedDays, closedPreviewDays, openRuns } = this.limits
+    const expired = this.historyExpired(startedAt, now)
 
     if (pullRequest.state === "open") {
-      const expired = Date.parse(startedAt) <= now - historyDays * DAY
+      const old = Date.parse(startedAt) <= now - historyDays * DAY
       const keepRun = runIndex !== null && runIndex < openRuns
-      const keepPreview = previewIndex !== null && previewIndex < openPreviews
 
-      return { removeRun: expired && !keepRun && !keepPreview, removePreview: !keepPreview }
+      return {
+        removeRun: expired && !keepRun && !isLatestPreview,
+        removePictures: (old || expired) && !keepRun,
+        removePreview: !isLatestPreview
+      }
     }
 
-    const promoted = pullRequest.state === "closed" || mainCommits.has(pullRequest.commit)
     const closed = Date.parse(pullRequest.closedAt)
-    const removePreview = closed <= now - closedPreviewDays * DAY
-    // A preview needs its run metadata until maintenance can remove the manifest.
-    const removeRun = promoted && closed <= now - closedDays * DAY && (previewIndex === null || removePreview)
 
-    return { removeRun, removePreview }
+    return {
+      removeRun: expired,
+      removePictures: expired || closed <= now - closedDays * DAY,
+      removePreview: expired || closed <= now - closedPreviewDays * DAY
+    }
   }
 }

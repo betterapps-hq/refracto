@@ -2,6 +2,41 @@
   "name": "@better-apps/refracto-cloudflare",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 11:10:12 GMT",
+      "version": "0.2.0",
+      "tag": "@better-apps/refracto-cloudflare_v0.2.0",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "9d61e2580daab61c698fdbadedaaf169de14a550",
+            "comment": "Allow Azure Repos to display public Refracto comment images."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "0c438dd7e43c99187c33d8a0f131a8fae0e0e645",
+            "comment": "Import Azure build artifacts through an authenticated service hook and update the PR status and comment when a review changes."
+          }
+        ],
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto-cloudflare",
+            "commit": "0c438dd7e43c99187c33d8a0f131a8fae0e0e645",
+            "comment": "Serve dashboard data and CI resources under /api/projects/{id}. Upgrade the CLI and publishing workflows together."
+          },
+          {
+            "author": "beachball",
+            "package": "@better-apps/refracto-cloudflare",
+            "comment": "Bump @better-apps/refracto to v0.3.0",
+            "commit": "not available"
+          }
+        ]
+      }
+    },
+    {
       "date": "Sat, 02 Jan 2027 02:29:14 GMT",
       "version": "0.1.1",
       "tag": "@better-apps/refracto-cloudflare_v0.1.1",

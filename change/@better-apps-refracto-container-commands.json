@@ -1,7 +1,0 @@
-{
-  "type": "none",
-  "comment": "Share the container command list with the API report generator.",
-  "packageName": "@better-apps/refracto-container",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Add an Azure Repos review publisher that checks the build and pull request iteration before posting a status and updating one comment.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

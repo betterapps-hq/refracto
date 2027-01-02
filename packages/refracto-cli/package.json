@@ -1,6 +1,6 @@
 {
   "name": "@better-apps/refracto-cli",
-  "version": "0.2.2",
+  "version": "0.3.0",
   "license": "FSL-1.1-MIT",
   "type": "module",
   "description": "Refracto's command line, for people, scripts, and agents.",

@@ -7,14 +7,19 @@ export const COMMENT_CARDS = "/comment/cards/"
 
 export const CARD_HEIGHT = 104
 
+/** The visible height of each link in a card with buttons. */
+export const BUTTON_HEIGHT = 40
+
+/** Space to the right of each button, as a fraction of the header width. */
+export const BUTTON_GAP = 0.02
+
 /** How much of the comment's width the button to the Storybook has. */
 export const STORYBOOK_SHARE = 0.26
 
-/** How much of it the card's own button has. This is hardly wider than the button, because all of it is a link. */
+/** How much of it the card's own button has. Includes a gap on its right. */
 export const BUTTON_SHARE = 0.2
 
 /** From these widths of the comment on, the card has space for more. */
-const MEDIUM = 540
 const WIDE = 756
 
 export type CardState = ReviewComment["state"]
@@ -22,6 +27,8 @@ export type CardState = ReviewComment["state"]
 /** Says how a run is going. Images with buttons can follow on its right. */
 export interface CommentCard extends Pick<ReviewComment, "commit" | "state" | "stories"> {
   hasStorybook: boolean
+  /** The row or spacer to show when the card has separate links. */
+  part?: "top" | "body" | "gap" | "bottom"
 }
 
 /** The part of a card with a button. It is an image of its own, because an image can only be a link as a whole. */
@@ -65,22 +72,21 @@ const FONT = "-apple-system,BlinkMacSystemFont,'Segoe UI','Noto Sans',Helvetica,
 
 const LOGO = `<svg width="36" height="36" viewBox="1 1 24 24"><rect x="2" y="2" width="15" height="15" rx="4" fill="url(#blue)" /><rect x="9" y="9" width="15" height="15" rx="4" fill="url(#purple)" /><path d="M9 13a4 4 0 0 1 4-4h4v4a4 4 0 0 1-4 4H9z" fill="#fff" fill-opacity=".92" /></svg>`
 
-/**
- * Two images often meet in the middle of a pixel, and the page then shows through as a thin line. Each layer covers more of
- * it. The image with the Storybook has the same layers on its left.
- */
-const SEAM_LAYERS = 4
+// Each slice samples the same full-width gradient, even when Storybook moves the button.
+function reviewGradient(start = 0, width = 1) {
+  return `<linearGradient id="strong" x1="${-start / width}" x2="${(1 - start) / width}">
+    <stop stop-color="#17578f" />
+    <stop offset=".38" stop-color="#3c5ba3" />
+    <stop offset=".74" stop-color="#62539f" />
+    <stop offset="1" stop-color="#794c98" />
+  </linearGradient>`
+}
 
-const STORYBOOK_SEAM = `<svg x="100%" overflow="visible">${'<rect x="-2" y="2" width="9" height="100" class="seam" />'.repeat(SEAM_LAYERS)}</svg>`
-
-/** Is below the card's own colors, because layers with a gradient would leave the line. So would anything white there. */
-const BUTTON_SEAM = '<rect y="2" width="9" height="100" class="button-seam" />'.repeat(SEAM_LAYERS)
-
-const GRADIENTS = `
+const gradients = (end: number) => `
     <linearGradient id="blue" x2="1" y2="1"><stop stop-color="#2899f5" /><stop offset="1" stop-color="#0f6cbd" /></linearGradient>
     <linearGradient id="purple" x2="1" y2="1"><stop stop-color="#8a6fe8" /><stop offset="1" stop-color="#c239b3" /></linearGradient>
-    <linearGradient id="soft"><stop class="start" stop-color="#a9d3f2" stop-opacity=".5" /><stop class="middle" offset=".6" stop-color="#d2ccf8" stop-opacity=".5" /><stop class="end" offset=".92" stop-color="#eca5d1" stop-opacity=".4" /></linearGradient>
-    <linearGradient id="strong"><stop stop-color="#0a4a82" /><stop offset=".38" stop-color="#0f6cbd" /><stop offset=".72" stop-color="#4f52b2" /><stop offset=".92" stop-color="#7a3f9e" /></linearGradient>
+    <linearGradient id="soft" x2="${end}"><stop class="start" stop-color="#a9d3f2" stop-opacity=".5" /><stop class="middle" offset=".6" stop-color="#d2ccf8" stop-opacity=".5" /><stop class="end" offset=".92" stop-color="#eca5d1" stop-opacity=".4" /></linearGradient>
+    ${reviewGradient()}
     <filter id="lift" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dy="3" stdDeviation="4" flood-color="#1b2a4a" flood-opacity=".2" /></filter>`
 
 const BADGES = {
@@ -97,21 +103,25 @@ export function nameCard({ state, stories }: Pick<CommentCard, "state" | "storie
     : TITLES[state].join(" ")
 }
 
-export function describeCard({ state, commit, stories }: Pick<CommentCard, "commit" | "state" | "stories">): string {
-  return state === "passed" && stories ? `Checked ${countStories(stories.total)} at ${commit}` : `Commit ${commit}`
+function caption({ state, commit, stories }: Pick<CommentCard, "commit" | "state" | "stories">, prefix: string) {
+  return state === "passed" && stories ? `${prefix}${countStories(stories.total)} at ${commit}` : `Commit ${commit}`
+}
+
+export function describeCard(input: Pick<CommentCard, "commit" | "state" | "stories">): string {
+  return caption(input, "Checked ")
 }
 
 const countStories = (count: number) => plural(count, "story", "stories")
 
 /** The dashboard can draw the card from its address alone. */
-export function describeCommentCard({ state, commit, stories, hasStorybook }: CommentCard): string {
+export function describeCommentCard({ state, commit, stories, hasStorybook, part }: CommentCard): string {
   const counts = stories ? `-${stories.toReview}-${stories.total}` : ""
 
-  return `${COMMENT_CARDS}${commit}/${state}${counts}${hasStorybook ? "-storybook" : ""}.svg`
+  return `${COMMENT_CARDS}${commit}/${state}${counts}${hasStorybook ? "-storybook" : ""}.svg${part ? "?part=" + part : ""}`
 }
 
 /** Reads the address again. Returns null when it isn't one. Nobody can add words of their own, because it has none. */
-export function parseCommentCard({ pathname }: URL): CommentCard | null {
+export function parseCommentCard({ pathname, searchParams }: URL): CommentCard | null {
   const [, commit, state, toReview, total, storybook] =
     /^\/comment\/cards\/([\da-f]{7})\/([a-z]+)(?:-(\d{1,6})-(\d{1,6}))?(-storybook)?\.svg$/.exec(pathname) ?? []
 
@@ -121,7 +131,13 @@ export function parseCommentCard({ pathname }: URL): CommentCard | null {
 
   const stories = total === undefined ? null : { toReview: Number(toReview), total: Number(total) }
 
-  return { state, commit, stories, hasStorybook: storybook !== undefined }
+  const part = searchParams.get("part")
+
+  if (part !== null && part !== "body" && part !== "top" && part !== "bottom" && part !== "gap") {
+    return null
+  }
+
+  return { state, commit, stories, hasStorybook: storybook !== undefined, ...(part && { part }) }
 }
 
 function isState(name: string | undefined): name is CardState {
@@ -151,102 +167,102 @@ export async function drawCommentCard(
   card: CommentCard,
   readSample: (name: CardSample) => Promise<Uint8Array>
 ): Promise<string> {
-  const { state, hasStorybook } = card
+  const { state, hasStorybook, part } = card
   const isReview = state === "review"
   const [first, second] = isReview ? [countStories(card.stories?.toReview ?? 0), "to review"] : TITLES[state]
   const left = isReview ? 80 : 74
 
   const words = `
   <g class="logo" transform="translate(24 34)">
-    ${isReview ? '<rect x="-4" y="-4" width="44" height="44" rx="11" fill="#fff" />' : ""}${LOGO}
-    <g class="${hasButton(state) ? "" : "narrow"}" transform="translate(34 33) scale(.72)">${BADGES[state]}</g>
+    ${isReview ? '<rect x="-2" y="-2" width="40" height="40" rx="9" fill="#fff" />' : ""}${LOGO}
+    <g class="${hasButton(state) ? "" : "compact"}" transform="translate(32 27) scale(.72)">${BADGES[state]}</g>
   </g>
   <text x="${left}" y="48" class="title wide">${nameCard(card)}</text>
   <text x="${left}" y="48" class="title medium">${first} ${second}</text>
-  <text x="${left}" y="70" class="detail">${describeCard(card)}</text>
+  <text x="${left}" y="70" class="detail">${caption(card, '<tspan class="prefix">Checked </tspan>')}</text>
   <text class="title narrow"><tspan x="64" y="48">${first}</tspan><tspan x="64" y="68">${second}</tspan></text>`
 
-  const whole = shareOfCard(hasStorybook)
+  const share = shareOfCard(hasStorybook) - (hasButton(state) ? BUTTON_SHARE : 0)
+  const inset = (CARD_HEIGHT - BUTTON_HEIGHT) / 2
 
-  if (hasButton(state)) {
-    return drawPart(card, { start: 0, end: whole - BUTTON_SHARE }, words)
+  if (part === "gap") {
+    const start = shareOfCard(hasStorybook) - BUTTON_GAP
+
+    return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+      ${buttonBackground(isReview, start, BUTTON_GAP)}
+    </svg>`
   }
 
-  const seam = hasStorybook ? STORYBOOK_SEAM : ""
+  // Each image clips the same artwork to its row. The center row also stops at the first action.
+  const offsets = { top: 0, body: -inset, bottom: inset - CARD_HEIGHT }
+  const y = part ? offsets[part] : 0
+  const width = part === "body" ? share : 1
+  const fan = hasButton(state) ? "" : await drawFan(state, readSample, part ? share : 1)
+  const content = part === "top" || part === "bottom" ? fan : fan + words
 
-  return drawPart(card, { start: 0, end: whole }, `${seam}${await drawFan(state, readSample)}${words}`)
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+  <style>${styleCard(card, width)}</style>
+  <defs>${gradients(part ? share : 1)}
+    <radialGradient id="light" cx=".12" cy="0" r=".4"><stop stop-color="#fff" stop-opacity="${isReview ? ".14" : ".75"}" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
+  </defs>
+  <svg y="${y}" width="${100 / width}%" height="${CARD_HEIGHT}">
+    ${isReview ? "" : '<rect x=".5" y=".5" height="103" rx="12" class="base" />'}
+    <rect x=".5" y=".5" height="103" rx="12" class="surface" />
+    <rect x=".5" y=".5" height="103" rx="12" class="light" />
+    ${content}
+  </svg>
+</svg>`
 }
 
-/** Draws the right end of a card, which goes on where the image with its words stops. */
+function buttonBackground(review: boolean, start: number, width: number) {
+  if (review) {
+    return `<defs>${reviewGradient(start, width)}</defs><rect width="100%" height="100%" fill="url(#strong)"/>`
+  }
+
+  return '<style>@media (prefers-color-scheme:dark) { .back { fill:#3d132d } }</style><rect class="back" width="100%" height="100%" fill="#f7dbed"/>'
+}
+
+/** The SVG fills its link, including at the narrowest breakpoint. */
 export function drawCardButton({ state, hasStorybook }: CardButton): string {
   const { width, short } = BUTTONS[state]
-  const end = shareOfCard(hasStorybook)
 
-  const draw = (space: string, text: string, size: number) =>
-    `<g class="${space}" transform="translate(${-size / 2} 34)"><rect width="${size}" height="36" rx="6" fill="#fff" filter="url(#lift)" /><text x="${size / 2}" y="23" text-anchor="middle" class="action">${text}</text></g>`
-
-  const buttons = [draw("wide", CARD_ACTIONS[state], width), draw("medium", short, 80), draw("narrow", short, 56)].join(
-    ""
-  )
-
-  const seam = hasStorybook ? STORYBOOK_SEAM : ""
-
-  return drawPart(
-    { state, hasStorybook },
-    { start: end - BUTTON_SHARE, end },
-    `${seam}<svg x="50%" overflow="visible">${buttons}</svg>`
-  )
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
+    <style>
+      text { font: 600 14px ${FONT}; fill: #0f5ea8 }
+      .short { display:none }
+      @media (max-width:${width - 1}px) { .full { display:none } .short { display:block } }
+      @media (max-width:79px) { text { font-size:12px } }
+      @media (max-width:55px) { text { font-size:10px } }
+    </style>
+    ${buttonBackground(state === "review", shareOfCard(hasStorybook) - BUTTON_SHARE, BUTTON_SHARE - BUTTON_GAP)}
+    <rect width="100%" height="100%" rx="6" fill="white"/>
+    <text x="50%" y="25" text-anchor="middle" class="full">${CARD_ACTIONS[state]}</text>
+    <text x="50%" y="25" text-anchor="middle" class="short">${short}</text>
+  </svg>`
 }
 
-/** How much of the comment's width the card has, with its own button and without the one to the Storybook. */
+/** The fraction of the header to the left of the Storybook action. */
 export function shareOfCard(hasStorybook: boolean): number {
   return hasStorybook ? 1 - STORYBOOK_SHARE : 1
 }
 
-/** Where an image begins and ends in the comment, from 0 to 1. */
-interface Part {
-  start: number
-  end: number
-}
-
-/** Every part has the background of the whole card, moved to its place, so that the colors go on in the next one. */
-function drawPart(card: Pick<CommentCard, "hasStorybook" | "state">, part: Part, content: string): string {
-  const share = part.end - part.start
-  const inPart = (length: number) => `${Number(((length / share) * 100).toFixed(3))}%`
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="100%">
-  <style>${styleCard(card, part)}</style>
-  <defs>${GRADIENTS}
-    <radialGradient id="light" cx=".12" cy="0" r=".7"><stop stop-color="#fff" stop-opacity="${card.state === "review" ? ".14" : ".75"}" /><stop offset="1" stop-color="#fff" stop-opacity="0" /></radialGradient>
-  </defs>
-  ${hasButton(card.state) ? BUTTON_SEAM : ""}
-  <svg x="${inPart(-part.start)}" width="${inPart(shareOfCard(card.hasStorybook))}" overflow="visible">
-    ${card.state === "review" ? "" : '<rect x=".5" y=".5" height="103" rx="12" class="base" />'}
-    <rect x=".5" y=".5" height="103" rx="12" class="surface" />
-    <rect x=".5" y=".5" height="103" rx="12" class="light" />
-  </svg>
-  ${content}
-</svg>
-`
-}
-
-/** With a Storybook, the right side goes on in the next image, so its corners are outside this one. */
-function styleCard({ state, hasStorybook }: Pick<CommentCard, "hasStorybook" | "state">, { start, end }: Part): string {
+function styleCard({ state, stories }: CommentCard, share: number): string {
   const isReview = state === "review"
-  // An image only knows its own width. All parts of all cards in comments of one width have to change together.
-  const below = (width: number) => `(max-width: ${Math.ceil(width * (end - start)) - 1}px)`
+  // The title image knows its own width. Wrap only when the short title no longer fits beside the logo.
+  const short = isReview ? `${countStories(stories?.toReview ?? 0)} to review` : TITLES[state].join(" ")
+  const narrow = hasButton(state) ? 96 + 8 * short.length : 204
+  const fullCaption = stories && stories.total >= 1000 ? 294 : 268
+  const compact = Math.ceil(540 * share)
+  const wide = Math.ceil(WIDE * share)
 
   return `
     text { font-family: ${FONT} }
-    .base, .surface, .light { width: calc(100% ${hasStorybook ? "+ 20px" : "- 1px"}) }
+    .base, .surface, .light { width: calc(100% - 1px) }
     .base { fill: #fff }
     .surface { fill: url(#${isReview ? "strong" : "soft"}); stroke: ${isReview ? "none" : "#00000014"} }
     .light { fill: url(#light) }
-    .seam { fill: ${isReview ? "#7a3f9e" : "#f7dbed"} }
-    .button-seam { x: ${start > 0 ? "-7px" : "calc(100% - 2px)"}; fill: ${isReview ? "#5650b0" : "#edddf3"} }
     .title { font-size: 20px; font-weight: 600; fill: ${isReview ? "#fff" : "#1f2328"} }
     .detail { font-size: 13px; fill: ${isReview ? "#ffffffd9" : "#424242"} }
-    .action { font-size: 14px; font-weight: 600; fill: #0f5ea8 }
     .ring { fill: #fff }
     .good { fill: #0e700e }
     .bad { fill: #b10e1c }
@@ -254,27 +270,37 @@ function styleCard({ state, hasStorybook }: Pick<CommentCard, "hasStorybook" | "
     .track { fill: none; stroke: #0f6cbd33; stroke-width: 3 }
     .spinner { fill: none; stroke: #0f6cbd; stroke-width: 3; stroke-linecap: round; animation: spin 1.1s linear infinite }
     .blank { fill: #dfe3ec; animation: fade 1.8s ease-in-out infinite alternate }
-    .medium, .narrow { display: none }
+    .medium, .narrow, .compact { display: none }
     @keyframes spin { to { transform: rotate(360deg) } }
     @keyframes fade { to { opacity: .55 } }
-    @media ${below(WIDE)} {
+    @media (max-width: ${wide - 1}px) {
       .title { font-size: 16px }
       .detail { font-size: 12px }
       .wide, .side { display: none }
       .medium { display: block }
       .fan { transform: translate(-70px, 0) }
     }
-    @media ${below(MEDIUM)} {
+    @media (max-width: ${compact - 1}px) {
+      .fan { display: none }
+      .compact { display: block }
+    }
+    @media (max-width: ${fullCaption - 1}px) {
+      .prefix { display: none }
+      .detail { font-size: 11px }
       .title { font-size: 15px }
-      .action { font-size: 12px }
-      .medium, .detail, .fan { display: none }
+      .logo { transform: translate(16px, 34px) }
+      .title.medium, .detail { transform: translateX(-10px) }
+    }
+    @media (max-width: ${narrow - 1}px) {
+      .title { font-size: 15px }
+      .medium, .detail { display: none }
       .narrow { display: block }
       .logo { transform: translate(16px, 34px) }
     }
     @media (prefers-color-scheme: dark) {
       .base { fill: #1f1f1f }
       .light { opacity: .12 }
-      ${isReview ? "" : ".surface { stroke: #ffffff1f } .seam { fill: #3d132d } .button-seam { fill: #351a3d } .title { fill: #fff } .detail { fill: #d6d6d6 }"}
+      ${isReview ? "" : ".surface { stroke: #ffffff1f } .title { fill: #fff } .detail { fill: #d6d6d6 }"}
       .start { stop-color: #004377 }
       .middle { stop-color: #3f3682 }
       .end { stop-color: #6b0043 }
@@ -292,7 +318,8 @@ function styleCard({ state, hasStorybook }: Pick<CommentCard, "hasStorybook" | "
 /** Pictures as on the dashboard's page of a run without changes. They are empty while the real ones are being taken. */
 async function drawFan(
   state: "capturing" | "passed",
-  readSample: (name: CardSample) => Promise<Uint8Array>
+  readSample: (name: CardSample) => Promise<Uint8Array>,
+  share: number
 ): Promise<string> {
   const sheets = await Promise.all(
     SHEETS.map(async ({ name, width, height, x, y, turn }) => {
@@ -310,7 +337,7 @@ async function drawFan(
     })
   )
 
-  return `<svg x="100%" overflow="visible"><g class="fan" transform="translate(-132 0)">
+  return `<svg x="${share * 100}%" overflow="visible"><g class="fan" transform="translate(-132 0)">
       ${sheets.join("\n      ")}
       <g transform="translate(0 86)">${BADGES[state]}</g>
     </g></svg>`

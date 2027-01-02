@@ -1,5 +1,6 @@
 import { z } from "zod"
-import type { CommentStory, PullRequests, ReviewComment } from "../../contracts/pullRequests.ts"
+import type { PullRequests } from "../../contracts/pullRequests.ts"
+import { drawComment } from "./drawComment.ts"
 
 export const currentPr = z.object({
   status: z.string(),
@@ -187,55 +188,4 @@ export function azurePullRequests(options: AzurePullRequest): PullRequests {
       }
     }
   }
-}
-
-// Titles and story names can include mentions, links, HTML and line breaks supplied by a contributor.
-function plain(value: string) {
-  return value.replaceAll(/[\r\n]/g, " ").replaceAll(/[^\p{L}\p{N} %.,-]/gu, (char) => "&#" + char.codePointAt(0) + ";")
-}
-
-function link(label: string, address: string) {
-  const url = new URL(address)
-
-  if (url.protocol !== "https:") {
-    throw new Error("Use an HTTPS review URL.")
-  }
-
-  return "[" + plain(label) + "](" + url.href.replaceAll("(", "%28").replaceAll(")", "%29") + ")"
-}
-
-function drawComment(comment: ReviewComment) {
-  const { title, commit, link: action, storybookUrl, pictured, listed, more, note } = comment
-
-  function row(story: CommentStory, pictures = "") {
-    const details = story.tags.map((tag) => plain(tag.label)).join(", ")
-
-    const cells = [
-      link(story.component + " / " + story.name, story.url),
-      details,
-      plain(story.difference ?? ""),
-      pictures
-    ]
-
-    return "| " + cells.join(" | ") + " |"
-  }
-
-  const rows = [
-    ...pictured.map((story) =>
-      row(story, [story.before && link("Before", story.before), link("After", story.after)].filter(Boolean).join(" / "))
-    ),
-    ...listed.map((story) => row(story))
-  ]
-
-  return [
-    "### Refracto screenshots",
-    "**" + plain(title) + "** for commit `" + plain(commit) + "`",
-    ...(note ? [plain(note)] : []),
-    "**" + link(action.label, action.url) + "**",
-    ...(rows.length
-      ? [["| Story | Result | Difference | Screenshots |", "| --- | --- | --- | --- |", ...rows].join("\n")]
-      : []),
-    ...(more ? [link(more.count + " more", more.url)] : []),
-    ...(storybookUrl ? [link("Open Storybook", storybookUrl)] : [])
-  ].join("\n\n")
 }

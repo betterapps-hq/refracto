@@ -54,7 +54,9 @@ baselines in storage. The report cannot supply an approval. The first capture ne
 baseline.
 
 The check links to the dashboard run once it has results. Refracto posts its first comment only when it can show
-screenshot counts and a link to the saved run. A failed build with no review leaves the thread alone.
+screenshot counts and a link to the saved run. The card shows the review status and commit. While review is pending, the
+table shows up to three stories with previews. Select a preview to open that comparison. Other stories appear in a
+compact list. A failed build with no review leaves the thread alone.
 
 Follow the link in the Refracto comment to approve the change. The status should succeed and the same comment should
 update. Withdraw the approval and check that the status returns to pending. Push a commit and confirm the policy waits

@@ -968,8 +968,8 @@ The publisher's `authorize` method leaves room for an answer without fixing one 
    run and its images when they are done. It links to both from the pull request, with two statuses and one comment, which
    every later run updates. The comment first says "Taking pictures". Then it shows the stories to look at, the most urgent
    first, and the first few with their pictures before and after. At its top is a card that says how the run is going,
-   and leads to the run and to its Storybook. All of these images come from the dashboard, which opens them without a
-   sign-in, because GitHub loads them that way. The card's address holds the run's state, its counts, and the commit,
+   and leads to the run and to its Storybook. The review, log and Storybook links cover only their visible buttons.
+   GitHub and Azure Repos load these images from the dashboard without signing in. The card's address holds the run's state, its counts, and the commit,
    and nothing else, so nobody can use it to show words of their own. Anyone who has a picture's address or hash can see
    it, so in a public repository the approved pictures are public too.
 6. **Approve.** Reviewers save their decisions in the dashboard. The last required approval updates the snapshot

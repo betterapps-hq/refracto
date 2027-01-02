@@ -121,10 +121,15 @@ async function openDashboardOf(
 
   const answer = createDashboard({
     assets: {
-      fetch: async ({ url }) =>
-        url.endsWith(".png")
+      fetch: async ({ url }) => {
+        if (url.endsWith("/comment/logo.svg")) {
+          return new Response("<svg/>", { headers: { "content-type": "image/svg+xml" } })
+        }
+
+        return url.endsWith(".png")
           ? new Response(picture)
           : new Response("<!doctype html>", { headers: { "content-type": "text/html" } })
+      }
     },
     signIn: {
       ways: ["github"],
@@ -214,27 +219,35 @@ it("asks everyone to sign in first", async () => {
   expect(await (await send("/auth/callback/github")).text()).toBe("signed in")
 })
 
-it("shows the images of the pull request comment without a sign-in, because GitHub loads them", async () => {
+it("allows Azure Repos to load only public comment images without a sign-in", async () => {
   const { send } = await openDashboard()
 
-  expect((await send("/comment/logo.svg")).status).toBe(200)
+  const origin = "access-control-allow-origin"
+  expect((await send("/comment/logo.svg")).headers.get(origin)).toBe("https://dev.azure.com")
+  expect((await send("/comment/missing")).headers.has(origin)).toBe(false)
+  expect((await send("/assets/app.js")).headers.has(origin)).toBe(false)
 
   const drawing = await send(`/comment/pictures/${image}.svg?areas=1-2-3-4`)
+  expect(drawing.headers.get(origin)).toBe("https://dev.azure.com")
+  expect(drawing.headers.has("access-control-allow-credentials")).toBe(false)
   expect(drawing.headers.get("content-type")).toBe("image/svg+xml")
   expect(await drawing.text()).toContain(Buffer.from(picture).toString("base64"))
   expect((await send(`/comment/pictures/${"0".repeat(64)}.svg`)).status).toBe(404)
-  expect((await send(`/api/pictures/${image}`)).status).toBe(401)
+  const privateImage = await send(`/api/pictures/${image}`)
+  expect(privateImage.status).toBe(401)
+  expect(privateImage.headers.has(origin)).toBe(false)
 })
 
 it("draws the card of the pull request comment without a sign-in", async () => {
   const { send } = await openDashboard()
   const card = await send("/comment/cards/97b93b9/passed-0-329-storybook.svg")
 
+  expect(card.headers.get("access-control-allow-origin")).toBe("https://dev.azure.com")
   expect(card.headers.get("content-type")).toBe("image/svg+xml")
 
   const drawing = await card.text()
 
-  expect(drawing).toContain("Checked 329 stories at 97b93b9")
+  expect(drawing.replaceAll(/<[^>]+>/g, "")).toContain("Checked 329 stories at 97b93b9")
   expect(drawing).toContain(Buffer.from(picture).toString("base64"))
   expect(await (await send("/comment/cards/review-button-storybook.svg")).text()).toContain("Open the review")
   expect((await send("/comment/cards/97b93b9/anything.svg")).status).toBe(404)

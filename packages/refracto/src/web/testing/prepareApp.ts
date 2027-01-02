@@ -11,6 +11,7 @@ import { createDemoSignIn } from "../../../demo/demoSignIn.ts"
 import { serveReview } from "../../review/server.ts"
 import type { ReviewSource } from "../../review/source.ts"
 import type { SignInAnswers } from "../../review/withoutSignIn.ts"
+import { projectResource } from "../../reviewAddress.ts"
 
 export interface OpenAppOptions {
   /** Replaces part of the demo project. */
@@ -85,14 +86,16 @@ export function prepareApp() {
       localStorage.setItem(key, localStorage.getItem(key) ?? value)
     }, preferences)
     // The hosted dashboard finds the project by its address. Here, every project is the same one.
-    await context.route(/\/api\/projects\/[^/]+\//, (route) =>
-      route.continue({
-        url: route
-          .request()
-          .url()
-          .replace(/\/projects\/[^/]+/, "")
-      })
-    )
+    await context.route("**/api/projects/**", (route) => {
+      const url = new URL(route.request().url())
+      const scoped = projectResource(url.pathname)
+
+      if (scoped) {
+        url.pathname = scoped.path
+      }
+
+      return route.continue({ url: url.href })
+    })
     const page = await context.newPage()
     page.setDefaultTimeout(10_000)
     await page.goto(server.url + url)

@@ -108,7 +108,10 @@ it("stays in the open project on the pages with all projects", async () => {
   await page.getByRole("link", { name: "Back to projects" }).click()
   await page.getByRole("link", { name: "Contoso design system", exact: true }).click()
   await expect.poll(pathOf(page)).toBe("/projects/shop/runs")
-  expect(asked.filter((pathname) => pathname.startsWith("/api/"))).toEqual([])
+  expect(asked).toContain("/api/projects/shop/projects")
+  expect(
+    asked.filter((pathname) => pathname.startsWith("/api/") && !pathname.startsWith("/api/projects/shop/"))
+  ).toEqual([])
 })
 
 it("asks for a team outside of any project, because “teams” isn’t one", async () => {

@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Skip unrelated Storybook files when checking for unused assets.",
+  "packageName": "@better-apps/refracto-cloudflare",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

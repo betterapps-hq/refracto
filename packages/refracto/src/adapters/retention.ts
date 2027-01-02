@@ -1,5 +1,6 @@
 import { isEqual } from "es-toolkit"
 import type { DeletableObjects, ObjectStore } from "../contracts/objectStore.ts"
+import type { PullRequestLink } from "../contracts/runRecord.ts"
 import { listPictures } from "../listPictures.ts"
 import { RetentionPolicy, type HistoryState } from "../retentionPolicy.ts"
 import type { RunPage } from "../runPage.ts"
@@ -14,7 +15,7 @@ type Options = {
   policy: RetentionPolicy
   now: number
   baselines: () => Promise<ReadonlySet<string>>
-  pullRequest: (number: number) => Promise<HistoryState>
+  pullRequest: (link: PullRequestLink) => Promise<HistoryState>
   /** Recheck the trusted publisher immediately before committing the plan. */
   isIdle: () => Promise<boolean>
   invalidate?: (ids: readonly string[]) => Promise<void>
@@ -100,9 +101,7 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
   const expired = new Set<string>()
   const retiring = new Set<string>()
   const previews = new Map<string, number>()
-  const states = new Map<number, HistoryState>()
-  const runs = new Map<number, number>()
-  const workingPreviews = new Set<number>()
+  const requests = new Map<string, { link: PullRequestLink; state: HistoryState; runs: number; hasPreview: boolean }>()
   const ids = new Set([...heads.keys(), ...(await records.started.listIds(all))])
 
   for (const id of [...ids].sort(RetentionPolicy.compareRuns).reverse()) {
@@ -117,14 +116,16 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
     if (
       head &&
       started &&
-      (head.pullRequest?.number !== started.pullRequest?.number || head.commit !== started.commit)
+      (head.pullRequest?.number !== started.pullRequest?.number ||
+        head.pullRequest?.url !== started.pullRequest?.url ||
+        head.commit !== started.commit)
     ) {
       continue
     }
 
-    const number = run.pullRequest?.number
+    const link = run.pullRequest
 
-    if (!number || RetentionPolicy.isOnMain(run)) {
+    if (!link?.number || RetentionPolicy.isOnMain(run)) {
       if (options.policy.historyExpired(run.startedAt, options.now)) {
         expired.add(id)
       }
@@ -132,26 +133,33 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
       continue
     }
 
-    const state = states.get(number) ?? (await options.pullRequest(number))
-    states.set(number, state)
+    // Projects can change repositories. PR numbers are unique only within one repository.
+    const key = link.url.toLowerCase()
+    let request = requests.get(key)
+
+    if (!request) {
+      request = { link, state: await options.pullRequest(link), runs: 0, hasPreview: false }
+      requests.set(key, request)
+    } else if (request.link.number !== link.number) {
+      throw new Error("Pull request number does not match its URL.")
+    }
+
     const hasPreview = await options.hasPreview(id)
 
     const decision = options.policy.decide(
       {
-        pullRequest: state,
+        pullRequest: request.state,
         startedAt: run.startedAt,
-        runIndex: head && !head.onlyStories ? nextIndex(runs, number) : null,
-        isLatestPreview: hasPreview && !workingPreviews.has(number)
+        runIndex: head && !head.onlyStories ? request.runs++ : null,
+        isLatestPreview: hasPreview && !request.hasPreview
       },
       options.now
     )
 
-    if (hasPreview) {
-      workingPreviews.add(number)
-    }
+    request.hasPreview ||= hasPreview
 
     if (decision.removePreview && (hasPreview || decision.removeRun)) {
-      previews.set(id, number)
+      previews.set(id, link.number)
     }
 
     if (decision.removeRun) {
@@ -189,8 +197,8 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
     return
   }
 
-  for (const [number, state] of states) {
-    if (!isEqual(state, await options.pullRequest(number))) {
+  for (const { link, state } of requests.values()) {
+    if (!isEqual(state, await options.pullRequest(link))) {
       return
     }
   }
@@ -245,11 +253,4 @@ export async function pruneHistory(objects: DeletableObjects, options: Options) 
   }
 
   await objects.delete(unused)
-}
-
-function nextIndex(counts: Map<number, number>, number: number) {
-  const index = counts.get(number) ?? 0
-  counts.set(number, index + 1)
-
-  return index
 }

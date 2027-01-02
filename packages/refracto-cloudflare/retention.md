@@ -43,9 +43,17 @@ latest complete run and the run behind the working preview of an open PR stay av
 - Baseline manifests and the images they reference never expire. Other retained runs also protect shared images. The
   project's stable Storybook is independent of PR cleanup.
 
+After a project moves, cleanup still checks each PR in its original GitHub repository. If GitHub cannot confirm a PR's
+state, cleanup stops before deleting files for that project.
+
 Run maintenance only during a quiet window with one publisher. It rechecks active workflows, PR state, stored runs and
 baseline versions before deleting files. The hosted job uses the dashboard's Cloudflare environment to clear outdated D1
 cache entries and scoped bucket credentials to remove expired objects. It stays off until explicitly enabled.
+
+For this repository's maintenance workflow, set `REFRACTO_R2_BUCKET` to the bucket name. In the `refracto` environment,
+restrict deployments to `main` and store `REFRACTO_R2_ACCESS_KEY_ID` and `REFRACTO_R2_SECRET_ACCESS_KEY` from a token
+with object read and write access to that bucket only. The job also uses the deployment secrets `REFRACTO_R2_ACCOUNT_ID`
+and `REFRACTO_CLOUDFLARE_API_TOKEN` for D1.
 
 ## Differences
 

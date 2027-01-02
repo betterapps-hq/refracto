@@ -1,0 +1,7 @@
+{
+  "type": "patch",
+  "comment": "Check each pull request in its original repository during storage cleanup.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "patch"
+}

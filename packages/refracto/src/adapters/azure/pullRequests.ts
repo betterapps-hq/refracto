@@ -1,5 +1,5 @@
 import { z } from "zod"
-import type { PullRequests, ReviewComment } from "../../contracts/pullRequests.ts"
+import type { CommentStory, PullRequests, ReviewComment } from "../../contracts/pullRequests.ts"
 
 export const currentPr = z.object({
   status: z.string(),
@@ -18,6 +18,7 @@ const threads = z.object({
   value: z.array(
     z.object({
       id: z.int(),
+      status: z.string().optional(),
       isDeleted: z.boolean().optional(),
       comments: z
         .array(
@@ -59,6 +60,7 @@ export function azureRoot({ organization, project }: Pick<AzurePullRequest, "org
 
 type Update =
   | { content: string }
+  | { status: number }
   | { comments: { parentCommentId: number; content: string; commentType: number }[]; status: number }
   | {
       context: { genre: string; name: string }
@@ -157,16 +159,30 @@ export function azurePullRequests(options: AzurePullRequest): PullRequests {
       const first = thread?.comments?.[0]
       const content = mark + "\n" + drawComment(comment)
 
-      if (first?.content === content || (!first && isOnlyUpdate) || !(await current(change.commit, change.branch))) {
+      const resolved = comment.state === "passed"
+      const status = resolved ? 4 : 1
+      const changeStatus = thread?.status !== (resolved ? "closed" : "active")
+
+      if (
+        (!first && isOnlyUpdate) ||
+        (first?.content === content && !changeStatus) ||
+        !(await current(change.commit, change.branch))
+      ) {
         return
       }
 
       if (thread && first) {
-        await request(`/threads/${thread.id}/comments/${first.id}`, "PATCH", { content })
+        if (first.content !== content) {
+          await request(`/threads/${thread.id}/comments/${first.id}`, "PATCH", { content })
+        }
+
+        if (changeStatus) {
+          await request(`/threads/${thread.id}`, "PATCH", { status })
+        }
       } else {
         await request("/threads", "POST", {
           comments: [{ parentCommentId: 0, content, commentType: 1 }],
-          status: 4
+          status
         })
       }
     }
@@ -191,20 +207,35 @@ function link(label: string, address: string) {
 function drawComment(comment: ReviewComment) {
   const { title, commit, link: action, storybookUrl, pictured, listed, more, note } = comment
 
-  return [
-    "**Refracto** — " + plain(title) + " (" + plain(commit) + ")",
-    link(action.label, action.url),
-    ...(storybookUrl ? [link("Open Storybook", storybookUrl)] : []),
-    ...[...pictured, ...listed].map((story) => {
-      const details = [...story.tags.map((tag) => tag.label), story.difference].filter(Boolean).join(", ")
+  function row(story: CommentStory, pictures = "") {
+    const details = story.tags.map((tag) => plain(tag.label)).join(", ")
 
-      return link(story.component + " / " + story.name, story.url) + " " + plain(details)
-    }),
-    ...pictured.flatMap((story) => [
-      ...(story.before ? [link("Before", story.before)] : []),
-      link("After", story.after)
-    ]),
+    const cells = [
+      link(story.component + " / " + story.name, story.url),
+      details,
+      plain(story.difference ?? ""),
+      pictures
+    ]
+
+    return "| " + cells.join(" | ") + " |"
+  }
+
+  const rows = [
+    ...pictured.map((story) =>
+      row(story, [story.before && link("Before", story.before), link("After", story.after)].filter(Boolean).join(" / "))
+    ),
+    ...listed.map((story) => row(story))
+  ]
+
+  return [
+    "### Refracto screenshots",
+    "**" + plain(title) + "** for commit `" + plain(commit) + "`",
+    ...(note ? [plain(note)] : []),
+    "**" + link(action.label, action.url) + "**",
+    ...(rows.length
+      ? [["| Story | Result | Difference | Screenshots |", "| --- | --- | --- | --- |", ...rows].join("\n")]
+      : []),
     ...(more ? [link(more.count + " more", more.url)] : []),
-    ...(note ? [plain(note)] : [])
+    ...(storybookUrl ? [link("Open Storybook", storybookUrl)] : [])
   ].join("\n\n")
 }

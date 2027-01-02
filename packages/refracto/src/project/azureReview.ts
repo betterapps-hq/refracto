@@ -58,17 +58,13 @@ export function azureReview(records: RunStore, target: ReviewTarget) {
   const pullRequests = azurePullRequests(target)
 
   async function progress(failed: boolean) {
-    const { buildUrl, commit, branch } = target
+    const { buildUrl, commit } = target
 
     const stage: Stage = failed
       ? { name: "stopped", reason: "Capture failed. Check the Azure build.", logUrl: buildUrl }
       : { name: "capturing" }
 
     await pullRequests.showStatus(commit, { name: "review", ...describeStatus(stage, buildUrl) })
-
-    const comment = describeStage(stage, { id: "", branch, commit, dashboardUrl: buildUrl, hasStorybook: false })
-    comment.link = { label: "Open the Azure build", url: buildUrl }
-    await pullRequests.comment({ branch, commit }, comment, { isOnlyUpdate: !failed })
   }
 
   async function publish(id: string) {
@@ -91,14 +87,6 @@ export function azureReview(records: RunStore, target: ReviewTarget) {
     const stage = await finish(run)
     const { dashboardUrl, hasStorybook, buildUrl } = target
 
-    const subject = {
-      id,
-      branch: head.branch,
-      commit: head.commit,
-      dashboardUrl: dashboardUrl ?? buildUrl,
-      hasStorybook
-    }
-
     if (!(await pullRequests.find(head))) {
       return
     }
@@ -108,20 +96,27 @@ export function azureReview(records: RunStore, target: ReviewTarget) {
     }
 
     const status = describeStatus(stage, dashboardUrl ? runAddress(dashboardUrl, id) : buildUrl)
-    const content = describeStage(stage, subject)
+    await pullRequests.showStatus(head.commit, { name: "review", ...status, description: "Refracto screenshots" })
 
     if (!dashboardUrl) {
-      content.link = { label: "Open the Azure build", url: buildUrl }
-      content.storybookUrl = null
-      content.listed = [...content.pictured, ...content.listed].map((story) => ({ ...story, url: buildUrl }))
-      content.pictured = []
-
-      if (content.more) {
-        content.more.url = buildUrl
-      }
+      return
     }
 
-    await pullRequests.showStatus(head.commit, { name: "review", ...status })
+    const content = describeStage(stage, { id, branch: head.branch, commit: head.commit, dashboardUrl, hasStorybook })
+    const { passed, total, changed, new: added, removed, unchanged, storiesToReview } = stage.summary
+
+    const counts = [
+      changed && changed + " changed",
+      added && added + " new",
+      removed && removed + " removed",
+      unchanged && unchanged + " unchanged"
+    ].filter(Boolean)
+
+    const pending = storiesToReview === 1 ? "1 story needs review" : storiesToReview + " stories need review"
+
+    content.title = passed ? "Review complete" : pending
+    content.link.label = passed ? "View run in Refracto" : "Review screenshots in Refracto"
+    content.note = [total + (total === 1 ? " screenshot" : " screenshots"), ...counts].join(", ")
     await pullRequests.comment(head, content, { isOnlyUpdate: false })
   }
 

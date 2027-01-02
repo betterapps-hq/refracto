@@ -41,8 +41,9 @@ policy bypass. Rotate the token before expiry.
 3. In the target branch policies, require automatic **Build validation** for the pipeline. Run a test PR to register the
    status context. Add a
    [required status check](https://learn.microsoft.com/en-us/azure/devops/repos/git/pr-status-policy?view=azure-devops)
-   for genre `Refracto` and name `review`. Select the publisher as the authorized identity. Apply the policy immediately
-   and reset it whenever the source branch changes. Require both policies before merging.
+   for genre `Refracto` and name `review`. Set **Default display name** to **Refracto screenshots**. Select the
+   publisher as the authorized identity. Apply the policy immediately and reset it whenever the source branch changes.
+   Require both policies before merging.
 
 ## Verify the gate
 
@@ -50,6 +51,9 @@ Change one story and open a PR. The dashboard checks the build, source and merge
 validation build with Azure. It reads the artifact from that build, checks image hashes and compares with approved
 baselines in storage. The report cannot supply an approval. The first capture needs review if there is no approved
 baseline.
+
+The check links to the dashboard run once it has results. Refracto posts its first comment only when it can show
+screenshot counts and a link to the saved run. A failed build with no review leaves the thread alone.
 
 Follow the link in the Refracto comment to approve the change. The status should succeed and the same comment should
 update. Withdraw the approval and check that the status returns to pending. Push a commit and confirm the policy waits

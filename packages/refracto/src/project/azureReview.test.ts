@@ -30,13 +30,24 @@ const statusSchema = z.object({
   context: z.object({ genre: z.literal("Refracto"), name: z.string() }),
   iterationId: z.literal(2),
   state: z.string(),
+  targetUrl: z.url(),
   description: z.string()
 })
 
 const commentSchema = z.object({ content: z.string() })
 
 function open(branch = "buttons", artifact?: { report: unknown; png: Buffer }) {
-  const current = { iteration: 2, merge: "merge", pipeline: 6, latest: 15, success: true, downloads: 0 }
+  const current = {
+    iteration: 2,
+    merge: "merge",
+    pipeline: 6,
+    latest: 15,
+    success: true,
+    downloads: 0,
+    thread: "",
+    target: ""
+  }
+
   const statuses: Record<string, string> = {}
   const writes: string[] = []
   const comments: string[] = []
@@ -106,7 +117,11 @@ function open(branch = "buttons", artifact?: { report: unknown; png: Buffer }) {
         return Response.json({
           value: [
             { id: 18, comments: [{ id: 1, author: { id: "another" }, content: "<!-- refracto-review -->" }] },
-            ...comments.map((content, i) => ({ id: 20 + i, comments: [{ id: 1, author: { id: "service" }, content }] }))
+            ...comments.map((content, i) => ({
+              id: 20 + i,
+              status: current.thread,
+              comments: [{ id: 1, author: { id: "service" }, content }]
+            }))
           ]
         })
       case "POST pr/threads": {
@@ -114,15 +129,20 @@ function open(branch = "buttons", artifact?: { report: unknown; png: Buffer }) {
           comments: [comment]
         } = z.object({ comments: z.tuple([commentSchema]) }).parse(data)
 
+        current.thread = z.object({ status: z.int() }).parse(data).status === 4 ? "closed" : "active"
         comments.push(comment.content)
         break
       }
 
+      case "PATCH pr/threads/20":
+        current.thread = z.object({ status: z.int() }).parse(data).status === 4 ? "closed" : "active"
+        break
       case "PATCH pr/threads/20/comments/1":
         comments[0] = commentSchema.parse(data).content
         break
       case "POST pr/statuses": {
         const status = statusSchema.parse(data)
+        current.target = status.targetUrl
         statuses[status.context.name] =
           (status.state === "succeeded" ? "success" : status.state) + ", " + status.description
         break
@@ -211,6 +231,7 @@ it("publishes the saved verdict through the dashboard review route and updates i
 
   await azureReview(records, { ...build, hasStorybook: false }).started()
   expect(readStatuses()).toEqual({ review: "pending, Taking pictures" })
+  expect(comments).toEqual([])
   const watched = watchRuns(records, (id) => publish(records, id))
   await watched.saveRun(run)
 
@@ -225,7 +246,7 @@ it("publishes the saved verdict through the dashboard review route and updates i
     findStorybook: async () => ({ state: "ready", url: "/storybook" })
   })
 
-  expect(readStatuses()).toEqual({ review: "pending, Waiting for a review" })
+  expect(readStatuses()).toEqual({ review: "pending, Refracto screenshots" })
 
   const response = await handleReviewRequest(
     source,
@@ -236,7 +257,7 @@ it("publishes the saved verdict through the dashboard review route and updates i
   )
 
   expect(response.status).toBe(200)
-  expect(readStatuses()).toEqual({ review: "success, Nothing to review" })
+  expect(readStatuses()).toEqual({ review: "success, Refracto screenshots" })
   expect(comments).toHaveLength(1)
   expect(writes).toContain("PATCH pr/threads/20/comments/1")
 })
@@ -296,6 +317,11 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
   expect((await send())?.status).toBe(200)
   expect(comments).toHaveLength(1)
   expect(readStatuses().review).toContain("pending")
+  expect(current.thread).toBe("active")
+  expect(comments[0]).toContain("1 screenshot, 1 changed")
+  expect(comments[0]).toContain("1 story needs review")
+  expect(comments[0]).toContain("[Review screenshots in Refracto](" + current.target + ")")
+  expect(comments[0]).not.toContain("Open the Azure build")
   const records = runsIn(objects)
   const saved = await records.loadRun()
   expect(saved).toMatchObject({
@@ -304,6 +330,7 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
     pullRequest: { number: 7 },
     results: [{ outcome: { visual: { status: "changed" } } }]
   })
+  expect(current.target).toBe("https://example.org/projects/shop/runs/" + saved!.id)
   const link = await delivery.answer(new Request("https://example.org/api/projects/shop/azure-devops/builds/15"))
   expect(link?.headers.get("location")).toBe("https://example.org/projects/shop/runs/" + saved!.id)
 
@@ -331,11 +358,14 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
   )
 
   expect(approved.status).toBe(200)
+  expect(current.thread).toBe("closed")
+  expect(comments[0]).toContain("[View run in Refracto](" + current.target + ")")
   expect(readStatuses().review).toContain("success")
   expect((await send())?.status).toBe(200)
   expect(readStatuses().review).toContain("success")
   const withdrawn = await handleReviewRequest(source, new Request(url, { method: "DELETE" }))
   expect(withdrawn.ok).toBe(true)
+  expect(current.thread).toBe("active")
   expect(readStatuses().review).toContain("pending")
   expect(comments).toHaveLength(1)
   current.latest = 16
@@ -348,8 +378,7 @@ it("keeps the policy blocking for an unsuccessful validation build", async () =>
   current.success = false
   await azureReview(memoryRecords(), { ...(await readAzureBuild(project, 15)), hasStorybook: false }).failed()
   expect(readStatuses().review).toContain("error")
-  expect(comments).toHaveLength(1)
-  expect(comments[0]).toContain("Open the Azure build")
+  expect(comments).toEqual([])
 })
 
 it("rejects incomplete archives and reuses imported screenshots across retries", async () => {

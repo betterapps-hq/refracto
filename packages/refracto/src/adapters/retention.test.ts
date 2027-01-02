@@ -2,8 +2,10 @@ import { expect, it, vi } from "vite-plus/test"
 import type { RunRecord } from "../contracts/runRecord.ts"
 import { memoryObjects } from "../fixtures/memoryObjects.ts"
 import { createResult, createRun } from "../fixtures/results.ts"
+import { startHost } from "../fixtures/startHost.ts"
 import { baselineImages, storedBaselines } from "../project/storedBaselines.ts"
 import { RetentionPolicy } from "../retentionPolicy.ts"
+import { githubHistory } from "./github/history.ts"
 import { imagesIn, runsIn } from "./objectStorage.ts"
 import { pruneHistory } from "./retention.ts"
 
@@ -73,7 +75,7 @@ async function setup() {
       id,
       branch: "buttons",
       commit: id,
-      pullRequest: { number, title: "Buttons", url: "https://example.com" },
+      pullRequest: { number, title: "Buttons", url: `https://github.com/ada/shop/pull/${number}` },
       startedAt: id + "T00:00:00Z",
       ...fields
     }
@@ -85,6 +87,48 @@ async function setup() {
 
   return { objects, records, previews, options, save, prune: () => pruneHistory(objects, options) }
 }
+
+it("looks up and rechecks matching PR numbers in their original repositories", async () => {
+  const { save, prune, options, previews } = await setup()
+  const paths: string[] = []
+
+  const apiUrl = await startHost(({ url }) => {
+    paths.push(url!)
+    const closed = url === "/repos/ada/shop/pulls/7"
+
+    return {
+      body: JSON.stringify({
+        number: 7,
+        state: closed ? "closed" : "open",
+        merged: false,
+        closed_at: closed ? "2026-03-31T00:00:00Z" : null,
+        merge_commit_sha: null
+      })
+    }
+  })
+
+  options.pullRequest = githubHistory({
+    apiUrl: new URL(apiUrl).origin,
+    repository: "ada/shop",
+    readToken: async () => "test"
+  }).pullRequest
+  await save("2026-01-01", 7, { pullRequest: { number: 7, title: "Buttons", url: "https://github.com/ada/ui/pull/7" } })
+  await save("2026-01-02")
+  await prune()
+  const lookups = ["/repos/ada/shop/pulls/7", "/repos/ada/ui/pulls/7"]
+  expect(paths).toEqual([...lookups, ...lookups])
+  expect(previews).toEqual(new Set(["2026-01-01"]))
+})
+
+it("refuses to prune when the GitHub URL disagrees with the recorded PR number", async () => {
+  const { save, prune, options, previews } = await setup()
+  options.pullRequest = githubHistory({ repository: "ada/shop", readToken: async () => "test" }).pullRequest
+  await save("2026-01-01", 7, {
+    pullRequest: { number: 7, title: "Buttons", url: "https://github.com/ada/shop/pull/8" }
+  })
+  await expect(prune()).rejects.toThrow("Invalid GitHub pull request URL.")
+  expect(previews.size).toBe(1)
+})
 
 it("pins the latest run and latest working preview independently even for a dormant PR", async () => {
   const { records, previews, save, prune, options } = await setup()

@@ -105,7 +105,10 @@ it("publishes only distinct new bytes, restores missing assets and protects othe
   await site.save(next, directory, 1)
   expect(await readAsset(objects, RUN, "file.js")).toBeNull()
   expect(await objects.list(ASSETS, 10)).toHaveLength(3)
+  const unrelated = `storybooks/${RUN}/assets/manifest.json`
+  await objects.write(unrelated, new Uint8Array(), { contentType: "application/json" })
   await pruneAssets(objects, async () => true)
+  expect(await objects.has(unrelated)).toBe(true)
   expect(await objects.list(ASSETS, 10)).toHaveLength(3)
   await objects.delete([manifestKey(OTHER_RUN)])
   await pruneAssets(objects, async () => false)

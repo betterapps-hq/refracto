@@ -1,4 +1,5 @@
 import { z } from "zod"
+import type { PullRequestLink } from "../../contracts/runRecord.ts"
 import type { HistoryState } from "../../retentionPolicy.ts"
 import { checkAnswer, githubApi, type GithubApiOptions } from "./api.ts"
 
@@ -6,8 +7,15 @@ export function githubHistory(options: GithubApiOptions) {
   const send = githubApi(options)
 
   return {
-    async pullRequest(number: number): Promise<HistoryState> {
-      const response = await send(`pulls/${number}`)
+    async pullRequest(this: void, { number, url }: PullRequestLink): Promise<HistoryState> {
+      const match = /^https:\/\/github\.com\/([\w-]+\/(?!\.{1,2}\/)[\w.-]+)\/pull\/(\d+)$/i.exec(url)
+
+      if (!match || match[2] !== String(number)) {
+        throw new Error("Invalid GitHub pull request URL.")
+      }
+
+      const read = githubApi({ ...options, repository: match[1]! })
+      const response = await read(`pulls/${number}`)
       await checkAnswer(response)
 
       const details = z

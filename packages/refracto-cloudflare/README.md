@@ -227,14 +227,12 @@ In both:
 starts together with the run, so people can open the Storybook while pictures are still being taken. It keeps one
 comment up to date, which has pictures when there is something to review. Those pictures open without a sign-in, because
 GitHub can't show them otherwise. A picture's address contains its hash, which is also in the baselines, so in a public
-repository anyone can see the approved pictures. For a pull request from a fork, it leaves out the Storybook. If a run
-can't be saved, a status on the pull request says so and links to the log. It does nothing until these are set in the
-repository on GitHub:
+repository anyone can see the approved pictures. For a pull request from a fork, it leaves out the Storybook by default.
+If a run can't be saved, a status on the pull request says so and links to the log.
 
-| Kind      | Name                                                                                   |
-| --------- | -------------------------------------------------------------------------------------- |
-| Variables | `REFRACTO_ADDRESS`, `REFRACTO_R2_BUCKET`                                               |
-| Secrets   | `REFRACTO_R2_ACCOUNT_ID`, `REFRACTO_R2_ACCESS_KEY_ID`, `REFRACTO_R2_SECRET_ACCESS_KEY` |
+Set the repository variable `REFRACTO_ADDRESS` to the project's dashboard URL. The publisher uses GitHub Actions
+identity to upload through the dashboard API. Only the separate [storage maintenance job](retention.md) needs bucket
+credentials.
 
 ## Capture on a farm
 

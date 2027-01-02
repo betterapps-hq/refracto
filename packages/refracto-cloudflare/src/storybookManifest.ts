@@ -33,7 +33,11 @@ export async function readAsset(objects: ObjectStore, run: string, name: string)
 
 /** Only during the publisher's quiet maintenance window. A failed upload may have left assets without a manifest. */
 export async function pruneAssets(objects: DeletableObjects, isIdle: () => Promise<boolean>) {
-  const list = () => objects.list(MANIFESTS, Number.MAX_SAFE_INTEGER)
+  const list = async () =>
+    (await objects.list(MANIFESTS, Number.MAX_SAFE_INTEGER)).filter(({ key }) =>
+      /^[^/]+\/manifest\.json$/.test(key.slice(MANIFESTS.length))
+    )
+
   const before = await list()
   const unused = new Set((await objects.list(ASSETS, Number.MAX_SAFE_INTEGER)).map(({ key }) => key))
 

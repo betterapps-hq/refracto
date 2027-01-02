@@ -76,3 +76,27 @@ it.each(["", "ada/shop=contoso/shop/blog", "Contoso/shop=ada/shop", "contoso/sho
     expect(readProjects(text)).toBeNull()
   }
 )
+
+it("authorizes a registered repository by ID and path and isolates Azure credentials", async () => {
+  const check = createAccessCheck({
+    audience: FARM,
+    host,
+    projects: [],
+    key: undefined,
+    lookup: async ({ project }) => {
+      if (project === "local") {
+        return { host: "dev.azure.com", repository: "local", repositoryId: "78" }
+      }
+
+      return { host: "github.com", repository: "Ada/shop", repositoryId: project === "shop" ? "74" : "77" }
+    },
+    checkAzure: async (place, token) => place.project === "local" && token === "capture"
+  })
+
+  expect(await check("Bearer ada/shop for " + FARM, SHOP)).toBe(true)
+  expect(await check("Bearer ada/shop for " + FARM, RIVAL)).toBe(false)
+  expect(await check("Bearer eve/shop for " + FARM, SHOP)).toBe(false)
+  expect(await check("Bearer capture", SHOP)).toBe(false)
+  expect(await check("Bearer capture", LOCAL)).toBe(true)
+  expect(await check("Bearer ada/shop for " + FARM, LOCAL)).toBe(false)
+})

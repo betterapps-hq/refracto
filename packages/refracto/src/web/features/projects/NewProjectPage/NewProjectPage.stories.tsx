@@ -28,6 +28,16 @@ const withOptions = (change: (options: NewProjectOptions) => Partial<NewProjectO
 
 export const NewProject: Story = {}
 
+export const AzureDevOps: Story = {
+  parameters: withOptions((options) => ({
+    organizations: options.organizations.map((org) => ({ ...org, canConnectAzure: true }))
+  })),
+  play: async ({ canvas }) => {
+    await userEvent.click(await canvas.findByRole("tab", { name: "Azure DevOps" }))
+    await expect(canvas.getByRole("button", { name: "Connect pipeline" })).toBeEnabled()
+  }
+}
+
 export const LongNames: Story = { parameters: { source: withLongNames } }
 
 const storybookStep = { url: "/projects/new?step=storybook" }

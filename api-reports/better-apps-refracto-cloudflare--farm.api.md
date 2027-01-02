@@ -51,7 +51,7 @@ export class FarmRun extends DurableObject<Environment> {
 
 // Warnings were encountered during analysis:
 //
-// better-apps-refracto-cloudflare/farm/farmWorker.d.ts:77:5 - (ae-forgotten-export) The symbol "Environment" needs to be exported by the entry point farmWorker.d.ts
+// better-apps-refracto-cloudflare/farm/farmWorker.d.ts:78:5 - (ae-forgotten-export) The symbol "Environment" needs to be exported by the entry point farmWorker.d.ts
 
 // (No @packageDocumentation comment for this package)
 

@@ -12,7 +12,9 @@ import { createCoordinator, type Coordinator, type LastRun, type RunPlan } from 
 import { projectPath, readProjectPath } from "@better-apps/refracto/farm/projectPath"
 import { publishReview } from "@better-apps/refracto/farm/publishReview"
 import { waitForObject } from "@better-apps/refracto/farm/waitForObject"
+import { hashBytes } from "@better-apps/refracto/hash"
 import { DurableObject, exports as own, WorkerEntrypoint, type EntrypointStub } from "cloudflare:workers"
+import { z } from "zod"
 import { CAPTURE_SERVICE } from "../captureService.ts"
 import { r2Binding, type R2Bucket } from "../r2Binding.ts"
 import { createAccessCheck, readProjects, isSame } from "./accessCheck.ts"
@@ -23,6 +25,7 @@ import { imageIndex, type ImageDatabase } from "./imageIndex.ts"
 interface Environment {
   /** Where the pictures are. A dashboard can use the same bucket. */
   BUCKET: R2Bucket
+  DASHBOARD?: ImageDatabase
   IMAGES?: ImageDatabase
   PUBLISH_KEY?: string
   FARM_IMAGE?: string
@@ -331,7 +334,8 @@ const nameRun = (place: ProjectPlace, id: string) => `${projectPath(place)}/${id
 /** Captures the stories of many runs at once, as a Cloudflare Worker with containers. */
 export default {
   async fetch(incoming: Request, environment: Environment): Promise<Response> {
-    const projects = readProjects(environment.PROJECTS ?? "")
+    const database = environment.DASHBOARD
+    const projects = database ? [] : readProjects(environment.PROJECTS ?? "")
 
     if (!projects) {
       return new Response("This farm isn't set up yet. PROJECTS has to look like acme/shop=ada/shop.", {
@@ -341,7 +345,42 @@ export default {
     }
 
     const { origin } = new URL(incoming.url)
-    const mayEnter = createAccessCheck({ audience: origin, key: environment.KEY, host: githubHost(), projects })
+
+    const mayEnter = createAccessCheck({
+      audience: origin,
+      key: environment.KEY,
+      host: githubHost(),
+      projects,
+      ...(database && {
+        async lookup(place: ProjectPlace) {
+          const { results } = await database
+            .prepare(
+              "SELECT host, repository, repository_id AS repositoryId FROM projects WHERE id=? AND organization_id=?"
+            )
+            .bind(place.project, place.organization)
+            .all()
+
+          return results.length
+            ? z.object({ host: z.string(), repository: z.string(), repositoryId: z.string() }).parse(results[0])
+            : null
+        },
+        async checkAzure(place: ProjectPlace, token: string) {
+          if (!token.startsWith("rfc_")) {
+            return false
+          }
+
+          const stored = await projectObjects(r2Binding(environment.BUCKET), place).read(
+            "azure-connection/capture.sha256"
+          )
+
+          return (
+            !!stored &&
+            (await isSame(new TextDecoder().decode(stored.bytes), hashBytes(new TextEncoder().encode(token))))
+          )
+        }
+      })
+    })
+
     const asked = readProjectPath(incoming)
 
     if (
@@ -353,7 +392,14 @@ export default {
       const { place, request } = asked
 
       if (
-        !projects.some((item) => item.organization === place.organization && item.project === place.project) ||
+        !(database
+          ? (
+              await database
+                .prepare("SELECT id FROM projects WHERE id=? AND organization_id=?")
+                .bind(place.project, place.organization)
+                .all()
+            ).results.length
+          : projects.some((item) => item.organization === place.organization && item.project === place.project)) ||
         !environment.IMAGES
       ) {
         return new Response(null, { status: 403 })

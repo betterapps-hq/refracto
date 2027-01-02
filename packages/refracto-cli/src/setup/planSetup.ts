@@ -10,6 +10,7 @@ import { readPackageName } from "@better-apps/refracto/review/readPackageName"
 import { WORKFLOW_PATH } from "@better-apps/refracto/review/workflowPath"
 import { joinLines, nameJob, quote, writeWorkflow } from "@better-apps/refracto/review/writeWorkflow"
 import { z } from "zod"
+import { azurePipeline, azureRepository } from "./azure.ts"
 
 export const PUBLISH_PATH = ".github/workflows/refracto-publish.yml"
 const CLI = "@better-apps/refracto-cli"
@@ -51,6 +52,7 @@ export interface SetupPlan {
   isWorkspaceRoot: boolean
   config: SetupFile
   workflow: { path: string; write: ((capture: CaptureSettings, previous?: string) => string) | null }
+  azure?: boolean
   publisher: string | null
 }
 
@@ -163,12 +165,15 @@ export async function planSetup(root: string, folder: string, shared = false): P
 
   const installFolder = await findInstallFolder(root, project)
 
+  const azure = azureRepository((await readGit(root, "remote", "get-url", "origin")) ?? "")
+  const workflowPath = azure ? path.posix.join(folder, "azure-pipelines-refracto.yml") : WORKFLOW_PATH
+
   const [own, top, manager, mainBranch, existing, configs] = await Promise.all([
     readPackage(project),
     readPackage(installFolder),
     findPackageManager(project),
     findMainBranch(root),
-    readText(path.join(root, WORKFLOW_PATH)),
+    readText(path.join(root, workflowPath)),
     Promise.all(CONFIG_FILES.map(async (name) => ((await fileExists(path.join(project, name))) ? name : null)))
   ])
 
@@ -194,11 +199,27 @@ export async function planSetup(root: string, folder: string, shared = false): P
     )
   }
 
+  const write: NonNullable<SetupPlan["workflow"]["write"]> = azure
+    ? (capture) => azurePipeline(folder, manager.name, capture)
+    : (capture, previous) =>
+        joinLines(
+          writeWorkflow({
+            folder,
+            mainBranch,
+            dashboardUrl: capture.dashboardUrl,
+            projectFromConfig: true,
+            captureOn: capture.captureOn === "refracto" ? null : capture.captureOn,
+            existing: previous ?? existing,
+            ...describeInstall(manager, hasModernYarn)
+          })
+        )
+
   return {
     root,
     folder,
     manager,
-    packages: CLI in installed ? [] : [CLI],
+    azure,
+    packages: [CLI, ...(azure ? ["playwright"] : [])].filter((pkg) => !(pkg in installed)),
     installAt: atRoot ? root : project,
     isWorkspaceRoot:
       (atRoot || project === installFolder) && !hasModernYarn && (await isWorkspace(installFolder, top ?? own)),
@@ -207,22 +228,8 @@ export async function planSetup(root: string, folder: string, shared = false): P
       content: config === undefined ? "" : null
     },
     workflow: {
-      path: WORKFLOW_PATH,
-      write:
-        existing !== null && hasJobFor(existing, folder)
-          ? null
-          : (capture, previous) =>
-              joinLines(
-                writeWorkflow({
-                  folder,
-                  mainBranch,
-                  dashboardUrl: capture.dashboardUrl,
-                  projectFromConfig: true,
-                  captureOn: capture.captureOn === "refracto" ? null : capture.captureOn,
-                  existing: previous ?? existing,
-                  ...describeInstall(manager, hasModernYarn)
-                })
-              )
+      path: workflowPath,
+      write: existing !== null && (azure || hasJobFor(existing, folder)) ? null : write
     },
     publisher: await readText(path.join(root, PUBLISH_PATH))
   }

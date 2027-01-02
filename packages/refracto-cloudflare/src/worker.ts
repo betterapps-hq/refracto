@@ -1,10 +1,11 @@
 import { githubAccounts } from "@better-apps/refracto/adapters/github/accounts"
 import { githubHost } from "@better-apps/refracto/adapters/github/host"
-import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
+import { projectFiles } from "@better-apps/refracto/adapters/projectObjects"
 import type { RepositoryHost } from "@better-apps/refracto/contracts/repositoryHost"
 import { azureDelivery, azureConnection } from "@better-apps/refracto/project/azureDelivery"
 import { publishing } from "@better-apps/refracto/project/publishing"
 import { accessByRepository } from "./accessByRepository.ts"
+import { azureProjects } from "./azureProjects.ts"
 import { comments } from "./comments.ts"
 import { offerConnection, withConnectedAccounts } from "./connectedAccounts.ts"
 import { connectWorkos } from "./connectWorkos.ts"
@@ -160,7 +161,7 @@ function connectOneProject(environment: Settings & OneProjectSettings): Answer {
   const host = githubHost()
   const site = openSite(environment, async (asked) => (asked === id ? place : null))
 
-  const objects = projectObjects(r2Binding(environment.BUCKET), place)
+  const objects = projectFiles(r2Binding(environment.BUCKET), place)
   const azure = environment.AZURE_DEVOPS && azureConnection(environment.AZURE_DEVOPS)
 
   const delivery =
@@ -254,11 +255,11 @@ function connectOrganizations(environment: Environment & Settings & Organization
 
   const azure = environment.AZURE_DEVOPS && azureConnection(environment.AZURE_DEVOPS)
 
-  if (azure) {
-    hosts.set(azureHost.address, azureHost)
-  }
+  hosts.set(azureHost.address, azureHost)
+  const connections = azureProjects({ records, members, address, objects, secret, farm: environment.FARM_ADDRESS })
 
   const projects = hostedProjects({
+    azureFor: connections.lookup,
     ...(azure && { azure: { ...azure, dashboardUrl: address + "/projects/" + azure.projectId } }),
     objects,
     records,
@@ -318,6 +319,7 @@ function connectOrganizations(environment: Environment & Settings & Organization
     }),
     lists: projectLists({ members, records, checkRuns: (ids) => projects.checkRuns(ids, site), cleanUp }),
     newProjects: newProjects({
+      connectAzure: connections.connect,
       host: github,
       addAccountUrl: `https://github.com/apps/${environment.GITHUB_APP}/installations/new`,
       members,
@@ -371,7 +373,7 @@ function connectOrganizations(environment: Environment & Settings & Organization
     github.checkProof
   )
 
-  return answerBoth(site, dashboard, publish, azure ? projects.answerAzure : undefined)
+  return answerBoth(site, dashboard, publish, projects.answerAzure)
 }
 
 function openSite(environment: Settings, findProject: StorybookSiteOptions["findProject"]): StorybookSite {

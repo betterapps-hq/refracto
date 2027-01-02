@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { azureSettings } from "../../packages/refracto-cloudflare/src/azureProjects.ts"
 import { manifestSchema, rendererManifest } from "../../packages/refracto/src/adapters/manifests.ts"
 import { imageKeys } from "../../packages/refracto/src/adapters/reviewPublisher.ts"
 import { azureEvent } from "../../packages/refracto/src/project/azureDelivery.ts"
@@ -24,7 +25,17 @@ const folder = {
 const key = "/projects/{projectId}/"
 
 export function publishingRoutes(read: ReadExport) {
-  const routes: Operation[] = []
+  const routes: Operation[] = [
+    {
+      method: "POST",
+      path: "/azure-devops/projects",
+      summary: "Connect an Azure validation pipeline",
+      body: input(azureSettings),
+      response: input(z.object({ projectId: z.string(), settings: z.string(), capture: z.string() })),
+      status: 201,
+      errors: [409, 503]
+    }
+  ]
 
   function add(method: string, path: string, summary: string, options: Partial<Operation> = {}) {
     routes.push({ method, path: key + path, summary, auth: "bearer", query: folder, required: ["folder"], ...options })

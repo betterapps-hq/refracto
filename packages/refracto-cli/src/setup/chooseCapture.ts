@@ -28,7 +28,8 @@ export async function chooseCapture(
   { captureOn, dashboard, projectId }: CaptureFlags,
   root: string,
   folder: string,
-  interactive: boolean
+  interactive: boolean,
+  azure = false
 ): Promise<CaptureSettings | null> {
   if (interactive && dashboard === undefined && captureOn === undefined && projectId === undefined) {
     const hosting = await pickHosting()
@@ -69,7 +70,7 @@ export async function chooseCapture(
   }
 
   if (!managed && captureOn === undefined && interactive) {
-    const selection = await pickCapture()
+    const selection = await pickCapture({}, azure)
 
     if (isCancel(selection)) {
       return null
@@ -78,7 +79,7 @@ export async function chooseCapture(
     captureOn = selection
   }
 
-  const choice = readCaptureOn(captureOn ?? null).captureOn ?? "refracto"
+  const choice = azure && captureOn === "azure" ? "azure" : (readCaptureOn(captureOn ?? null).captureOn ?? "refracto")
 
   if (managed && choice !== "refracto") {
     throw new CommandError(
@@ -87,7 +88,7 @@ export async function chooseCapture(
     )
   }
 
-  const id = projectId ?? supplied ?? (await resolveProject(origin, root, folder, interactive))
+  const id = projectId ?? supplied ?? (await resolveProject(origin, root, folder, interactive, azure))
 
   if (!id) {
     return null
@@ -96,16 +97,16 @@ export async function chooseCapture(
   return { projectId: id, captureOn: choice, dashboardUrl: projectAddress(id, origin) }
 }
 
-async function resolveProject(origin: string, root: string, folder: string, interactive: boolean) {
+async function resolveProject(origin: string, root: string, folder: string, interactive: boolean, azure: boolean) {
   let signIn = await readSignIn(systemKeys)
 
-  if (!signIn && interactive && origin === MANAGED) {
+  if (!azure && !signIn && interactive && origin === MANAGED) {
     const { login } = await import("../signIn/login.ts")
     await login({})
     signIn = await readSignIn(systemKeys)
   }
 
-  if (signIn?.address === origin) {
+  if (!azure && signIn?.address === origin) {
     const project = await findProject(signIn, path.join(root, folder), LOOKUP_MS)
 
     if (project && (project.folder ?? "") === folder && isProjectId(project.id)) {
@@ -125,6 +126,10 @@ async function resolveProject(origin: string, root: string, folder: string, inte
 }
 
 export function describeCapture({ captureOn, dashboardUrl }: CaptureSettings) {
+  if (captureOn === "azure") {
+    return "Azure Pipelines will capture screenshots for " + dashboardUrl + "."
+  }
+
   const workers = captureOn === "github" ? "GitHub Actions" : "Your worker farm"
   const place = new URL(dashboardUrl).origin === MANAGED ? "Refracto’s managed cloud" : workers
   const project = ` for ${dashboardUrl}`

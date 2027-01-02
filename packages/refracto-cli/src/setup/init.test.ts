@@ -435,3 +435,29 @@ describe("when it can't go on", () => {
     process.chdir(path.dirname(process.cwd()))
   })
 })
+
+it.each(["https://contoso@dev.azure.com/contoso/Web/_git/shop", "git@ssh.dev.azure.com:v3/contoso/Web/shop"])(
+  "writes an Azure pipeline for %s",
+  async (remote) => {
+    const { root, read } = await prepare(shop)
+    await runOrFail("git", ["remote", "add", "origin", remote], root)
+    expect(await init({ yes: true, projectId: "shop" })).toBe(0)
+    const yaml = await read("azure-pipelines-refracto.yml")
+    expect(yaml).toContain("Refracto@0")
+    expect(yaml).toContain("$(REFRACTO_AZURE_CAPTURE)")
+    expect(yaml).toContain("https://app.refracto.dev/projects/shop")
+    expect(yaml).toContain("artifact: refracto")
+    await expect(access(path.join(root, WORKFLOW_PATH))).rejects.toMatchObject({ code: "ENOENT" })
+  }
+)
+
+it("keeps self-hosted Azure agent capture independent of the farm", async () => {
+  const { root, read } = await prepare(shop)
+  await runOrFail("git", ["remote", "add", "origin", "https://dev.azure.com/org/proj/_git/shop"], root)
+  expect(
+    await init({ yes: true, projectId: "shop", dashboard: "https://review.example.com", captureOn: "azure" })
+  ).toBe(0)
+  const yaml = await read("azure-pipelines-refracto.yml")
+  expect(yaml).toContain("playwright install")
+  expect(yaml).not.toContain("captureConnection")
+})

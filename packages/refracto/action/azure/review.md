@@ -4,7 +4,19 @@ Use a dedicated Refracto project for one repository and validation pipeline. On 
 admins and reviewers with access to the linked project can approve changes. Reviewers sign in to Refracto. Viewers,
 project guests and people with only Azure repository access cannot approve.
 
-## Connect the dashboard
+For managed hosting, follow [Connect a managed project](overview.md#connect-a-managed-project). The extension checks the
+existing hook and policies before it creates missing ones. If an existing policy conflicts, review its settings in
+Azure.
+
+## Connect a self-hosted dashboard
+
+Run
+`npx @better-apps/refracto-cli init --yes --project-id shop --dashboard https://review.example.com --capture-on azure`
+from the Azure Repos checkout to capture on agents. For your own farm, omit `--capture-on azure`. Set a secret pipeline
+variable `REFRACTO_AZURE_CAPTURE` to JSON containing the farm’s HTTPS `address`, `organization`, `project` and `key`.
+Use the same project ID as the dashboard. Generate the private farm key as `rfc_` followed by 32 random bytes encoded as
+base64url, and save it as `KEY` on the farm. Use a dedicated farm for trusted builds because this key can use every
+project on that farm.
 
 Save `AZURE_DEVOPS` as a **dashboard Worker secret** containing one JSON object. Replace the example values. Keep both
 credentials out of the pipeline, repository and logs.

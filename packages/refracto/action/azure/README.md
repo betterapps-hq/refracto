@@ -1,21 +1,21 @@
 # Azure DevOps extension
 
-[Run the private preview](overview.md) in an Azure Pipeline. The development extension has its own ID
-(`BetterApps.refracto-dev`) and task name (`RefractoDev@0`) so installations won't conflict with a public release.
+[Customer setup](overview.md) covers managed projects and standalone captures. The public extension is
+[BetterApps.refracto](https://marketplace.visualstudio.com/items?itemName=BetterApps.refracto) with task `Refracto@0`.
+The private preview uses `BetterApps.refracto-dev` and `RefractoDev@0`, with a separate task ID.
 
 ## Package the extension
 
-Run from this directory with Node 26. The task uses Node's built-in modules. Only the files listed in the extension
-manifest belong in the VSIX.
+From the repository root, choose `public` or `private`. The packaging step includes Microsoft's SDK for the project
+settings page. Capture jobs run the Node task separately and can't use the administrator's session.
 
 ```sh
-mkdir -p ../../../../dist
-npm exec --yes --package=tfx-cli@0.24.2 -- tfx extension create --manifest-globs vss-extension.json --output-path ../../../../dist/refracto-dev.vsix
+node packages/refracto/action/azure/package.mjs public
+cd dist/azure/public
+npm exec --yes --package=tfx-cli@0.24.2 -- tfx extension create --manifest-globs vss-extension.json --output-path ../../refracto.vsix
 ```
 
-For an update, increment both the extension and task versions. Keep the task GUID stable. Upload the VSIX under the
-Better Apps publisher as a private Azure DevOps extension. Share it with a test organization and install it there before
-running the example pipeline.
+Increment both manifest versions for an update and keep each GUID stable.
 
 ## Validate a release
 

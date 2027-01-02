@@ -12,8 +12,13 @@ const MAX_IMAGE_BYTES = 16 * 1024 * 1024
 const imagePath = (hash: string) => "images/" + hash.slice(0, 2) + "/" + hash + ".png"
 
 /** Read the Azure ZIP as a stream. Only requested hashes can produce an image. Nothing is extracted to disk. */
-async function* archiveImages(body: ReadableStream<Uint8Array>, name: string, hashes: readonly string[]) {
-  const wanted = new Map(hashes.map((hash) => [name + "/" + imagePath(hash), hash]))
+async function* archiveImages(
+  body: ReadableStream<Uint8Array>,
+  name: string,
+  hashes: readonly string[],
+  path = imagePath
+) {
+  const wanted = new Map(hashes.map((hash) => [name + "/" + path(hash), hash]))
   const ready: { hash: string; bytes: Buffer }[] = []
 
   const zip = new Unzip((entry) => {
@@ -141,6 +146,11 @@ export async function azureArtifact(project: AzureProject, buildId: number, name
   return {
     async report() {
       return (await file("report.json", 32 * 1024 * 1024)).toString("utf8")
+    },
+    async *assets(hashes: readonly string[]) {
+      if (hashes.length) {
+        yield* archiveImages(await download(url), name, hashes, (hash) => "storybook/" + hash)
+      }
     },
     async *images(hashes: readonly string[]) {
       // Fetch a small change directly. Beyond one batch of requests, stream the build artifact once.

@@ -32,6 +32,7 @@ export default defineConfig({
       PROJECT_ID: bindings.text("refracto"),
       GITHUB_CLIENT_ID: bindings.secret(),
       GITHUB_CLIENT_SECRET: bindings.secret(),
+      AZURE_DEVOPS: bindings.secret(),
       SIGN_IN_SECRET: bindings.secret()
     }
   }

@@ -231,7 +231,14 @@ it("saves the pictures that changed", async () => {
   const after = `${DATA_DIR}/cache/run-run-142/button--primary/default/after.png`
 
   await savePictures([], { run: "buttons" }, keys)
-  expect(readOutput()).toContain(`1 picture in ${DATA_DIR}/cache/run-run-142`)
+
+  // A long runner path can wrap before the directory or partway through it.
+  const directory = readOutput()
+    .split("1 picture in")[1]
+    ?.trimStart()
+    .replace(/\r?\n[ \t]*/g, "")
+
+  expect(directory).toContain(`${DATA_DIR}/cache/run-run-142`)
   expect(await readFile(after)).toEqual(picture)
 
   clearOutput()

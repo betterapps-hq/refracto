@@ -220,9 +220,18 @@ before reviewing feature branches. After merging, review the new main run.
 
 ## Temporary GitHub artifacts
 
-Set the repository variables `REFRACTO_ARTIFACT_DAYS` for Storybook builds and capture parts and
-`REFRACTO_VERIFIED_DAYS` for verified results. Use whole days within the repository's artifact limit. These settings
-apply to the Action and the reusable workflow. The dashboard controls how long reviews remain available.
+To override the defaults, set the repository variable `REFRACTO_ARTIFACT_DAYS` for Storybook builds and capture parts or
+`REFRACTO_VERIFIED_DAYS` for verified results. Use whole days within the repository's artifact limit. The dashboard
+controls how long reviews remain available.
+
+The reusable workflow reads these variables directly. For the single-job Action, pass them in the step's environment.
+
+```yaml
+- uses: betterapps-hq/refracto-github-action@v0
+  env:
+    REFRACTO_ARTIFACT_DAYS: ${{ vars.REFRACTO_ARTIFACT_DAYS }}
+    REFRACTO_VERIFIED_DAYS: ${{ vars.REFRACTO_VERIFIED_DAYS }}
+```
 
 ## Versions
 

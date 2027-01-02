@@ -128,6 +128,14 @@ it("ships a single-job Action that uses the caller's checkout and the dashboard'
   })
   expect(manifest).not.toContain("actions/checkout@")
   expect(manifest).not.toContain("refracto ci parts")
+  expect(manifest).not.toMatch(/\$\{\{[^}]*\bvars\./)
+  const workflow: unknown = parse(await git(published, "show", "v1:.github/workflows/review.yml"))
+  expect(workflow).toMatchObject({
+    env: {
+      REFRACTO_ARTIFACT_DAYS: "${{ vars.REFRACTO_ARTIFACT_DAYS }}",
+      REFRACTO_VERIFIED_DAYS: "${{ vars.REFRACTO_VERIFIED_DAYS }}"
+    }
+  })
 })
 
 it("exports the same Action without a remote and refuses to overwrite it", async () => {

@@ -5,13 +5,16 @@ import { memoryRecords } from "@better-apps/refracto/fixtures/memoryRecords"
 import { createResult, createRun } from "@better-apps/refracto/fixtures/results"
 import { createLocalSource } from "@better-apps/refracto/review/local/createLocalSource"
 import type { StreamedSource } from "@better-apps/refracto/review/streamedSource"
-import { describe, expect, it } from "vite-plus/test"
+import { describe, expect, it, vi } from "vite-plus/test"
 import { approveThere, rejectThere, takeBackThere } from "../decideInDashboard.ts"
 import { prepareProject } from "../fixtures/dashboard.ts"
 import { memoryReviewers } from "../fixtures/memoryReviewers.ts"
 import { readOtherRun } from "../otherRun.ts"
 import { reportOtherRun } from "../status.ts"
 import { addReviewers, listReviewers, removeReviewers } from "./reviewers.ts"
+
+// Each CLI invocation queries a real Git checkout, which can take several seconds on Windows.
+vi.setConfig({ testTimeout: 30_000 })
 
 const NAMES = { alex: "Alex Kim", lydia: "Lydia Bauer", mona: "Mona Kane", vic: "Vic Lee" }
 

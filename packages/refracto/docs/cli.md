@@ -49,7 +49,7 @@ commands come once their server part is there. The table marks them.
 | Invite someone, or send the email again | `POST organization/people`, `POST organization/people/:id/invitation` | Works | `people invite <emails>` | The same |
 | Change someone's role and teams, or remove them | `PATCH` and `DELETE organization/people/:id` | Works | `people edit`, `people remove` | The same |
 
-The addresses of teams and people start with the project, such as `/projects/<id>/api/teams`. So a command needs one
+The [project API](project-api.md) scopes teams and people to a project, such as `/api/projects/<id>/teams`. So a command needs one
 project of the organization to find them.
 
 ### Runs

@@ -85,7 +85,7 @@ export function prepareApp() {
       localStorage.setItem(key, localStorage.getItem(key) ?? value)
     }, preferences)
     // The hosted dashboard finds the project by its address. Here, every project is the same one.
-    await context.route(/\/projects\/[^/]+\/api\//, (route) =>
+    await context.route(/\/api\/projects\/[^/]+\//, (route) =>
       route.continue({
         url: route
           .request()

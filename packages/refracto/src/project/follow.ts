@@ -5,20 +5,11 @@ import { findCiProvider } from "../adapters/ciProviders.ts"
 import type { GithubApiOptions } from "../adapters/github/api.ts"
 import { githubPullRequests } from "../adapters/github/pullRequests.ts"
 import { readGithubRun, watchGithubRun, type GithubRun } from "../adapters/github/run.ts"
-import {
-  describeCapturing,
-  describeEnd,
-  describeReview,
-  describeStopped,
-  type CommentSubject
-} from "../adapters/reviewComment.ts"
-import type { PullRequests, ReviewComment, ReviewStatus } from "../contracts/pullRequests.ts"
-import type { RunSummary } from "../contracts/reporter.ts"
-import type { SlicedRun } from "../contracts/slicedRun.ts"
-import { gatherSummary } from "../engine/gate.ts"
+import { describeEnd, describeStopped } from "../adapters/reviewComment.ts"
+import type { PullRequests, ReviewStatus } from "../contracts/pullRequests.ts"
 import { isForkBranch } from "../forkBranch.ts"
 import { findProjectId, runAddress, storybookAddress } from "../reviewAddress.ts"
-import { gather, headOf } from "../slicedRun.ts"
+import { headOf } from "../slicedRun.ts"
 import { loadConfig, type ResolvedConfig } from "./config.ts"
 import { dashboardPublisher } from "./dashboardPublisher.ts"
 import { DATA_DIR, STORYBOOK_DIR } from "./dataDir.ts"
@@ -27,6 +18,7 @@ import { saveJoinedRun } from "./merge.ts"
 import { deleteParts, hasAllParts, openParts, partsDirectory } from "./partFiles.ts"
 import type { ReportProgress } from "./progress.ts"
 import { reportRun } from "./reportRun.ts"
+import { describeStage, describeStatus, finish, type Stage } from "./reviewStage.ts"
 
 /**
  * A review still sends all changes of a run to the browser at once, and anyone's pull request can send one. This is enough
@@ -48,11 +40,6 @@ export interface FollowOptions {
   download?: typeof downloadArtifact
   report: ReportProgress
 }
-
-type Stage =
-  | { name: "capturing" }
-  | { name: "finished"; summary: RunSummary }
-  | { name: "stopped"; reason: string; logUrl: string }
 
 /**
  * Follows the run that GitHub started this workflow for, with the settings that GitHub puts in the environment. Returns the
@@ -328,35 +315,4 @@ async function failOnPullRequest<Failure>(
   // GitHub may not answer either, and the first reason matters more.
   await pullRequests.showStatus(run.commit, status).catch(() => undefined)
   throw error
-}
-
-const finish = async (run: SlicedRun): Promise<Stage> => ({
-  name: "finished",
-  summary: await gather(run, gatherSummary())
-})
-
-function describeStage(stage: Stage, subject: CommentSubject): ReviewComment {
-  if (stage.name === "capturing") {
-    return describeCapturing(subject)
-  }
-
-  if (stage.name === "stopped") {
-    return describeStopped(subject, stage.logUrl)
-  }
-
-  return stage.summary.passed ? describeEnd(subject, stage.summary) : describeReview(subject, stage.summary)
-}
-
-function describeStatus(stage: Stage, address: string): Omit<ReviewStatus, "name"> {
-  if (stage.name === "capturing") {
-    return { state: "pending", description: "Taking pictures", url: address }
-  }
-
-  if (stage.name === "stopped") {
-    return { state: "error", description: stage.reason, url: stage.logUrl }
-  }
-
-  return stage.summary.passed
-    ? { state: "success", description: "Nothing to review", url: address }
-    : { state: "pending", description: "Waiting for a review", url: address }
 }

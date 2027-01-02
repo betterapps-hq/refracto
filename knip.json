@@ -6,12 +6,12 @@
   "workspaces": {
     ".": {
       "entry": ["internal/oxlint-config/anti-slop/index.ts"],
-      "ignoreDependencies": ["@vitest/expect", "eslint-plugin-storybook"],
-      "ignoreBinaries": ["tsc"]
+      "ignoreDependencies": ["@vitest/expect", "eslint-plugin-storybook"]
     },
     "packages/refracto": {
       "entry": [
         "refracto.config.ts",
+        "action/azure/task/index.mjs!",
         "benchmark/farm.ts",
         "src/engine/comparisonThread.ts!",
         "src/farm/{machine.ts,start.mjs,measureImage.ts,probeRenderer.ts}!",
@@ -19,7 +19,7 @@
         "src/fixtures/testStorybook/*.{ts,tsx}",
         ".storybook/{main,preview}.ts{,x}"
       ],
-      "ignoreDependencies": ["@storybook/addon-a11y", "@storybook/addon-vitest"]
+      "ignoreDependencies": ["@better-apps/refracto-cli", "@storybook/addon-a11y", "@storybook/addon-vitest"]
     },
     "packages/refracto-cli": {
       "entry": ["refracto.config.ts", "src/screens/*.stories.tsx", ".storybook/{main,preview}.ts"],

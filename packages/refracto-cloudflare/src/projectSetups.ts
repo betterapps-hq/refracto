@@ -16,6 +16,7 @@ import type {
 import { workflowChoiceSchema } from "@better-apps/refracto/review/schemas"
 import { WORKFLOW_PATH } from "@better-apps/refracto/review/workflowPath"
 import { updateWorkflow } from "@better-apps/refracto/review/writeWorkflow"
+import { SETUPS } from "@better-apps/refracto/reviewAddress"
 import { headOf } from "@better-apps/refracto/slicedRun"
 import { attempted } from "./attempted.ts"
 import { isCaptureService } from "./captureService.ts"
@@ -37,8 +38,6 @@ import { findSettingsUrl } from "./repositorySettings.ts"
 import { refuse } from "./sameSite.ts"
 import { readSetupRole } from "./setupRole.ts"
 import type { Reviewer } from "./signIn.ts"
-
-const SETUPS = /^\/api\/projects\/([a-z\d]{1,20})(?:\/(first-run|pull-request|setup|usage))?$/
 
 const PURPOSE = "to set up this project"
 

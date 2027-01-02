@@ -23,6 +23,23 @@ const BRANCHES = "branch-runs/"
 /** The same by the number of the pull request. */
 const PULL_REQUESTS = "pull-request-runs/"
 
+/** Calls `onChange` after each change to a run, before the change counts as done. */
+export function watchRuns<Store extends RunStore>(runs: Store, onChange: (id: string) => Promise<void>): Store {
+  return {
+    ...runs,
+    async saveRun(run, slices) {
+      await runs.saveRun(run, slices)
+      await onChange(run.id)
+    },
+    async updateRun(id, change) {
+      const changed = await runs.updateRun(id, change)
+      await onChange(id)
+
+      return changed
+    }
+  }
+}
+
 /** Keeps a project's images in an object store. An image's name comes from its content. */
 export function imagesIn(objects: Omit<ObjectStore, "list"> & Partial<Pick<ObjectStore, "list">>): ImageStore {
   const { list } = objects
@@ -118,11 +135,13 @@ interface VersionedRun {
   version: string
 }
 
+export class RunAlreadyExists extends Error {}
+
 /**
  * Keeps a project's runs in an object store. Its baselines stay where they are, so a config adds the two together:
  * `records: { ...localFiles(), ...runsIn(objects) }`.
  */
-export function runsIn(objects: ObjectStore, sizes?: PageSizes): StoredRuns {
+export function runsIn(objects: ObjectStore, sizes?: PageSizes, { createOnly = false } = {}): StoredRuns {
   const keyFor = (id: string) => RUNS + nameFor(id)
   const contentType = "application/json"
   const parse = (bytes: Uint8Array): SavedRun => JSON.parse(new TextDecoder().decode(bytes))
@@ -190,8 +209,11 @@ export function runsIn(objects: ObjectStore, sizes?: PageSizes): StoredRuns {
     },
     async saveRun(run, slices) {
       const saved = await saveRunPages(objects, takeSlice(run, []), slices ?? [sortResults(run)], sizes)
+
       // Whoever finds the run has to find its pages.
-      await objects.write(keyFor(run.id), format(saved), { contentType })
+      if (!(await objects.write(keyFor(run.id), format(saved), { contentType, ...(createOnly && { createOnly }) }))) {
+        throw new RunAlreadyExists("This run already exists.")
+      }
 
       if (run.onlyStories) {
         return

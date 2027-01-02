@@ -1,0 +1,18 @@
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "noEmit": false,
+    "declaration": true,
+    "declarationMap": false,
+    "rootDir": "src",
+    "rewriteRelativeImportExtensions": true
+  },
+  "include": [
+    "src/r2.ts",
+    "src/r2Binding.ts",
+    "src/storybooksIn.ts",
+    "src/worker.ts",
+    "src/farm/farmWorker.ts",
+    "src/farm/cloudflareWorkers.d.ts"
+  ]
+}

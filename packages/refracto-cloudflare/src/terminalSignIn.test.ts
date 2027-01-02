@@ -431,13 +431,13 @@ describe("a token", () => {
 
   it("is refused when nobody has made it, and never falls back to the browser's cookies", async () => {
     const madeUp = `refracto_${"a".repeat(43)}`
-    const answer = await askWith(madeUp, `/projects/${shop}/api/runs`)
+    const answer = await askWith(madeUp, `/api/projects/${shop}/runs`)
 
     expect(answer.status).toBe(401)
     expect(await answer.json()).toEqual(SIGNED_OUT)
 
     for (const authorization of [`Bearer ${madeUp}`, `Basic ${token}`, "Bearer", token]) {
-      const request = browser.toRequest(`/projects/${shop}/api/runs`, { headers: { authorization } })
+      const request = browser.toRequest(`/api/projects/${shop}/runs`, { headers: { authorization } })
 
       expect((await dashboard(request)).status).toBe(401)
     }
@@ -522,15 +522,15 @@ describe("a token", () => {
     vi.spyOn(console, "error").mockReturnValue(undefined)
     vi.spyOn(workos.userManagement, "getUser").mockRejectedValue(new TypeError("fetch failed"))
 
-    expect((await askWith(token, `/projects/${shop}/api/runs`)).status).toBe(503)
+    expect((await askWith(token, `/api/projects/${shop}/runs`)).status).toBe(503)
   })
 })
 
 describe("what someone may do with a token", () => {
-  const organization = () => `/projects/${shop}/api/organization`
+  const organization = () => `/api/projects/${shop}/organization`
 
   const review = (token: string) =>
-    askWith(token, `/projects/${shop}/api/runs/${run.id}/review`, {
+    askWith(token, `/api/projects/${shop}/runs/${run.id}/review`, {
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({ verdicts: {}, acceptedIssues: {}, note: "" })
@@ -540,12 +540,12 @@ describe("what someone may do with a token", () => {
     const ada = await signInWithTerminal(await signInWithBrowser("ada"))
     const kim = await signInWithTerminal(await signInWithBrowser("kim"))
 
-    expect((await askWith(ada, `/projects/${shop}/api/runs`)).status).toBe(200)
+    expect((await askWith(ada, `/api/projects/${shop}/runs`)).status).toBe(200)
     expect((await askWith(ada, organization())).status).toBe(200)
     // Without the address of a website, this would be refused for a browser. Here, only the account is missing.
     expect(await (await review(ada)).json()).toMatchObject({ reason: "notConnected" })
 
-    expect((await askWith(kim, `/projects/${shop}/api/runs`)).status).toBe(404)
+    expect((await askWith(kim, `/api/projects/${shop}/runs`)).status).toBe(404)
     expect((await askWith(kim, organization())).status).toBe(404)
     expect((await review(kim)).status).toBe(404)
   })
@@ -564,7 +564,7 @@ describe("what someone may do with a token", () => {
     expect((await askWith(token, organization())).status).toBe(404)
     expect((await review(token)).status).toBe(404)
     dashboard = openDashboard()
-    expect((await askWith(token, `/projects/${shop}/api/runs`)).status).toBe(404)
+    expect((await askWith(token, `/api/projects/${shop}/runs`)).status).toBe(404)
   })
 
   it("ends for someone whose account is gone, or whose address isn't confirmed", async () => {
@@ -615,7 +615,7 @@ describe("other websites", () => {
 
     const answer = await post(
       browser,
-      `/projects/${shop}/api/runs/${run.id}/review`,
+      `/api/projects/${shop}/runs/${run.id}/review`,
       { verdicts: {}, acceptedIssues: {} },
       "https://evil.example"
     )
@@ -650,7 +650,7 @@ describe("secrets", () => {
       await database.prepare(`drop table ${table}`).run()
     }
 
-    expect((await askWith(token, `/projects/${shop}/api/runs`)).status).toBe(503)
+    expect((await askWith(token, `/api/projects/${shop}/runs`)).status).toBe(503)
     expect((await fetchToken(waiting.secret)).status).toBe(503)
     expect((await describeCode(waiting.code)).status).toBe(503)
     expect(log).toHaveBeenCalledTimes(3)

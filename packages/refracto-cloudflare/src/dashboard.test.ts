@@ -624,8 +624,8 @@ it("requires review access to issue or revoke Storybook upload credentials", asy
   const request = (path: string, person: string, method = "POST") =>
     send(path, person, { method, headers: { origin: ORIGIN, "content-type": "application/json" } })
 
-  expect((await request("/api/storybook-upload", "bob")).status).toBe(403)
-  expect(await (await request("/api/storybook-upload", "ada")).json()).toMatchObject({
+  expect((await request("/api/storybook/sessions", "bob")).status).toBe(403)
+  expect(await (await request("/api/storybook/sessions", "ada")).json()).toMatchObject({
     key: expect.stringMatching(/^rfp_/)
   })
   expect((await request("/api/upload-token", "bob")).status).toBe(403)

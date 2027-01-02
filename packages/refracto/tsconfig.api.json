@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.build.json",
+  "files": [
+    "src/review/terminalSignIn.ts",
+    "src/review/commentStore.ts",
+    "src/review/notImplemented.ts",
+    "src/review/schemas.ts"
+  ]
+}

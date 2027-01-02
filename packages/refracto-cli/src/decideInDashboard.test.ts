@@ -97,7 +97,7 @@ async function prepare(...runs: readonly RunRecord[]) {
     keys,
     loadRun: async () => (await records.loadRun(first.id))!,
     loadBaselines: async () => (await records.loadBaselines(first))?.entries ?? {},
-    listChanges: () => dashboard.requests.filter((name) => /^(POST|PUT) \/projects/.test(name)),
+    listChanges: () => dashboard.requests.filter((name) => /^(POST|PUT) \/api\/projects\//.test(name)),
     read: async (command: () => Promise<void>) => {
       clearOutput()
       await command()
@@ -296,7 +296,7 @@ it.each([
   { status: 403, code: "cannotPush", next: null }
 ])("passes on why the dashboard refuses: $code", async ({ status, code, next }) => {
   const { dashboard, keys } = await prepare()
-  dashboard.answers.set(`/projects/shop/api/runs/${buttons.id}/review`, { status, body: { message: "No.", code } })
+  dashboard.answers.set(`/api/projects/shop/runs/${buttons.id}/review`, { status, body: { message: "No.", code } })
 
   await expect(approveThere(["button--primary"], here, keys)).rejects.toMatchObject({ message: "No.", code, next })
 })

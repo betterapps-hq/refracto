@@ -143,7 +143,7 @@ it("uses the project config for capture and accepts nonempty Action overrides", 
 
     return Response.json({
       organization: "team",
-      project: url.pathname.split("/")[2],
+      project: url.pathname.split("/")[3],
       address: "https://farm.example.org"
     })
   })
@@ -153,9 +153,9 @@ it("uses the project config for capture and accepts nonempty Action overrides", 
   vi.stubEnv("REFRACTO_DASHBOARD", "https://app.refracto.dev")
   await loadConfig(directory)
   expect(calls).toEqual([
-    "https://review.example.org/projects/shop/api/capture",
-    "https://review.example.org/projects/web/api/capture",
-    "https://app.refracto.dev/projects/web/api/capture"
+    "https://review.example.org/api/projects/shop/capture-config",
+    "https://review.example.org/api/projects/web/capture-config",
+    "https://app.refracto.dev/api/projects/web/capture-config"
   ])
   vi.stubEnv("REFRACTO_CAPTURE_ON", "github")
   await expect(loadConfig(directory)).rejects.toThrow("managed cloud")

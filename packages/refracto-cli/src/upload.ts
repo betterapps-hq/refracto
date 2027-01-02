@@ -1,6 +1,6 @@
 import path from "node:path"
 import { CommandError } from "@better-apps/refracto/commandError"
-import { MANAGED, projectAddress } from "@better-apps/refracto/reviewAddress"
+import { MANAGED, projectAddress, projectApi } from "@better-apps/refracto/reviewAddress"
 import { z } from "zod"
 import { openProject } from "./openProject.ts"
 import { print, printJson } from "./output.ts"
@@ -47,7 +47,7 @@ async function signed(address: string, action: string, method: "POST" | "DELETE"
     })
   }
 
-  const response = await askAs(user, `${url.pathname}/api/${action}`, { method })
+  const response = await askAs(user, `/api${url.pathname}/${action}`, { method })
   await checkAccess(user, response)
 
   return response.json()
@@ -71,7 +71,7 @@ export async function beginUpload(address: string, allowedOrigin: string, token 
   const schema = z.object({ key: z.string().regex(/^rfp_[a-f0-9]{64}$/) })
 
   if (!token) {
-    return schema.parse(await signed(address, "storybook-upload", "POST"))
+    return schema.parse(await signed(address, "storybook/sessions", "POST"))
   }
 
   if (new URL(address).origin !== allowedOrigin.replace(/\/$/, "")) {
@@ -80,7 +80,7 @@ export async function beginUpload(address: string, allowedOrigin: string, token 
     })
   }
 
-  const response = await fetch(address + "/api/uploads?key=session", {
+  const response = await fetch(projectApi(address) + "/storybook/sessions", {
     method: "POST",
     headers: { authorization: "Bearer " + token },
     redirect: "error"

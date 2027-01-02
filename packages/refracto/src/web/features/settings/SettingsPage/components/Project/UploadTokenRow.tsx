@@ -22,7 +22,7 @@ import { UploadTokenDialog } from "./UploadTokenDialog.tsx"
 
 // Keep the one-time value out of Redux actions and the query cache.
 async function changeToken(method: "POST" | "DELETE") {
-  const response = await fetch(`${projectAddress}/api/upload-token`, {
+  const response = await fetch(`/api${projectAddress}/upload-token`, {
     method,
     headers: { "content-type": "application/json" },
     cache: "no-store"

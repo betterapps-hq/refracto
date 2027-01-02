@@ -1,0 +1,28 @@
+{
+  "manifestVersion": 1,
+  "id": "refracto-dev",
+  "publisher": "BetterApps",
+  "version": "0.2.1",
+  "name": "Refracto Visual Testing (Dev)",
+  "description": "Capture Storybook screenshots and check accessibility in Azure Pipelines.",
+  "public": false,
+  "categories": ["Azure Pipelines"],
+  "tags": ["Storybook", "screenshots", "accessibility"],
+  "targets": [{ "id": "Microsoft.VisualStudio.Services" }],
+  "icons": { "default": "task/icon.png" },
+  "content": { "details": { "path": "overview.md" } },
+  "links": {
+    "repository": { "uri": "https://github.com/betterapps-hq/refracto" },
+    "support": { "uri": "https://github.com/betterapps-hq/refracto/issues" },
+    "license": { "uri": "https://github.com/betterapps-hq/refracto/blob/main/LICENSE" }
+  },
+  "files": [{ "path": "task/task.json" }, { "path": "task/index.mjs" }],
+  "contributions": [
+    {
+      "id": "refracto-dev-task",
+      "type": "ms.vss-distributed-task.task",
+      "targets": ["ms.vss-distributed-task.tasks"],
+      "properties": { "name": "task" }
+    }
+  ]
+}

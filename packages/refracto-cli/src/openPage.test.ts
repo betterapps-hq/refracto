@@ -5,7 +5,7 @@ import { prepareProject } from "./fixtures/dashboard.ts"
 import type { openAddress } from "./openExternally.ts"
 import { openPage, type OpenFlags } from "./openPage.ts"
 
-const API = "/projects/shop/api"
+const API = "/api/projects/shop"
 
 const added: StoryResult["outcome"] = {
   status: "captured",

@@ -102,7 +102,7 @@ it("starts nothing for a branch that isn't there, or that has a run going", asyn
 
   await expect(startRun("icons", {}, keys)).rejects.toMatchObject({ code: "branchNotFound" })
 
-  dashboard.lists.set("/projects/shop/api/runs?limit=1&branch=buttons&state=capturing", [
+  dashboard.lists.set("/api/projects/shop/runs?limit=1&branch=buttons&state=capturing", [
     {
       id: OLD_RUN,
       title: "Work on buttons",

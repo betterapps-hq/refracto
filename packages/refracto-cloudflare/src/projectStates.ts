@@ -1,5 +1,4 @@
 import type { ObjectVersion } from "@better-apps/refracto/contracts/objectStore"
-import type { RunStore } from "@better-apps/refracto/contracts/recordStore"
 import { attempted } from "./attempted.ts"
 import type { SavedState } from "./database/schema.ts"
 
@@ -47,21 +46,4 @@ async function tryToCorrect(states: StateStore, readFiles: () => Promise<SavedSt
   }
 
   throw new Error("The runs changed too often to keep up.")
-}
-
-/** Calls `onChange` after each change to a run, before the change counts as done. */
-export function watchRuns<Store extends RunStore>(runs: Store, onChange: (id: string) => Promise<void>): Store {
-  return {
-    ...runs,
-    async saveRun(run, slices) {
-      await runs.saveRun(run, slices)
-      await onChange(run.id)
-    },
-    async updateRun(id, change) {
-      const changed = await runs.updateRun(id, change)
-      await onChange(id)
-
-      return changed
-    }
-  }
 }

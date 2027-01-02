@@ -103,3 +103,38 @@ describe("signing in with WorkOS", () => {
     )
   })
 })
+
+it("checks the Azure hook credential before accepting a build notification", async () => {
+  vi.resetModules()
+  const { default: dashboard } = await import("./worker.ts")
+
+  const env = {
+    ...settings,
+    GITHUB_CLIENT_ID: "client",
+    GITHUB_CLIENT_SECRET: "secret",
+    AZURE_DEVOPS: JSON.stringify({
+      projectId: "shop",
+      organization: "contoso",
+      project: "shop",
+      repository: crypto.randomUUID(),
+      publisherId: crypto.randomUUID(),
+      pipeline: 4,
+      token: "test",
+      hookSecret: "hook"
+    })
+  }
+
+  const send = async (password: string) =>
+    dashboard.fetch(
+      new Request(settings.ADDRESS + "/api/projects/shop/azure-devops/builds", {
+        method: "POST",
+        headers: { authorization: "Basic " + btoa("refracto:" + password) },
+        body: "{}"
+      }),
+      env,
+      context
+    )
+
+  expect((await send("other")).status).toBe(401)
+  expect((await send("hook")).status).toBe(400)
+})

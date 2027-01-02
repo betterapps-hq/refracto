@@ -1,6 +1,7 @@
 import { githubAccounts } from "@better-apps/refracto/adapters/github/accounts"
 import { githubHost } from "@better-apps/refracto/adapters/github/host"
 import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
+import { azureDelivery, azureConnection } from "@better-apps/refracto/project/azureDelivery"
 import { publishing } from "@better-apps/refracto/project/publishing"
 import { accessByRepository } from "./accessByRepository.ts"
 import { comments } from "./comments.ts"
@@ -38,6 +39,8 @@ interface Settings {
   ASSETS: DashboardOptions["assets"]
   BUCKET: R2Bucket
   FARM_ADDRESS?: string
+  /** Private Azure Repos service connection for a dedicated Refracto project. */
+  AZURE_DEVOPS?: string
   /** The dashboard's own address, such as `https://refracto.example.com`. */
   ADDRESS: string
   /** Another address of this Worker, which shows the Storybooks. With `*.` in front, each run gets its own. */
@@ -156,10 +159,17 @@ function connectOneProject(environment: Settings & OneProjectSettings): Answer {
   const host = githubHost()
   const site = openSite(environment, async (asked) => (asked === id ? place : null))
 
+  const objects = projectObjects(r2Binding(environment.BUCKET), place)
+  const azure = environment.AZURE_DEVOPS && azureConnection(environment.AZURE_DEVOPS)
+
+  const delivery =
+    azure && azure.projectId === id ? azureDelivery({ ...azure, objects, dashboardUrl: address }) : undefined
+
   const project = openProject({
     id,
     name: environment.PROJECT,
-    objects: projectObjects(r2Binding(environment.BUCKET), place),
+    objects,
+    ...(delivery && { publishReviewStatus: delivery.publishReviewStatus }),
     access: accessByRepository({ host, repository }),
     storybooks: site.forProject(place),
     host,
@@ -195,7 +205,7 @@ function connectOneProject(environment: Settings & OneProjectSettings): Answer {
     host.checkProof
   )
 
-  return answerBoth(site, dashboard, publish)
+  return answerBoth(site, dashboard, publish, delivery?.answer)
 }
 
 function connectOrganizations(environment: Environment & Settings & OrganizationsSettings): Answer {
@@ -224,7 +234,10 @@ function connectOrganizations(environment: Environment & Settings & Organization
       })
     : undefined
 
+  const azure = environment.AZURE_DEVOPS && azureConnection(environment.AZURE_DEVOPS)
+
   const projects = hostedProjects({
+    ...(azure && { azure: { ...azure, dashboardUrl: address + "/projects/" + azure.projectId } }),
     objects,
     records,
     members,
@@ -336,7 +349,7 @@ function connectOrganizations(environment: Environment & Settings & Organization
     github.checkProof
   )
 
-  return answerBoth(site, dashboard, publish)
+  return answerBoth(site, dashboard, publish, azure ? projects.answerAzure : undefined)
 }
 
 function openSite(environment: Settings, findProject: StorybookSiteOptions["findProject"]): StorybookSite {
@@ -350,6 +363,13 @@ function openSite(environment: Settings, findProject: StorybookSiteOptions["find
 }
 
 const answerBoth =
-  (site: StorybookSite, dashboard: Answer, publish: ReturnType<typeof publishing>): Answer =>
+  (
+    site: StorybookSite,
+    dashboard: Answer,
+    publish: ReturnType<typeof publishing>,
+    azure?: ReturnType<typeof azureDelivery>["answer"]
+  ): Answer =>
   async (request, doLater) =>
-    site.isAt(new URL(request.url)) ? site.answer(request) : ((await publish(request)) ?? dashboard(request, doLater))
+    site.isAt(new URL(request.url))
+      ? site.answer(request)
+      : ((await azure?.(request)) ?? (await publish(request)) ?? dashboard(request, doLater))

@@ -14,7 +14,7 @@ it("never sends the project token to a dashboard selected only by checked-in con
   const key = "rfp_" + "a".repeat(64)
   send.mockResolvedValue(Response.json({ key }))
   expect(await beginUpload(base + "/projects/shop", base, "secret")).toEqual({ key })
-  expect(send).toHaveBeenCalledWith(base + "/projects/shop/api/uploads?key=session", {
+  expect(send).toHaveBeenCalledWith(base + "/api/projects/shop/storybook/sessions", {
     method: "POST",
     redirect: "error",
     headers: { authorization: "Bearer secret" }

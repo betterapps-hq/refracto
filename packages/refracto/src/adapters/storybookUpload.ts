@@ -23,8 +23,37 @@ export function storybookUpload(
   { takesForks = false }: Pick<StorybookStore, "takesForks"> = {},
   finish?: (number: number, id: string) => Promise<void | "superseded">
 ): StorybookStore {
+  return uploadBuild(
+    {
+      name: objects.name,
+      listAssets: async () =>
+        (await objects.list(ASSETS, Number.MAX_SAFE_INTEGER)).map(({ key }) => key.slice(ASSETS.length)),
+      putAsset: (hash, bytes, file) =>
+        objects.write(ASSETS + hash, bytes, { contentType: contentTypeOf(file), isImmutable: true }),
+      putManifest: (id, bytes) =>
+        objects.write(manifestKey(id), bytes, { contentType: "application/json", isImmutable: true }),
+      has: (id) => objects.has(manifestKey(id))
+    },
+    takesForks,
+    finish
+  )
+}
+
+interface BuildTarget {
+  name: string
+  listAssets(): Promise<string[]>
+  putAsset(hash: string, bytes: Uint8Array, file: string): Promise<boolean>
+  putManifest(id: string, bytes: Uint8Array): Promise<boolean>
+  has(id: string): Promise<boolean>
+}
+
+export function uploadBuild(
+  target: BuildTarget,
+  takesForks = false,
+  finish?: (number: number, id: string) => Promise<void | "superseded">
+): StorybookStore {
   return {
-    name: objects.name,
+    name: target.name,
     takesForks,
     async save(runId, buildDir, pullRequest) {
       const startPage = path.join(buildDir, START_PAGE)
@@ -42,7 +71,7 @@ export function storybookUpload(
       }
 
       const entries = new Map<string, string>()
-      const known = new Set((await objects.list(ASSETS, Number.MAX_SAFE_INTEGER)).map(({ key }) => key))
+      const known = new Set(await target.listAssets())
 
       async function upload(file: string) {
         // Named as browsers ask for it, for example with `%20` for a space.
@@ -53,16 +82,15 @@ export function storybookUpload(
 
         const bytes = await readFile(file)
         const hash = hashBytes(bytes)
-        const key = ASSETS + hash
         entries.set(pathname.slice(1), hash)
 
-        if (known.has(key)) {
+        if (known.has(hash)) {
           return
         }
 
-        known.add(key)
+        known.add(hash)
 
-        if (!(await objects.write(key, bytes, { contentType: contentTypeOf(file), isImmutable: true }))) {
+        if (!(await target.putAsset(hash, bytes, file))) {
           throw new Error("The Storybook asset could not be uploaded.")
         }
       }
@@ -79,9 +107,7 @@ export function storybookUpload(
         JSON.stringify(Object.fromEntries([...entries].sort(([a], [b]) => a.localeCompare(b))))
       )
 
-      if (
-        !(await objects.write(manifestKey(runId), manifest, { contentType: "application/json", isImmutable: true }))
-      ) {
+      if (!(await target.putManifest(runId, manifest))) {
         throw new Error("The Storybook manifest could not be published.")
       }
 
@@ -89,7 +115,7 @@ export function storybookUpload(
         return finish(pullRequest, runId)
       }
     },
-    has: (runId) => objects.has(manifestKey(runId))
+    has: (runId) => target.has(runId)
   }
 }
 

@@ -1,42 +1,25 @@
-# Refracto for Azure Pipelines
+# Azure DevOps extension
 
-**Not in use.** GitHub Actions comes first, and this waits until that has worked well for some time. Nobody has run this
-template on Azure. Only its syntax was checked, against
-[Microsoft's schema](https://github.com/microsoft/azure-pipelines-vscode/blob/main/service-schema.json), on December
-23, 2026.
+[Run the private preview](overview.md) in an Azure Pipeline. The development extension has its own ID
+(`BetterApps.refracto-dev`) and task name (`RefractoDev@0`) so installations won't conflict with a public release.
 
-It does the same as the [workflow for GitHub](../../../../.github/workflows/refracto-review.yml) did on that day.
-Releases don't copy it to the public repository.
+## Package the extension
 
-## Before anyone uses it
+Run from this directory with Node 26. The task uses Node's built-in modules. Only the files listed in the extension
+manifest belong in the VSIX.
 
-1. Compare it with the workflow for GitHub, which has probably changed since.
-2. Run it on Azure, with a Storybook that needs one machine and with one that needs several.
-3. Add `azure/review.yml` and `azure/setup.yml` to `PUBLIC_FILES` in [publishAction.ts](../publishAction.ts), and move
-   the next section to the [public README](../README.md).
-
-## How a project would use it
-
-Connect Azure to GitHub with a
-[service connection](https://learn.microsoft.com/azure/devops/pipelines/library/service-endpoints), here named `github`.
-Then add `azure-pipelines.yml`:
-
-```yaml
-trigger:
-  - main
-
-resources:
-  repositories:
-    - repository: refracto
-      type: github
-      name: betterapps-hq/refracto-azure-devops
-      ref: refs/tags/v0
-      endpoint: github
-
-jobs:
-  - template: azure/review.yml@refracto
+```sh
+mkdir -p ../../../../dist
+npm exec --yes --package=tfx-cli@0.24.2 -- tfx extension create --manifest-globs vss-extension.json --output-path ../../../../dist/refracto-dev.vsix
 ```
 
-To run it in pull requests and block merges, add it as a build validation policy for your main branch. It has the
-settings of [the workflow for GitHub](../README.md), but two have other names: `beforeBuild` and `nodeVersion`. When a
-pipeline checks several projects, give each one its own `name`, such as `name: shop`.
+For an update, increment both the extension and task versions. Keep the task GUID stable. Upload the VSIX under the
+Better Apps publisher as a private Azure DevOps extension. Share it with a test organization and install it there before
+running the example pipeline.
+
+## Validate a release
+
+Run the example with a fresh build, then with the same prebuilt Storybook. Check the image and report in the optional
+artifact. Verify that a broken story fails the step. Use an isolated project for pull requests. Follow the
+[Azure Repos setup](review.md) to test required review, approval, withdrawal and a new iteration. Compare the merged
+matrix report with the Storybook index.

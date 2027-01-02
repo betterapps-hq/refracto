@@ -1,10 +1,8 @@
 import { mkdtempDisposable } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { storybookUpload } from "../adapters/storybookUpload.ts"
-import type { ObjectStore } from "../contracts/objectStore.ts"
-import { contentTypeOf } from "../engine/contentTypes.ts"
-import { storybookAddress } from "../reviewAddress.ts"
+import { uploadBuild } from "../adapters/storybookUpload.ts"
+import { projectApi, storybookAddress } from "../reviewAddress.ts"
 import { buildStorybook } from "./buildStorybook.ts"
 import type { ReportProgress } from "./progress.ts"
 
@@ -15,20 +13,14 @@ export async function publishStorybook(
   report: ReportProgress,
   buildScript?: string
 ) {
-  const endpoint = new URL(dashboard + "/api/uploads")
+  const endpoint = projectApi(dashboard) + "/storybook"
 
-  async function send(method: string, name?: string, bytes?: Uint8Array) {
-    const url = new URL(endpoint)
-
-    if (name) {
-      url.searchParams.set("key", name)
-    }
-
-    const response = await fetch(url, {
-      method,
-      headers: { authorization: "Bearer " + key },
+  async function put(path: string, bytes: Uint8Array, contentType: string) {
+    const response = await fetch(new URL(endpoint + path), {
+      method: "PUT",
+      headers: { authorization: "Bearer " + key, "content-type": contentType },
       redirect: "error",
-      ...(bytes && { body: Buffer.from(bytes) })
+      body: Buffer.from(bytes)
     })
 
     if (!response.ok) {
@@ -38,6 +30,8 @@ export async function publishStorybook(
           : `The dashboard refused the Storybook upload (HTTP ${response.status}). Check your project access.`
       )
     }
+
+    return true
   }
 
   await using scratch = directory === undefined ? await mkdtempDisposable(path.join(tmpdir(), "refracto-")) : null
@@ -47,19 +41,13 @@ export async function publishStorybook(
     await buildStorybook({ projectDir: process.cwd(), outputDir: buildDir, buildScript }, report)
   }
 
-  const objects: ObjectStore = {
+  await uploadBuild({
     name: "Storybook",
+    listAssets: async () => [],
     has: async () => false,
-    list: async () => [],
-    read: async () => null,
-    async write(name, bytes) {
-      await send("PUT", name, bytes)
-
-      return true
-    }
-  }
-
-  await storybookUpload(objects, contentTypeOf).save("production", buildDir)
+    putAsset: (hash, bytes) => put("/assets/" + hash, bytes, "application/octet-stream"),
+    putManifest: (_id, bytes) => put("", bytes, "application/json")
+  }).save("production", buildDir)
 
   return { url: storybookAddress(dashboard, "production") }
 }

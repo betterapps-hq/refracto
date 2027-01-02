@@ -87,7 +87,7 @@ async function prepare() {
     signInAs: (id: keyof typeof NAMES) => {
       dashboard.source = openSource(id)
     },
-    listChanges: () => dashboard.requests.filter((name) => /^(PUT|DELETE) \/projects/.test(name))
+    listChanges: () => dashboard.requests.filter((name) => /^(PUT|DELETE) \/api\/projects\//.test(name))
   }
 }
 

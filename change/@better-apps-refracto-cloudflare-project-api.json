@@ -1,0 +1,7 @@
+{
+  "type": "minor",
+  "comment": "Serve dashboard data and CI resources under /api/projects/{id}. Upgrade the CLI and publishing workflows together.",
+  "packageName": "@better-apps/refracto-cloudflare",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "none"
+}

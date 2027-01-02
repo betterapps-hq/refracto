@@ -14,7 +14,6 @@ const prefix = "baselines/"
 const main = prefix + "main"
 const attempts = 5
 export const baselineKey = (branch: string) => (isOnMain({ branch }) ? main : prefix + hashBytes(branch))
-export const isBaselineKey = (key: string) => /^baselines\/(?:main|[a-f0-9]{64})$/.test(key)
 
 async function read(objects: Pick<ObjectStore, "read">, key: string) {
   const saved = await objects.read(key)
@@ -26,26 +25,8 @@ async function read(objects: Pick<ObjectStore, "read">, key: string) {
 export function storedBaselines(
   objects: Pick<ObjectStore, "read"> & Partial<Pick<ObjectStore, "write">>
 ): BaselineStore {
-  async function snapshot(branch: string) {
-    const key = baselineKey(branch)
-    const saved = await read(objects, key)
-
-    return {
-      key,
-      version: saved?.version,
-      items: saved?.items ?? (key === main ? [] : ((await read(objects, main))?.items ?? []))
-    }
-  }
-
   return {
-    async loadBaselines({ branch, environment }) {
-      const { items } = await snapshot(branch)
-
-      return readBrowserBaselines(environment, async (id) => items.find((item) => item.environment.id === id) ?? null)
-    },
-    async findPreviousBaselines({ branch, environment }) {
-      return pickPreviousManifests((await snapshot(branch)).items, environment)
-    },
+    ...baselineReader(async (branch) => (await baselineSnapshot(objects, branch)).items),
     async updateBaselines({ branch, environment }, changes) {
       if (!objects.write) {
         throw new Error("Review this run in the dashboard to change its baselines.")
@@ -60,7 +41,7 @@ export function storedBaselines(
       const groups = Map.groupBy(pending, (change) => browserForMode(parseKey(change.key).mode))
 
       for (let attempt = 0; attempt < attempts; attempt++) {
-        const { key, version, items } = await snapshot(branch)
+        const { key, version, items } = await baselineSnapshot(objects, branch)
         const current = new Map<string, BaselineManifest>(items.map((item) => [item.environment.id, item]))
 
         for (const [browser, group] of groups) {
@@ -154,4 +135,32 @@ function joinManifests(manifests: readonly BaselineManifest[]): BaselineManifest
         entries: Object.assign({}, ...manifests.map(({ entries }) => entries))
       }
     : null
+}
+
+export async function baselineSnapshot(objects: Pick<ObjectStore, "read">, branch: string) {
+  const key = baselineKey(branch)
+  const saved = await read(objects, key)
+
+  return {
+    key,
+    version: saved?.version,
+    items: saved?.items ?? (key === main ? [] : ((await read(objects, main))?.items ?? []))
+  }
+}
+
+export function baselineReader(load: (branch: string) => Promise<readonly BaselineManifest[]>): BaselineStore {
+  return {
+    async loadBaselines({ branch, environment }) {
+      const items = await load(branch)
+
+      return readBrowserBaselines(environment, async (id) => items.find((item) => item.environment.id === id) ?? null)
+    },
+    async findPreviousBaselines({ branch, environment }) {
+      return pickPreviousManifests(await load(branch), environment)
+    },
+
+    async updateBaselines() {
+      throw new Error("Review this run in the dashboard to change its baselines.")
+    }
+  }
 }

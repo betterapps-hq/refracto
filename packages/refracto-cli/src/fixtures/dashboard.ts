@@ -9,6 +9,7 @@ import { runOrFail } from "@better-apps/refracto/project/processes"
 import { handleReviewRequest } from "@better-apps/refracto/review/handleRequest"
 import type { StreamedSource } from "@better-apps/refracto/review/streamedSource"
 import { CONNECTIONS_HEADER, type TerminalProblem } from "@better-apps/refracto/review/terminalSignIn"
+import { projectResource } from "@better-apps/refracto/reviewAddress"
 import { onTestFinished, vi } from "vite-plus/test"
 import { z } from "zod"
 import type { KeyStore } from "../signIn/keyStore.ts"
@@ -179,11 +180,13 @@ export async function openDashboard() {
           return send(401, { message: "You're signed out." })
         }
 
-        const [, path] = /^(?:\/projects\/shop)?(\/api\/.+)$/.exec(`${request.url}`) ?? []
+        const url = new URL(request.url ?? "/", dashboard.address)
+        const scoped = projectResource(url.pathname)
+        const path = scoped?.id === "shop" ? scoped.path + url.search : request.url
 
         if (
           dashboard.source &&
-          path &&
+          path?.startsWith("/api/") &&
           !dashboard.answers.has(`${request.url}`) &&
           !dashboard.lists.has(`${request.url}`)
         ) {

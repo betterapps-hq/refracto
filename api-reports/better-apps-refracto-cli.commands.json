@@ -1,0 +1,1981 @@
+{
+  "bins": {
+    "@better-apps/refracto-cli": [
+      "refracto"
+    ],
+    "@better-apps/refracto-container": [
+      "refracto-container"
+    ]
+  },
+  "commands": {
+    "refracto": {
+      "default": "upload",
+      "args": {},
+      "flags": []
+    },
+    "refracto upload": {
+      "args": {
+        "projectId": {
+          "type": "string"
+        },
+        "dashboard": {
+          "type": "string"
+        },
+        "storybookDir": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project-id",
+        "dashboard",
+        "storybook-dir",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto token": {
+      "args": {
+        "projectId": {
+          "type": "string"
+        },
+        "dashboard": {
+          "type": "string"
+        },
+        "revoke": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project-id",
+        "dashboard",
+        "revoke",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto init": {
+      "args": {
+        "projectId": {
+          "type": "string"
+        },
+        "captureOn": {
+          "type": "string"
+        },
+        "dashboard": {
+          "type": "string"
+        },
+        "yes": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project-id",
+        "capture-on",
+        "dashboard",
+        "yes",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto status": {
+      "args": {
+        "run": {
+          "type": "string"
+        },
+        "all": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "all",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto show": {
+      "args": {
+        "story": {
+          "type": "positional",
+          "required": true
+        },
+        "area": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "area",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto approve": {
+      "args": {
+        "stories": {
+          "type": "positional",
+          "required": false
+        },
+        "undo": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "undo",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto reject": {
+      "args": {
+        "stories": {
+          "type": "positional",
+          "required": false
+        },
+        "note": {
+          "type": "string"
+        },
+        "undo": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "note",
+        "undo",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ignore": {
+      "args": {
+        "stories": {
+          "type": "positional",
+          "required": false
+        },
+        "rule": {
+          "type": "string"
+        },
+        "reason": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "rule",
+        "reason",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto flaky": {
+      "args": {
+        "stories": {
+          "type": "positional",
+          "required": false
+        },
+        "off": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "off",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto comments list": {
+      "args": {
+        "run": {
+          "type": "string"
+        },
+        "all": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "all",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments add": {
+      "args": {
+        "text": {
+          "type": "positional",
+          "required": true
+        },
+        "story": {
+          "type": "string"
+        },
+        "at": {
+          "type": "string"
+        },
+        "block": {
+          "type": "boolean"
+        },
+        "mention": {
+          "type": "string"
+        },
+        "picture": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "story",
+        "at",
+        "block",
+        "mention",
+        "picture",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments reply": {
+      "args": {
+        "comment": {
+          "type": "positional",
+          "required": true
+        },
+        "text": {
+          "type": "positional",
+          "required": true
+        },
+        "mention": {
+          "type": "string"
+        },
+        "picture": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "mention",
+        "picture",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments resolve": {
+      "args": {
+        "comments": {
+          "type": "positional",
+          "required": false
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments reopen": {
+      "args": {
+        "comments": {
+          "type": "positional",
+          "required": false
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments block": {
+      "args": {
+        "comments": {
+          "type": "positional",
+          "required": false
+        },
+        "off": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "off",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments read": {
+      "args": {
+        "comments": {
+          "type": "positional",
+          "required": false
+        },
+        "off": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "off",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments edit": {
+      "args": {
+        "comment": {
+          "type": "positional",
+          "required": true
+        },
+        "text": {
+          "type": "positional",
+          "required": false
+        },
+        "at": {
+          "type": "string"
+        },
+        "mention": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "at",
+        "mention",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments delete": {
+      "args": {
+        "comment": {
+          "type": "positional",
+          "required": true
+        },
+        "undo": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "undo",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto comments react": {
+      "args": {
+        "comment": {
+          "type": "positional",
+          "required": true
+        },
+        "emoji": {
+          "type": "positional",
+          "required": true
+        },
+        "off": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "off",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto reviewers": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto reviewers list": {
+      "args": {
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto reviewers add": {
+      "args": {
+        "people": {
+          "type": "positional",
+          "required": false
+        },
+        "required": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "required",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto reviewers remove": {
+      "args": {
+        "people": {
+          "type": "positional",
+          "required": false
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto runs": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto runs list": {
+      "args": {
+        "branch": {
+          "type": "string"
+        },
+        "author": {
+          "type": "string"
+        },
+        "state": {
+          "type": "string"
+        },
+        "before": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "branch",
+        "author",
+        "state",
+        "before",
+        "limit",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto runs start": {
+      "args": {
+        "branch": {
+          "type": "positional",
+          "required": false
+        },
+        "setUp": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "set-up",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto runs again": {
+      "args": {
+        "run": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto notifications": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto notifications list": {
+      "args": {
+        "limit": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "limit",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto notifications open": {
+      "args": {
+        "notification": {
+          "type": "positional",
+          "required": true
+        },
+        "browser": {
+          "type": "boolean",
+          "default": true
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "browser",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto notifications read": {
+      "args": {
+        "notifications": {
+          "type": "positional",
+          "required": false
+        },
+        "all": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "all",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto accessibility": {
+      "args": {
+        "story": {
+          "type": "positional",
+          "required": false
+        },
+        "rule": {
+          "type": "string"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "rule",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto components": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto components list": {
+      "args": {
+        "find": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "find",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto components show": {
+      "args": {
+        "component": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto search": {
+      "args": {
+        "text": {
+          "type": "positional",
+          "required": true
+        },
+        "kind": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "kind",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto open": {
+      "args": {
+        "story": {
+          "type": "positional",
+          "required": false
+        },
+        "run": {
+          "type": "string"
+        },
+        "storybook": {
+          "type": "boolean"
+        },
+        "browser": {
+          "type": "boolean",
+          "default": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "run",
+        "storybook",
+        "browser",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto pictures": {
+      "args": {
+        "stories": {
+          "type": "positional",
+          "required": false
+        },
+        "all": {
+          "type": "boolean"
+        },
+        "run": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "all",
+        "run",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto diff": {
+      "args": {
+        "before": {
+          "type": "positional",
+          "required": true
+        },
+        "after": {
+          "type": "positional",
+          "required": true
+        },
+        "output": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "output",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto login": {
+      "args": {
+        "address": {
+          "type": "string"
+        },
+        "browser": {
+          "type": "boolean",
+          "default": true
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "address",
+        "browser",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto logout": {
+      "args": {
+        "everywhere": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "everywhere",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto whoami": {
+      "args": {
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto connect": {
+      "args": {
+        "off": {
+          "type": "boolean"
+        },
+        "browser": {
+          "type": "boolean",
+          "default": true
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "off",
+        "browser",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto organizations": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto organizations list": {
+      "args": {
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto organizations show": {
+      "args": {
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto organizations create": {
+      "args": {
+        "name": {
+          "type": "positional",
+          "required": true
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto organizations join": {
+      "args": {
+        "organization": {
+          "type": "positional",
+          "required": false
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto organizations edit": {
+      "args": {
+        "name": {
+          "type": "string"
+        },
+        "newPeople": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "name",
+        "new-people",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto domains": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto domains list": {
+      "args": {
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto domains add": {
+      "args": {
+        "domain": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto domains check": {
+      "args": {
+        "domain": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto domains remove": {
+      "args": {
+        "domain": {
+          "type": "positional",
+          "required": true
+        },
+        "yes": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "yes",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto projects list": {
+      "args": {
+        "find": {
+          "type": "string"
+        },
+        "team": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "find",
+        "team",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects show": {
+      "args": {
+        "project": {
+          "type": "positional",
+          "required": false
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects create": {
+      "args": {
+        "name": {
+          "type": "string"
+        },
+        "teams": {
+          "type": "string"
+        },
+        "openTo": {
+          "type": "string"
+        },
+        "folder": {
+          "type": "string"
+        },
+        "repository": {
+          "type": "string"
+        },
+        "organization": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "name",
+        "teams",
+        "open-to",
+        "folder",
+        "repository",
+        "organization",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects setup": {
+      "args": {
+        "project": {
+          "type": "positional",
+          "required": false
+        },
+        "captureOn": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "capture-on",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects usage": {
+      "args": {
+        "project": {
+          "type": "positional",
+          "required": false
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects edit": {
+      "args": {
+        "project": {
+          "type": "positional",
+          "required": false
+        },
+        "name": {
+          "type": "string"
+        },
+        "teams": {
+          "type": "string"
+        },
+        "openTo": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "name",
+        "teams",
+        "open-to",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto projects delete": {
+      "args": {
+        "project": {
+          "type": "positional",
+          "required": true
+        },
+        "yes": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "yes",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto teams list": {
+      "args": {
+        "find": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "find",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams show": {
+      "args": {
+        "team": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams create": {
+      "args": {
+        "name": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams rename": {
+      "args": {
+        "team": {
+          "type": "positional",
+          "required": true
+        },
+        "name": {
+          "type": "positional",
+          "required": true
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams delete": {
+      "args": {
+        "team": {
+          "type": "positional",
+          "required": true
+        },
+        "openTo": {
+          "type": "string"
+        },
+        "yes": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "open-to",
+        "yes",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams add": {
+      "args": {
+        "team": {
+          "type": "positional",
+          "required": true
+        },
+        "people": {
+          "type": "positional",
+          "required": false
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto teams remove": {
+      "args": {
+        "team": {
+          "type": "positional",
+          "required": true
+        },
+        "people": {
+          "type": "positional",
+          "required": false
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto people": {
+      "default": "list",
+      "args": {},
+      "flags": []
+    },
+    "refracto people list": {
+      "args": {
+        "find": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "find",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto people invite": {
+      "args": {
+        "emails": {
+          "type": "positional",
+          "required": false
+        },
+        "role": {
+          "type": "string"
+        },
+        "teams": {
+          "type": "string"
+        },
+        "guest": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "role",
+        "teams",
+        "guest",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto people edit": {
+      "args": {
+        "person": {
+          "type": "positional",
+          "required": true
+        },
+        "role": {
+          "type": "string"
+        },
+        "teams": {
+          "type": "string"
+        },
+        "member": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "role",
+        "teams",
+        "member",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto people remove": {
+      "args": {
+        "person": {
+          "type": "positional",
+          "required": true
+        },
+        "yes": {
+          "type": "boolean"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "yes",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto settings": {
+      "default": "show",
+      "args": {},
+      "flags": []
+    },
+    "refracto settings show": {
+      "args": {
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto settings set": {
+      "args": {
+        "ignoreBelow": {
+          "type": "string"
+        },
+        "flakyAfter": {
+          "type": "string"
+        },
+        "blockNewIssues": {
+          "type": "string"
+        },
+        "project": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "ignore-below",
+        "flaky-after",
+        "block-new-issues",
+        "project",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ci": {
+      "args": {},
+      "flags": []
+    },
+    "refracto ci capture": {
+      "args": {
+        "stories": {
+          "type": "positional",
+          "required": false
+        },
+        "buildDir": {
+          "type": "string"
+        },
+        "workers": {
+          "type": "string"
+        },
+        "accessibility": {
+          "type": "boolean",
+          "default": true
+        },
+        "onlyChanged": {
+          "type": "boolean"
+        },
+        "part": {
+          "type": "string"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "build-dir",
+        "workers",
+        "accessibility",
+        "only-changed",
+        "part",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ci build": {
+      "args": {
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ci retention": {
+      "args": {
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ci parts": {
+      "args": {
+        "buildDir": {
+          "type": "string",
+          "required": true
+        },
+        "accessibility": {
+          "type": "boolean",
+          "default": true
+        },
+        "onlyChanged": {
+          "type": "boolean"
+        },
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "build-dir",
+        "accessibility",
+        "only-changed",
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ci merge": {
+      "args": {
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    },
+    "refracto ci follow": {
+      "args": {
+        "cwd": {
+          "type": "string"
+        },
+        "json": {
+          "type": "boolean"
+        }
+      },
+      "flags": [
+        "cwd",
+        "json"
+      ]
+    }
+  },
+  "container": [
+    "build",
+    "fetch",
+    "name",
+    "published"
+  ]
+}

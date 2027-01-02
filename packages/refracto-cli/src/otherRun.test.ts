@@ -12,7 +12,7 @@ import { show } from "./show.ts"
 import type { KeyStore } from "./signIn/keyStore.ts"
 import { reportOtherRun, type StatusFlags } from "./status.ts"
 
-const API = "/projects/shop/api"
+const API = "/api/projects/shop"
 const NEWEST = `${API}/runs?limit=1`
 const picture = PNG.sync.write(new PNG({ width: 4, height: 2 }))
 

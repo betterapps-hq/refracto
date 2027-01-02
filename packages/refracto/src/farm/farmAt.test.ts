@@ -1,9 +1,11 @@
 import { afterEach, expect, it, vi } from "vite-plus/test"
+import { contractFor } from "../fixtures/openApi.ts"
 import { hashBytes } from "../hash.ts"
 import { createCoordinator } from "./coordinator.ts"
 import { farmAt } from "./farmAt.ts"
 import type { Ask } from "./ownConnection.ts"
 
+const checkFarm = contractFor("farm")
 const FARM = "https://farm.example.com"
 
 // The answers come over a connection of their own, which has its own tests.
@@ -28,6 +30,7 @@ it("uses the authenticated project inventory only for shared storage and refresh
     .spyOn(globalThis, "fetch")
     .mockImplementationOnce(async (input, init) => {
       const url = new Request(input, init)
+      checkFarm(url)
       expect(url.url).toBe(FARM + "/contoso/shop/image-inventory")
       expect(url.headers.get("authorization")).toBe("Bearer secret")
 
@@ -65,6 +68,7 @@ async function openRun({
 
   vi.spyOn(globalThis, "fetch").mockImplementation(async (input, init) => {
     const request = new Request(input, init)
+    checkFarm(request)
 
     if (request.url === `${FARM}/contoso/shop/runs`) {
       return Response.json({ id: "1", machines: 1 })

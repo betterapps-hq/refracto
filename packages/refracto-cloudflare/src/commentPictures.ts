@@ -7,7 +7,8 @@ import type { SavedMessage } from "@better-apps/refracto/review/schemas"
 const FOLDER = "comments/"
 
 /** Where the page finds the pictures of comments, inside a project. */
-const ADDRESS = "/api/comment-pictures/"
+const PICTURES = "/comment-pictures/"
+const ADDRESS = "/api" + PICTURES
 const FILE = /^[\da-f]{64}\.(png|webp|jpeg)$/
 
 const NOT_A_PICTURE = "This isn’t a picture that Refracto can show. Use a PNG, WebP, or JPEG file."
@@ -51,7 +52,7 @@ export function commentPictures(objects: ObjectStore, projectAddress: string) {
     },
     describe: ({ file, ...picture }: SavedPicture): Picture => ({
       ...picture,
-      url: `${projectAddress}${ADDRESS}${file}`
+      url: `/api${projectAddress}${PICTURES}${file}`
     }),
     /** Returns null for every other address. */
     async open({ method, url }: Request): Promise<Response | null> {

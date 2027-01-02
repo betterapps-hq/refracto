@@ -91,8 +91,8 @@ four. For a custom runner without the container, install the engines you use wit
 | `refracto ignore <stories>`      | Ignores new accessibility issues without asking. Needs a `--reason`                                       |
 | `refracto flaky <stories>`       | Marks stories as [flaky](#flaky-stories)                                                                  |
 | `refracto comments`              | Lists [what people say about a run](#comment-on-a-run), or adds, answers, and resolves comments           |
-| `refracto open`                  | Opens the review app in the browser                                                                       |
-| `refracto open <story>`          | Opens it with a story of the newest run                                                                   |
+| `refracto open`                  | Opens the project dashboard                                                                               |
+| `refracto open <story>`          | Opens a story in the latest run                                                                           |
 | `refracto open --run <run>`      | Opens [a run in the dashboard](#open-a-run-in-your-browser), or its Storybook                             |
 | `refracto diff <before> <after>` | Compares any two PNG files, and saves a picture with the changes in red                                   |
 | `refracto login`                 | [Signs in to the dashboard](#sign-in-from-a-terminal) with your browser                                   |
@@ -967,8 +967,9 @@ with [`@better-apps/refracto-container`](../refracto-container/README.md).
 [Refracto Visual Testing](action/README.md) checks pull requests on GitHub. By default, `refracto init` adds the Action
 to a job that coordinates the worker farm. For
 [self-hosted setup](../refracto-cli/README.md#add-refracto-to-a-repository), choose GitHub Actions or pass
-`--capture-on github`. This adds the reusable workflow, which can split large builds across up to 16 runners. Both
-accept [a prebuilt Storybook](action/README.md#use-a-prebuilt-storybook).
+`--capture-on github`. This adds the reusable workflow, which can split large builds across runners. Set `scale: false`
+for one runner or `max-parallel: "3"` for up to three. Both accept
+[a prebuilt Storybook](action/README.md#use-a-prebuilt-storybook).
 
 In this repository, `.github/workflows/refracto.yml` calls the same workflow for every package that has a
 `refracto.config.ts` when it, or something it depends on, changes. Run it on `main` once after you add a package, so
@@ -1258,7 +1259,7 @@ stories, so it adds none of Refracto's other code to your Storybook. It also has
 | -------------------------------------------------- | --------------------------------------------------- |
 | `pnpm --filter @better-apps/refracto dev`          | The review app with a made-up project               |
 | `pnpm --filter @better-apps/refracto storybook`    | The review app's components on their own            |
-| `pnpm --filter @better-apps/refracto build`        | Builds the review app that `refracto open` serves   |
+| `pnpm --filter @better-apps/refracto build`        | Builds the review app for the dashboard             |
 | `pnpm --filter @better-apps/refracto test`         | Fast tests, without a browser                       |
 | `pnpm --filter @better-apps/refracto test:browser` | Tests that use Chromium                             |
 | `pnpm --filter @better-apps/refracto check:types`  | Type checks                                         |

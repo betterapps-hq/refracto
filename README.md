@@ -38,8 +38,8 @@ pnpm dev
 ```
 
 Open [the dashboard demo](http://localhost:6118) to review sample changes without connecting to production. Run
-`pnpm verify` for formatting, lint, type checks, Knip and test coverage. Run `pnpm build` to build the review app, CLI
-and dashboard. Browser tests run separately in [CI](.github/workflows/ci.yml).
+`pnpm verify` for formatting, lint, type checks, Knip, [API reports](api-reports/README.md) and test coverage. Run
+`pnpm build` to build the review app, CLI and dashboard. Browser tests run separately in [CI](.github/workflows/ci.yml).
 
 ## Workspace
 

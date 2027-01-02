@@ -72,7 +72,7 @@ async function findWithRuns(
   }
 
   const { address } = signIn
-  const path = `/projects/${project.id}/api/runs`
+  const path = `/api/projects/${project.id}/runs`
   const response = await askAs(signIn, path, { timeoutMs: TIMEOUT_MS })
 
   return { project, runs: await readAnswer(response, z.array(runSchema), address) }

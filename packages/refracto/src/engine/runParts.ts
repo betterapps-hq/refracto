@@ -16,15 +16,13 @@ const MOST_FOR_ONE_MACHINE = 400
 
 /** That time is the same for two machines as for ten, so once it is spent, each one gets a small share. */
 const SHARE_OF_EACH_MACHINE = 150
-const MOST_MACHINES = 16
 
 /** How many results to hand on at the same time, once a story ends. */
 const RESULTS_AT_ONCE = 250
 
 /** Divides a run into the shares that are worth a machine of their own. There is always at least one. */
 export function divideRun(captures: number): RunPart[] {
-  const count =
-    captures <= MOST_FOR_ONE_MACHINE ? 1 : Math.min(Math.ceil(captures / SHARE_OF_EACH_MACHINE), MOST_MACHINES)
+  const count = captures <= MOST_FOR_ONE_MACHINE ? 1 : Math.ceil(captures / SHARE_OF_EACH_MACHINE)
 
   return Array.from({ length: count }, (_value, position) => ({ index: position + 1, count }))
 }

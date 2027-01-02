@@ -34,7 +34,7 @@ The code is there. These need someone's approval, an account, or another compute
 | Capture without loading the Storybook again | Every screenshot loads the whole Storybook, which takes most of its processor time. Switching to the next story in the same page took 216 ms of it instead of 620, and 58 of 60 pictures were the same. The others would need a fresh page. Something left over from the story before could hide a change, so it needs a yes |
 | Farms on Azure and AWS | Each needs a way to start containers, a home for the coordinator, and an object store. The rest is shared |
 | Show the browser's small copy of a picture the same way each time | Chromium sometimes draws a thumbnail from another size of the same picture that it has in memory. In about 1 of 2,000 screenshots of the review app, 83 pixels then differ |
-| Use it on Azure Pipelines | On hold until GitHub has worked well for some time. A [template](../action/azure/README.md) is there, but it has never run. Its main branch would also have to start with the approved pictures and with `cache/unstable.json`, as on GitHub, or [the project's settings](design.md#what-a-projects-runs-let-pass) don't work there |
+| Use it on Azure Pipelines | The [private extension](../action/azure/README.md) supports one agent or a matrix with a shared Storybook. Measure wall time on an organization with multiple concurrent jobs before recommending a matrix size. |
 | Install with Yarn or Bun on GitHub by itself | The workflow builds with both, but it needs an `install` command to install the packages. It has never run with either of them |
 | Build without a script on Windows with the first version of Yarn | `yarn exec` doesn't find any program there. Projects with a `build-storybook` script, which Storybook adds by itself, aren't affected |
 | Try the image with Apple's tool | It has only run with Docker and Podman on GitHub, and with WSL on Windows |
@@ -55,7 +55,7 @@ team: [`projectLists.ts`](../../refracto-cloudflare/src/projectLists.ts) answers
 | Feature | In the app until then | To build |
 |---|---|---|
 | Waiting for an owner on GitHub | Only in the demo | GitHub has to tell Refracto when an owner still has to agree |
-| Connecting Azure DevOps | Its button says that it isn't available | An adapter for `RepositoryList`, and one for its pull requests |
+| Connecting Azure DevOps | Its button says that it isn't available | Add repository discovery, sign-in and project access. Connect the [review publisher](../action/azure/review.md) to a dedicated Azure identity. |
 | Deleting a project's last files without a visitor | The server only goes on with it when someone opens a list of projects. Nobody sees these files, but they cost money until then | A schedule for the Worker, in its settings at Cloudflare |
 | Following the first run of a project | The page is there. The server knows when Storybook is built, when the pictures are there, and when a run stopped without any. Before that it says "Waiting for GitHub", and the pictures don't arrive one by one | `refracto ci follow` has to save the pull request, how long the build took, and how many components there are. While the machines work, they have to save how far they are |
 | Why a first run doesn't go on | Only "This run didn’t finish". The demo's stories have a screen for each reason: Storybook didn't build, GitHub Actions is off, the folder has no Storybook, there are no stories, the repository is out of reach, a capture service turned the run away, no machine is free, or there is no news | The reasons come from the workflow's log and from GitHub. Reading them needs the permission "Actions: read" for the GitHub App |
@@ -136,7 +136,7 @@ note with its review, and sending another says that it isn't available.
 | Progress while a run captures | "Taking pictures" and a bar without numbers. On your own computer, a run appears once it has finished | Save how many stories are done, and the finished pictures, as `StartedRun`. The machines that capture have no keys, so the results have to reach the dashboard another way, such as one artifact for each group of stories |
 | Runs that couldn't finish, and their full log | The dashboard doesn't list them, and their page only says that they didn't finish. The pull request links to the log on GitHub | Save the run with its error and log |
 | Pull request number and link | Left out | The GitHub Actions adapter |
-| Blocking a merge, and linking to the review from the pull request, on Azure DevOps | GitHub has a check and a comment. Elsewhere, the exit code of `refracto ci capture` is the only gate | An adapter for Azure Pipelines |
+| Blocking a merge on Azure DevOps | The [Azure Repos integration](../action/azure/review.md) verifies build artifacts and posts an iteration-specific status and comment. | Automate service hook and policy installation, and surface delivery failures in project settings. |
 | Publishing the Storybook without a dashboard | On your own computer, the link opens a copy, and only for the last run that built one | The publisher in the [design](design.md#publishing-the-storybook) |
 | Hosted browsers and shared pictures | Everything is on one computer | The Playwright Workspaces and Cloudflare R2 adapters |
 

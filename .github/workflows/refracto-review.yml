@@ -4,7 +4,7 @@ name: Refracto review
 # copies it to a public repository of its own (see packages/refracto/action), so nothing here may name a file of this one.
 #
 # Most projects need a single machine, because starting a second one takes longer than capturing a few hundred stories.
-# Larger ones get up to 16. No capture job receives a storage secret.
+# Larger ones can split across runners. No capture job receives a storage secret.
 on:
   workflow_call:
     inputs:
@@ -35,6 +35,14 @@ on:
         description: The version of Node. Refracto needs 24 or later.
         type: string
         default: "24"
+      scale:
+        description: Split large captures across GitHub runners.
+        type: boolean
+        default: true
+      max-parallel:
+        description: Maximum capture jobs per project. Leave empty for automatic sizing.
+        type: string
+        default: ""
       capture-on:
         description: Use the dashboard's farm (refracto), github for Actions runners, or an HTTPS farm address.
         type: string
@@ -351,12 +359,24 @@ jobs:
       - name: Divide the stories
         id: parts
         working-directory: ${{ inputs.folder }}
-        env: &capture-settings
+        env:
+          SCALE: ${{ inputs.scale }}
+          MAX_PARALLEL: ${{ inputs.max-parallel }}
           STORYBOOK_DIR: ${{ steps.storybook.outputs.path }}
           ONLY_CHANGED:
             &only-changed ${{ github.event_name == 'pull_request' && '--only-changed' || steps.verified.outputs.flag }}
         run: |
-          parts=$(refracto ci parts --build-dir "$STORYBOOK_DIR" $ONLY_CHANGED)
+          if [[ "$SCALE" == "false" ]]; then
+            parts='["1/1"]'
+          else
+            if [[ -n "$MAX_PARALLEL" && ! "$MAX_PARALLEL" =~ ^[1-9][0-9]*$ ]]; then
+              echo "::error::Set max-parallel to a positive integer or leave it empty."
+              exit 1
+            fi
+            # Reduce the number of jobs instead of queuing extra batches. GitHub supports up to 256 matrix jobs.
+            parts=$(refracto ci parts --build-dir "$STORYBOOK_DIR" $ONLY_CHANGED |
+              jq -ce --arg max "${MAX_PARALLEL:-256}" '[length, ($max|tonumber), 256] | min as $n | [range(1;$n+1) | "\(.)/\($n)"]')
+          fi
           echo "parts=$parts" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-artifact@v7
         with:
@@ -369,7 +389,9 @@ jobs:
       - name: Capture the stories
         if: steps.parts.outputs.parts == '["1/1"]'
         working-directory: ${{ inputs.folder }}
-        env: *capture-settings
+        env:
+          STORYBOOK_DIR: ${{ steps.storybook.outputs.path }}
+          ONLY_CHANGED: *only-changed
         run: refracto ci capture --build-dir "$STORYBOOK_DIR" --part 1/1 $ONLY_CHANGED
       # Anyone can download it to review the pictures on their own computer. A dashboard gets the run from here, too.
       - uses: actions/upload-artifact@v7

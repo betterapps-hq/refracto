@@ -20,6 +20,8 @@ export default defineConfig({
     },
     sortPackageJson: false,
     ignorePatterns: [
+      "api-reports/*.api.md",
+      "api-reports/*.json",
       "best-practices/**",
       ".agents/skills/**",
       ".claude/skills/**",

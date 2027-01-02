@@ -2,6 +2,7 @@ import { runsIn } from "@better-apps/refracto/adapters/objectStorage"
 import { projectObjects, type ProjectPlace } from "@better-apps/refracto/adapters/projectObjects"
 import type { ObjectStore } from "@better-apps/refracto/contracts/objectStore"
 import type { RepositoryHost } from "@better-apps/refracto/contracts/repositoryHost"
+import { azureDelivery, type azureConnection } from "@better-apps/refracto/project/azureDelivery"
 import { accessByRole } from "./accessByRole.ts"
 import { attempted } from "./attempted.ts"
 import type { Comments } from "./comments.ts"
@@ -30,6 +31,7 @@ const MOST_CHECKS = 200
 type Site = Pick<StorybookSite, "forProject">
 
 export interface HostedProjectsOptions {
+  azure?: ReturnType<typeof azureConnection> & { dashboardUrl: string }
   /** The files of all projects. */
   objects: ObjectStore
   records: Pick<
@@ -78,7 +80,18 @@ export function hostedProjects(options: HostedProjectsOptions) {
   function open(project: Project, host: RepositoryHost, site: Site): ProjectPages {
     const place = placeOf(project)
 
+    const files = projectObjects(objects, place)
+    const azure = options.azure
+
+    const delivery =
+      azure?.projectId === project.id &&
+      project.host === "dev.azure.com" &&
+      project.repositoryId === azure.project.repository
+        ? azureDelivery({ ...azure, objects: files })
+        : undefined
+
     return openProject({
+      ...(delivery && { publishReviewStatus: delivery.publishReviewStatus }),
       ...project,
       audience: async () => ({
         organization: project.organizationName,
@@ -86,8 +99,8 @@ export function hostedProjects(options: HostedProjectsOptions) {
         domain: await findDomain(project.workosOrganizationId)
       }),
       host,
-      objects: projectObjects(objects, place),
-      access: accessByRole({ project, host, members, records }),
+      objects: files,
+      access: accessByRole({ project, host, members, records, approval: delivery ? "organization" : "repository" }),
       storybooks: site.forProject(place),
       comments,
       reviewers,
@@ -126,6 +139,26 @@ export function hostedProjects(options: HostedProjectsOptions) {
       const project = await findProject(id)
 
       return project && placeOf(project)
+    },
+    async answerAzure(this: void, request: Request) {
+      const azure = options.azure
+
+      if (!azure || !new URL(request.url).pathname.startsWith("/api/projects/" + azure.projectId + "/azure-devops/")) {
+        return null
+      }
+
+      const project = await findProject(azure.projectId)
+
+      if (
+        !project ||
+        project.host !== "dev.azure.com" ||
+        project.repositoryId !== azure.project.repository ||
+        !hosts.has(project.host)
+      ) {
+        return new Response(null, { status: 404 })
+      }
+
+      return azureDelivery({ ...azure, objects: projectObjects(objects, placeOf(project)) }).answer(request)
     },
     async findPages(id: string, site: Site): Promise<ProjectPages | null> {
       const project = await findProject(id)

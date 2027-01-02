@@ -8,6 +8,7 @@ import {
 } from "@better-apps/refracto/adapters/commentCard"
 import { COMMENT_PICTURES } from "@better-apps/refracto/adapters/commentPicture"
 import { TERMINAL_PAGE } from "@better-apps/refracto/review/terminalSignIn"
+import { projectResource, PROJECT_LISTS } from "@better-apps/refracto/reviewAddress"
 import { attempted } from "./attempted.ts"
 import type { NewOrganizations } from "./newOrganizations.ts"
 import type { NewProjects } from "./newProjects.ts"
@@ -40,7 +41,6 @@ const APP_CODE = "/assets/"
 const DATA = "/api/"
 
 /** The lists of someone's projects, which belong to no single project. */
-const PROJECT_LISTS = /^\/api\/projects(?:\/teams\/([\w-]+))?$/
 
 /** What someone may do in a project that isn't the open one. */
 const ACCESS = /^\/api\/projects\/([a-z\d]{1,20})\/review-access$/
@@ -50,7 +50,7 @@ const PROJECTS_PAGE = "/projects"
 const NO_TEAM = "There is no such team, or none of its projects is open to you."
 
 /** What the server answers for one project. The app shows every other page of it. */
-const IN_PROJECT = /^\/projects\/([a-z\d]{1,20})(\/(?:api|comment|storybooks)\/.*)$/
+const IN_PROJECT = /^\/projects\/([a-z\d]{1,20})(\/(?:comment|storybooks)\/.*)$/
 
 export interface DashboardOptions {
   /** The built review app. */
@@ -216,7 +216,10 @@ export function createDashboard(options: DashboardOptions) {
 
   async function answer(request: Request, doLater: DoLater): Promise<Response> {
     const url = new URL(request.url)
-    const [, projectId = null, path = url.pathname] = IN_PROJECT.exec(url.pathname) ?? []
+    const scoped = projectResource(url.pathname)
+    const page = IN_PROJECT.exec(url.pathname)
+    const projectId = scoped?.id ?? page?.[1] ?? null
+    const path = scoped?.path ?? page?.[2] ?? url.pathname
     const inProject = new URL(url)
     inProject.pathname = path
 

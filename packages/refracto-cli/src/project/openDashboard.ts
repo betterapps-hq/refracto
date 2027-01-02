@@ -43,7 +43,7 @@ export async function openDashboard(
     project,
     address: signIn.address + place,
     async ask(path, question) {
-      const response = await askAs(signIn, `${place}/api/${path}`, { ...question, timeoutMs: DATA_TIMEOUT_MS }, keys)
+      const response = await askAs(signIn, `/api${place}/${path}`, { ...question, timeoutMs: DATA_TIMEOUT_MS }, keys)
 
       if (response.status === 404) {
         return null
@@ -132,7 +132,7 @@ async function findById(signIn: SavedSignIn, id: string): Promise<FoundProject |
     return null
   }
 
-  const response = await askAs(signIn, `/projects/${id}/api/project`, { timeoutMs: TIMEOUT_MS })
+  const response = await askAs(signIn, `/api/projects/${id}/project`, { timeoutMs: TIMEOUT_MS })
 
   if (!response.ok) {
     return null

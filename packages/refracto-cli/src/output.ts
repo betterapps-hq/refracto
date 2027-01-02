@@ -238,7 +238,7 @@ export async function printRun(slices: SlicedRun, summary: RunSummary, reportFil
   if (summary.passed) {
     print(colors.green(run.onlyStories ? "\nNothing to review in these stories." : "\nNothing to review."))
   } else if (summary.changed + summary.new + summary.removed + summary.accessibilityFailures > 0) {
-    print(`\nRun ${colors.bold("refracto open")} to go through the results.`)
+    print("\nReview the screenshots on the dashboard after publication.")
   } else {
     print("\nFix the stories that failed, then run Refracto again.")
   }

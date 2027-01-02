@@ -374,7 +374,7 @@ describe("later runs", () => {
     await saveRun({ ...next, results: [] })
 
     expect(await list("ada", NEXT_RUN)).toMatchObject([
-      { id, place: null, isPartMissing: true, oldPicture: { url: `/projects/${shop}/api/pictures/${IMAGE}`, width: 1 } }
+      { id, place: null, isPartMissing: true, oldPicture: { url: `/api/projects/${shop}/pictures/${IMAGE}`, width: 1 } }
     ])
   })
 
@@ -433,9 +433,9 @@ describe("pictures in comments", () => {
     expect((await send([toPicture("webp", PNG)])).status).toBe(200)
     const messages = await listMessages("ada")
     const { url } = messages[0]!.pictures[0]!
-    expect(url).toBe(`/projects/${shop}/api/comment-pictures/${IMAGE}.png`)
+    expect(url).toBe(`/api/projects/${shop}/comment-pictures/${IMAGE}.png`)
 
-    const path = url.slice(`/projects/${shop}/api`.length)
+    const path = url.slice(`/api/projects/${shop}`.length)
     const shown = await ask("bob", path)
     expect(shown.headers.get("content-type")).toBe("image/png")
     expect(Buffer.from(await shown.arrayBuffer()).equals(PNG)).toBe(true)

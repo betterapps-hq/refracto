@@ -1,0 +1,7 @@
+{
+  "type": "minor",
+  "comment": "Publish runs, images and Storybooks through the new project API. Upgrade the dashboard and CLI together.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "none"
+}

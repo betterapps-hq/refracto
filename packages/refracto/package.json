@@ -65,6 +65,8 @@
     "./plural": "./src/plural.ts",
     "./pngSize": "./src/pngSize.ts",
     "./project": "./src/project.ts",
+    "./project/azureReview": "./src/project/azureReview.ts",
+    "./project/azureDelivery": "./src/project/azureDelivery.ts",
     "./project/capturesFile": "./src/project/capturesFile.ts",
     "./project/dataDir": "./src/project/dataDir.ts",
     "./project/fetchRun": "./src/project/fetchRun.ts",
@@ -106,6 +108,7 @@
     "acorn": "8.19.2",
     "axe-core": "^4.12.1",
     "es-toolkit": "1.53.0",
+    "fflate": "0.8.4",
     "lilconfig": "^3.1.5",
     "pixelmatch": "^8.0.0",
     "pngjs": "^7.0.0",
@@ -195,6 +198,10 @@
       "./project": {
         "types": "./dist/project.d.ts",
         "default": "./dist/project.js"
+      },
+      "./project/azureReview": {
+        "types": "./dist/project/azureReview.d.ts",
+        "default": "./dist/project/azureReview.js"
       },
       "./story": {
         "types": "./dist/story.d.ts",

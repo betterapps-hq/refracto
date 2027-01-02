@@ -95,7 +95,7 @@ async function prepare() {
     parts: { keys, now: () => new Date("2026-03-02T12:00:00Z") },
     read,
     readJson: async (command: () => Promise<void>) => JSON.parse(await read(command)),
-    listChanges: () => dashboard.requests.filter((name) => /^(POST|PATCH) \/projects/.test(name))
+    listChanges: () => dashboard.requests.filter((name) => /^(POST|PATCH) \/api\/projects\//.test(name))
   }
 }
 

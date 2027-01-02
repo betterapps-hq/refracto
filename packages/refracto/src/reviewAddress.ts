@@ -53,3 +53,23 @@ export function dashboardAddress(value: string): string | null {
     ? address
     : null
 }
+
+/** Keep public project links and identity audiences separate from the data API. */
+export function projectApi(address: string) {
+  const url = new URL(address)
+
+  return url.origin + "/api" + (url.pathname === "/" ? "" : url.pathname)
+}
+
+export const SETUPS = /^\/api\/projects\/([a-z\d]{1,20})(?:\/(first-run|pull-request|setup|usage))?$/
+export const PROJECT_LISTS = /^\/api\/projects(?:\/teams\/([\w-]+))?$/
+const PROJECT_DATA = /^\/api\/projects\/([a-z\d]{1,20})(\/.+)$/
+
+/** Only resources within an open project are passed to its review handler. */
+export function projectResource(pathname: string) {
+  const scoped = PROJECT_DATA.exec(pathname)
+
+  return scoped && !PROJECT_LISTS.test(pathname) && !SETUPS.test(pathname)
+    ? { id: scoped[1]!, path: "/api" + scoped[2] }
+    : null
+}

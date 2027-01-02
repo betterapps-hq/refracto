@@ -1,0 +1,115 @@
+{
+  "id": "0b586973-1081-400f-bd64-787469dc0c9d",
+  "name": "RefractoDev",
+  "friendlyName": "Refracto Visual Testing (Dev)",
+  "description": "Capture Storybook screenshots and check accessibility on this agent.",
+  "author": "Better Apps",
+  "helpMarkDown": "Install the Refracto CLI, Playwright and your browsers before this step. [Get help](https://github.com/betterapps-hq/refracto/issues)",
+  "category": "Test",
+  "version": {
+    "Major": 0,
+    "Minor": 3,
+    "Patch": 0
+  },
+  "minimumAgentVersion": "4.265.1",
+  "instanceNameFormat": "Capture Storybook screenshots with Refracto",
+  "inputs": [
+    {
+      "name": "folder",
+      "type": "string",
+      "label": "Project folder",
+      "defaultValue": ".",
+      "required": true,
+      "helpMarkDown": "Path from the repository root to the package that contains your Storybook."
+    },
+    {
+      "name": "storybookDir",
+      "type": "string",
+      "label": "Prebuilt Storybook folder",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Path from the project folder to a build containing index.json. Leave blank to build Storybook."
+    },
+    {
+      "name": "part",
+      "label": "Capture part",
+      "type": "string",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Use one-based index/count, such as 2/4, for a matrix job."
+    },
+    {
+      "name": "workers",
+      "label": "Browser workers per agent",
+      "type": "string",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Leave empty to use the available CPU capacity."
+    },
+    {
+      "name": "partsDirectory",
+      "label": "Downloaded capture parts",
+      "type": "string",
+      "required": false,
+      "defaultValue": "",
+      "helpMarkDown": "Set this only in the final job to merge all downloaded parts. Paths are relative to the pipeline workspace."
+    },
+    {
+      "name": "plan",
+      "label": "Plan capture jobs",
+      "type": "boolean",
+      "defaultValue": "false",
+      "required": false,
+      "helpMarkDown": "Output a matrix for the capture job using a prebuilt Storybook."
+    },
+    {
+      "name": "scale",
+      "label": "Scale capture jobs automatically",
+      "type": "boolean",
+      "defaultValue": "true",
+      "required": false,
+      "helpMarkDown": "Turn off to plan one capture job.",
+      "visibleRule": "plan = true"
+    },
+    {
+      "name": "maxParallel",
+      "label": "Maximum parallel agents",
+      "type": "string",
+      "defaultValue": "",
+      "required": false,
+      "helpMarkDown": "Leave empty to choose the job count from the workload.",
+      "visibleRule": "plan = true"
+    },
+    {
+      "name": "projectUrl",
+      "label": "Dashboard project URL",
+      "type": "string",
+      "defaultValue": "",
+      "required": false,
+      "helpMarkDown": "Use https://app.refracto.dev/projects/<projectId> or your self-hosted project URL to link this build to its review."
+    }
+  ],
+  "outputVariables": [
+    {
+      "name": "resultsDirectory",
+      "description": "Folder containing either one capture part or the final report and images."
+    },
+    {
+      "name": "matrix",
+      "description": "Azure Pipelines matrix for the capture job."
+    }
+  ],
+  "restrictions": {
+    "commands": {
+      "mode": "restricted"
+    },
+    "settableVariables": {
+      "allowed": ["resultsDirectory", "matrix"]
+    }
+  },
+  "execution": {
+    "Node24": {
+      "target": "index.mjs"
+    }
+  }
+}

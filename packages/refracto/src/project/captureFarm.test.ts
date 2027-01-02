@@ -31,7 +31,7 @@ it.each([
       return Response.json({ value: "proof" })
     }
 
-    expect(url.pathname).toBe("/projects/shop/api/capture")
+    expect(url.pathname).toBe("/api/projects/shop/capture-config")
     expect(url.searchParams.get("folder")).toBe("apps/shop")
     expect(new Headers(init.headers).get("authorization")).toBe("Bearer proof")
 

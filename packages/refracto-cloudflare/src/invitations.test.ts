@@ -35,7 +35,7 @@ const signIn: OrganizationDashboard["signIn"] = (...person) => app.signIn(...per
 const send: OrganizationDashboard["send"] = (...request) => app.send(...request)
 const signInAs = (name: string) => signIn(openBrowser(), emailOf(name))
 
-const inShop = (path: string) => `/projects/${shop}/api${path}`
+const inShop = (path: string) => `/api/projects/${shop}${path}`
 
 const invite = (browser: Browser, names: readonly string[], choices: Body = {}) =>
   send(browser, inShop("/organization/people"), "POST", { emails: names.map(emailOf), ...CHOICES, ...choices })
@@ -414,7 +414,7 @@ describe("an invitation that was sent", () => {
     const fabrikam = await createOrganization({ workos, records, name: "Fabrikam", founderId: await addPerson("eve") })
     const rival = await addProject("rival", fabrikam, true)
     const eve = await signInAs("eve")
-    const path = `/projects/${rival}/api/organization/people/${id}`
+    const path = `/api/projects/${rival}/organization/people/${id}`
 
     expect((await send(eve, path, "DELETE")).status).toBe(404)
     expect((await send(eve, `${path}/invitation`, "POST")).status).toBe(404)
@@ -835,7 +835,7 @@ describe("teams", () => {
     expect((await send(ada, inTeam(payments), "DELETE", { opensTo })).status).toBe(200)
 
     expect((await send(ada, inTeam(payments))).status).toBe(404)
-    expect((await send(bob, `/projects/${plans}/api/teams`)).status).toBe(status)
+    expect((await send(bob, `/api/projects/${plans}/teams`)).status).toBe(status)
     const bobId = (await findInvited(ada, "bob")).id
 
     const open = async (id: string) =>
@@ -926,7 +926,7 @@ describe("guests", () => {
 
     expect(await canOpen(plans, "kim")).toBe("viewer")
     expect(await canOpen(shop, "kim")).toBeNull()
-    expect((await send(kim, `/projects/${plans}/api/organization/people`)).status).toBe(404)
+    expect((await send(kim, `/api/projects/${plans}/organization/people`)).status).toBe(404)
     expect(
       (await workos.userManagement.listOrganizationMemberships({ userId: (await findInvited(ada, "kim")).id })).data
     ).toEqual([])

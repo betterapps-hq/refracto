@@ -20,7 +20,7 @@ let shop: string
 
 const emailOf = (name: string) => `${name}@${DOMAIN}`
 const signIn = (name: string) => app.signIn(openBrowser(), emailOf(name))
-const inShop = (path: string) => `/projects/${shop}/api${path}`
+const inShop = (path: string) => `/api/projects/${shop}${path}`
 
 const send = (browser: Browser, path: string, method?: string, body?: Body) =>
   app.send(browser, inShop(`/organization${path}`), method, body)

@@ -2,4 +2,4 @@
 export const PREVIEW_WIDTH = 640
 
 /** Where the review app finds the small copy of a picture. */
-export const PREVIEWS = "/api/previews/"
+export const PREVIEWS = "/previews/"

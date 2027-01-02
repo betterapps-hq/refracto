@@ -5,7 +5,7 @@ import { createKeyStore, prepareProject } from "./fixtures/dashboard.ts"
 import { openHome } from "./home.ts"
 
 const PROJECTS = "/api/projects?repository=contoso%2Fshop&host=github.com"
-const RUNS = "/projects/shop/api/runs"
+const RUNS = "/api/projects/shop/runs"
 const now = () => new Date("2026-03-02T12:00:00Z")
 const output = { isTTY: true, columns: 100, rows: 40, getColorDepth: () => 4, write: () => true }
 

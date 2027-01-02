@@ -21,6 +21,11 @@ export async function measureImages(
   )
 }
 
+/** Dashboard imports use PNG captures and do not need a native WebP decoder. */
+export function measurePngs(before: Uint8Array, after: Uint8Array): Measurement {
+  return comparePixels(readPng(before), readPng(after), [])?.measurement ?? { status: "same" }
+}
+
 /** Only an explicit request to view or export a difference needs a PNG. */
 export function compareImages(
   before: Uint8Array,

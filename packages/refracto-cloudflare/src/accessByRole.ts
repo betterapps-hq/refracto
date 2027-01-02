@@ -12,7 +12,7 @@ import {
   type Permission,
   type ProjectAccess
 } from "./projectAccess.ts"
-import { decideOrganizationRole, decideRepositoryRole, decideRole, type Role } from "./role.ts"
+import { decideOrganizationRole, decideRepositoryRole, decideRole, decideSetupRole, type Role } from "./role.ts"
 import type { Reviewer } from "./signIn.ts"
 
 /** Someone who loses their access can look for this long. They can't review any more from the first moment. */
@@ -25,6 +25,7 @@ interface Place {
 }
 
 export interface AccessByRoleOptions {
+  approval: "organization" | "repository"
   project: Pick<Project, "id" | "repository" | "repositoryId" | "workosOrganizationId">
   host: Pick<RepositoryHost, "address" | "name" | "readAccess">
   members: Members
@@ -35,20 +36,27 @@ export interface AccessByRoleOptions {
  * Decides by someone's role in the project. It comes from their organization, one of their teams, an invitation, or
  * their own access to the repository.
  */
-export function accessByRole({ project, host, members, records }: AccessByRoleOptions): ProjectAccess {
+export function accessByRole({ project, host, members, records, approval }: AccessByRoleOptions): ProjectAccess {
   const known = createMemory<Place>({ lifeMs: ROLE_LIFE_MS })
   const repository = { path: project.repository, id: project.repositoryId }
 
   /** Connecting an account can open a project, so what was true without it doesn't count any more. */
   const keyOf = ({ id, accounts }: Reviewer) => JSON.stringify([id, accounts.get(host.address)?.name])
 
-  async function readRole(reviewer: Reviewer): Promise<Role | "silent" | null> {
+  async function readRole(reviewer: Reviewer, organizationOnly = false): Promise<Role | "silent" | null> {
     const [grants, organizationRole] = await Promise.all([
       records.findGrants(project.id, reviewer),
       members.findRole(reviewer.id, project.workosOrganizationId)
     ])
 
     const isInactive = organizationRole === "inactive"
+
+    // The Azure hook publishes with its own identity. Only current organization members with
+    // access to this project can approve through it. Invitations and repository rights alone do not count.
+    if (organizationOnly) {
+      return grants && decideSetupRole(isInactive ? null : organizationRole, grants)
+    }
+
     const role = grants && decideRole(isInactive ? null : organizationRole, grants)
     const canComeThroughRepository = !role && grants?.isOpenToEveryone && !grants.isRemoved && !isInactive
     const found = canComeThroughRepository ? await readRepositoryRole(reviewer) : role
@@ -104,16 +112,18 @@ export function accessByRole({ project, host, members, records }: AccessByRoleOp
       return decide(recent ? Promise.resolve(recent.role) : readRole(reviewer), () => ({ isGranted: true }))
     },
     canReview: (reviewer) =>
-      decide(readRole(reviewer), (role) =>
-        role === "viewer"
-          ? {
-              isGranted: false,
-              status: 403,
-              message: "You can look at this project, but not review its changes.",
-              reason: "viewer"
-            }
-          : canCommit(reviewer, host, repository)
-      ),
+      decide(readRole(reviewer, approval === "organization"), (role) => {
+        if (role === "viewer") {
+          return {
+            isGranted: false,
+            status: 403,
+            message: "You can look at this project, but not review its changes.",
+            reason: "viewer"
+          }
+        }
+
+        return approval === "organization" ? { isGranted: true } : canCommit(reviewer, host, repository)
+      }),
     canComment: (reviewer) => decide(readRole(reviewer), () => ({ isGranted: true })),
     canResolve: (reviewer) =>
       decide(readRole(reviewer), (role) =>

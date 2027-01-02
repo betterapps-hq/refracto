@@ -142,20 +142,20 @@ export async function loadConfig(projectDir: string): Promise<ResolvedConfig> {
     )
   }
 
-  const read = dashboard && captureReader(dashboard, projectDir)
+  const remote = dashboard && captureReader(dashboard, projectDir)
   const local = localFolder(path.join(DATA_DIR, "images"))
 
   const scratch = {
     ...runsIn(localObjects(path.join(DATA_DIR, "runs"))),
-    ...storedBaselines({ read: read || (async () => null) })
+    ...(remote ? remote.baselines : storedBaselines({ read: async () => null }))
   }
 
   const blobs =
-    onGithub && read
+    onGithub && remote
       ? {
           ...local,
           async read(hash: string) {
-            return (await local.read(hash)) ?? (await read(`images/${hash}.png`))?.bytes ?? null
+            return (await local.read(hash)) ?? (await remote.readImage("images/" + hash)) ?? null
           }
         }
       : local
@@ -177,7 +177,7 @@ export async function loadConfig(projectDir: string): Promise<ResolvedConfig> {
     machines: config.machines ?? 200,
     targetMs: config.targetMs ?? 30_000,
     blobs: onGithub ? blobs : (config.blobs ?? farm?.images ?? local),
-    records: read ? scratch : (config.records ?? scratch),
+    records: remote ? scratch : (config.records ?? scratch),
     storybooks: config.storybooks,
     reporters: config.reporters ?? [json(), junit()]
   }

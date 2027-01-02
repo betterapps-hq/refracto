@@ -1,5 +1,5 @@
 import { drawCommentPicture, parseCommentPicture } from "@better-apps/refracto/adapters/commentPicture"
-import { imagesIn, runsIn, type StoredRuns } from "@better-apps/refracto/adapters/objectStorage"
+import { imagesIn, runsIn, watchRuns, type StoredRuns } from "@better-apps/refracto/adapters/objectStorage"
 import { changeToken, hasUploadToken, issueUpload } from "@better-apps/refracto/adapters/uploadAccess"
 import type { BlobStore } from "@better-apps/refracto/contracts/blobStore"
 import type { ObjectStore } from "@better-apps/refracto/contracts/objectStore"
@@ -41,7 +41,7 @@ import { refuseWith, type Permission, type ProjectAccess } from "./projectAccess
 import { changesChecks, CHANGING_CHECKS, projectChecks } from "./projectChecks.ts"
 import type { DoLater } from "./projectLists.ts"
 import type { ProjectPeople } from "./projectPeople.ts"
-import { correctState, fingerprint, watchRuns, type StateStore } from "./projectStates.ts"
+import { correctState, fingerprint, type StateStore } from "./projectStates.ts"
 import { parsePlace, toPlace, type Reviewers } from "./reviewers.ts"
 import type { RunRows } from "./runRows.ts"
 import type { Reviewer } from "./signIn.ts"
@@ -88,6 +88,8 @@ async function untilEnd<Result>(work: Promise<Result>): Promise<void> {
 const NO_RUN = "There is no run at this address."
 
 export interface ProjectOptions {
+  /** Only a trusted server can bind a saved run to a provider's verified build. */
+  publishReviewStatus?: (runs: StoredRuns, runId: string) => Promise<void>
   id: string
   /** The project's name in its Refracto config, or in its `package.json`. */
   name: string
@@ -170,9 +172,19 @@ export function openProject(options: ProjectOptions): ProjectPages {
     }
 
     await updateState()
+
+    if (options.publishReviewStatus) {
+      const posted = await attempted(options.publishReviewStatus(savedRuns, runId))
+
+      if (posted instanceof Error) {
+        console.error("The run was saved, but its pull request status could not be updated.", posted)
+      }
+    }
   })
 
-  const closed = closedRuns({ runs: savedRuns, host, repository, onChange: updateState })
+  const closed = options.publishReviewStatus
+    ? { correct: async () => false }
+    : closedRuns({ runs: savedRuns, host, repository, onChange: updateState })
 
   const briefs = rows?.open({
     projectId: id,
@@ -451,7 +463,7 @@ export function openProject(options: ProjectOptions): ProjectPages {
       return refuseWith(task ? refuseTask(permission, task, { host, repository }) : permission)
     }
 
-    if (pathname === "/api/storybook-upload" && request.method === "POST") {
+    if (pathname === "/api/storybook/sessions" && request.method === "POST") {
       const session = await issueUpload(objects)
 
       return Response.json(session, { status: session ? 201 : 409, headers: { "cache-control": "no-store" } })
@@ -493,8 +505,9 @@ export function openProject(options: ProjectOptions): ProjectPages {
       {
         ...source,
         ...findPeople?.(reviewer, describePerson(reviewer)),
-        ...manualRuns({ project, repository, host, access, runs, describeAuthor: view.describeAuthor }, reviewer),
-        ...projectChecks({ id, project, repository, folder, host, access }, reviewer),
+        ...(!options.publishReviewStatus &&
+          manualRuns({ project, repository, host, access, runs, describeAuthor: view.describeAuthor }, reviewer)),
+        ...(!options.publishReviewStatus && projectChecks({ id, project, repository, folder, host, access }, reviewer)),
         loadRun: (id) => loadOpen(() => source.loadRun(id)),
         loadRunOverview: (id) => loadOpen(() => source.loadRunOverview(id)),
         loadSavedRun,
@@ -528,7 +541,7 @@ export function openProject(options: ProjectOptions): ProjectPages {
         // Without an organization, someone set the project up by hand, and its workflow says nothing about this
         // address.
         loadLastSteps: async () =>
-          audience && view.briefs
+          !options.publishReviewStatus && audience && view.briefs
             ? readLastSteps({ address, repository, folder, host, access, audience, briefs: view.briefs }, reviewer)
             : null
       },

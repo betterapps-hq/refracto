@@ -101,7 +101,7 @@ const ONCE = { subscribe: false, forceRefetch: true }
 /** Everything the app reads from the review server and sends to it. */
 export const reviewApi = createApi({
   reducerPath: "review",
-  baseQuery: fetchBaseQuery({ baseUrl: `${projectAddress}/api` }),
+  baseQuery: fetchBaseQuery({ baseUrl: `/api${projectAddress}` }),
   tagTypes: [
     "Accessibility",
     "Organization",

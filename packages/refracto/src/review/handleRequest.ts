@@ -11,6 +11,11 @@ import { ProjectTakenError } from "./projectTaken.ts"
 import { ReplacedRunError } from "./replacedRunError.ts"
 import { ReviewRefusedError } from "./reviewRefused.ts"
 import {
+  branchSchema,
+  flakyStoriesSchema,
+  invitationEmailSchema,
+  removeReviewersSchema,
+  ruleChangeSchema,
   organizationChangeSchema,
   organizationPersonChangeSchema,
   conversationChangeSchema,
@@ -190,7 +195,7 @@ export async function handleReviewRequest(source: StreamedSource, request: Reque
         done(source.addReviewRule(await readBody(ruleSchema)))
       )
       .with(["PATCH", "settings", "reviews", "rules", P.string], async ([, , , , id]) =>
-        done(source.updateReviewRule(id, await readBody(ruleSchema.partial())))
+        done(source.updateReviewRule(id, await readBody(ruleChangeSchema)))
       )
       .with(["DELETE", "settings", "reviews", "rules", P.string], ([, , , , id]) => done(source.removeReviewRule(id)))
       .with(["GET", "search"], async () => {
@@ -202,7 +207,7 @@ export async function handleReviewRequest(source: StreamedSource, request: Reque
         searchParams.size === 0 ? Response.json(await source.listRuns()) : sendFoundRuns(source, request.url)
       )
       .with(["POST", "runs"], async () => {
-        const { branch } = await readBody(z.object({ branch: z.string().min(1) }))
+        const { branch } = await readBody(branchSchema)
 
         return Response.json(await source.startRun(branch))
       })
@@ -259,7 +264,7 @@ export async function handleReviewRequest(source: StreamedSource, request: Reque
         done(source.setReviewers(id, await readBody(reviewersSchema)))
       )
       .with(["DELETE", "runs", P.string, "reviewers"], async ([, , id]) => {
-        const { personIds } = await readBody(reviewersSchema.pick({ personIds: true }))
+        const { personIds } = await readBody(removeReviewersSchema)
 
         return done(source.removeReviewers(id, personIds))
       })
@@ -284,7 +289,7 @@ export async function handleReviewRequest(source: StreamedSource, request: Reque
           done(source.updateMessage(id, conversationId, messageId, await readBody(messageChangeSchema)))
       )
       .with(["PUT", "runs", P.string, "flaky-stories"], async ([, , id]) => {
-        const { storyIds, isFlaky } = await readBody(z.object({ storyIds: z.array(z.string()), isFlaky: z.boolean() }))
+        const { storyIds, isFlaky } = await readBody(flakyStoriesSchema)
 
         return done(source.setFlaky(id, storyIds, isFlaky))
       })
@@ -344,7 +349,7 @@ export async function handleReviewRequest(source: StreamedSource, request: Reque
       .with(["GET", "team"], async () => Response.json(await source.listTeam()))
       .with(["GET", "approvers"], async () => Response.json(await source.listApprovers()))
       .with(["POST", "invitations"], async () => {
-        const { email } = await readBody(z.object({ email: z.email() }))
+        const { email } = await readBody(invitationEmailSchema)
 
         return done(source.invite(email))
       })

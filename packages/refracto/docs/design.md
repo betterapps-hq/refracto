@@ -299,12 +299,12 @@ and a hosted browser may already be running. The Microsoft pages checked so far 
 
 ## The review app
 
-`refracto open` serves the app from this computer. The app only talks to a `ReviewSource`, an interface with one method for
-each thing it loads or does. Two sources exist: `createLocalSource` reads the runs that Refracto saved, and
-`createDemoSource` holds a made-up project in memory. The hosted dashboard uses the first one too, with other stores.
+`refracto open` opens the project dashboard in your browser. Specify a run or story to go straight to its review,
+or add `--storybook` to open the published Storybook. You can also follow the review link from CI or the pull request.
 
-- **One request handler.** `handleReviewRequest` takes a web-standard `Request` and returns a `Response`. The local server,
-  the tests, and Storybook all use it, and it could run on Cloudflare Workers.
+The dashboard uses `createLocalSource` to read saved runs from the configured stores.
+
+- **One request handler.** `handleReviewRequest` takes a web-standard `Request` and returns a `Response`.
 - **A run opens at the first screenshot to decide on.** There is no page in between. The list beside the pictures shows
   what is left, and the run's name opens its branch, browser, and other facts.
 - **Every screenshot that changed gets a decision of its own.** A story that changed in two modes needs two, because a change
@@ -1038,7 +1038,7 @@ Any repository calls the check with one `uses:` line. [Its README](../action/REA
   `chromaui/action`. `packages/refracto/action/publishAction.ts` does this. A change to the workflow alone also needs a
   change file for `@better-apps/refracto`, or no release picks it up.
 - **One machine does everything for up to 400 pictures.** Starting others takes up to 47 seconds, however many there are. So
-  a larger run gets a machine for every 150 pictures, up to 16. `refracto ci parts` decides this.
+  a larger run gets a machine for every 150 pictures, subject to the configured job limit. `refracto ci parts` decides this.
 - **Nothing is stored outside of the CI service.** Its cache keeps the installed packages, the approved pictures, and the
   main branch's results. The main branch never starts from the results. It does start with the approved pictures, because
   nothing draws one anymore when a small change to its story [passed](#what-a-projects-runs-let-pass). Before it saves them,

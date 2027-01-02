@@ -97,8 +97,13 @@ async function hire(name: string, organization: string, roleSlug: Role | "audito
 }
 
 /** Both organizations have a run of the same ID, because whoever uploads a run chooses its ID. */
-async function addProject(organizationId: string, name: string, isOpenToEveryone = true): Promise<string> {
-  const place = { host: "forge.example", repositoryId: name, repository: `git/${name}`, folder: "" }
+async function addProject(
+  organizationId: string,
+  name: string,
+  isOpenToEveryone = true,
+  host = "forge.example"
+): Promise<string> {
+  const place = { host, repositoryId: name, repository: `git/${name}`, folder: "" }
   const id = await records.addProject({ organizationId, name, ...place, isOpenToEveryone })
   const objects = projectObjects(r2Binding(bucket), { organization: organizationId, project: id! })
   await runsIn(objects).saveRun({ ...run, title: `A run of ${name}` })
@@ -171,13 +176,34 @@ const forge: RepositoryHost = {
 }
 
 /** Each has its own memory, as each of the computers that the Worker runs on. */
-function openDashboard() {
+function openDashboard(azureId?: string) {
   const objects = r2Binding(bucket)
 
   const members = workosMembers(workos)
   const hosts = new Map([[forge.address, forge]])
 
+  if (azureId) {
+    hosts.set("dev.azure.com", { ...forge, address: "dev.azure.com", readAccess: async () => null })
+  }
+
   const projects = hostedProjects({
+    ...(azureId && {
+      azure: {
+        projectId: azureId,
+        hookSecret: "test",
+        artifact: "refracto",
+        dashboardUrl: ORIGIN + "/projects/" + azureId,
+        project: {
+          organization: "contoso",
+          project: "shop",
+          repository: "azure",
+          pipeline: 3,
+          publisherId: "bot",
+          targetBranch: "main",
+          readToken: async () => "test"
+        }
+      }
+    }),
     hideAddress: fingerprintWith("only-for-this-test"),
     objects,
     records,
@@ -250,24 +276,39 @@ const send = (name: string, path: string, method: string, body = {}) =>
   })
 
 const open = async (name: string, project: string) =>
-  (await ask(name, `/projects/${project}/api/runs/${run.id}`)).status
+  (await ask(name, `/api/projects/${project}/runs/${run.id}`)).status
 
 async function approve(name: string, project: string): Promise<number> {
   const verdicts = { "button--primary": { default: "approved" } }
-  const path = `/projects/${project}/api/runs/${run.id}/review`
+  const path = `/api/projects/${project}/runs/${run.id}/review`
 
   return (await send(name, path, "POST", { verdicts, acceptedIssues: {}, note: "" })).status
 }
 
 /** Sends a review that approves nothing, and returns why it was refused. */
 async function askWhyNot(name: string, project: string) {
-  const answer = await send(name, `/projects/${project}/api/runs/${run.id}/review`, "POST", {
+  const answer = await send(name, `/api/projects/${project}/runs/${run.id}/review`, "POST", {
     verdicts: {},
     acceptedIssues: {}
   })
 
   return { status: answer.status, ...(await answer.json()) }
 }
+
+it("only lets authorized organization members approve Azure reviews without a repository connection", async () => {
+  const id = await addProject(contoso, "azure", true, "dev.azure.com")
+  const other = await addProject(contoso, "unbound", true, "dev.azure.com")
+  dashboard = openDashboard(id)
+  unconnected.add("bob")
+  await records.inviteGuest(id, emailOf("kim"), "reviewer")
+
+  expect(await approve("cleo", id)).toBe(403)
+  expect(await approve("eve", id)).toBe(404)
+  expect(await approve("kim", id)).toBe(404)
+  expect(await approve("bob", other)).toBe(403)
+  expect(await approve("bob", shop)).toBe(403)
+  expect(await approve("bob", id)).toBe(200)
+})
 
 beforeEach(async () => {
   const roles = ["admin", "reviewer", "viewer", "auditor"].map((slug) => ({ slug, name: slug }))
@@ -329,7 +370,7 @@ describe("in their own organization", () => {
 
   it("lets a viewer search a run with draft decisions without granting approval rights", async () => {
     const search = (project: string) =>
-      send("cleo", `/projects/${project}/api/runs/${run.id}/stories`, "POST", {
+      send("cleo", `/api/projects/${project}/runs/${run.id}/stories`, "POST", {
         text: "Button",
         count: 1,
         from: 0,
@@ -366,7 +407,7 @@ describe("in their own organization", () => {
 
     const answers = await Promise.all(
       ["project", "runs", `runs/${run.id}`, `pictures/${image}`, "components", "accessibility"].map((page) =>
-        ask("bob", `/projects/${shop}/api/${page}`)
+        ask("bob", `/api/projects/${shop}/${page}`)
       )
     )
 
@@ -441,7 +482,7 @@ it.each([
 })
 
 it("knows people by the same ID after they connect their account", async () => {
-  const readMe = async () => (await (await ask("bob", `/projects/${shop}/api/project`)).json()).me
+  const readMe = async () => (await (await ask("bob", `/api/projects/${shop}/project`)).json()).me
 
   unconnected.add("bob")
   const before = await readMe()
@@ -455,19 +496,19 @@ describe("in another organization", () => {
   /** Everything that Eve can ask for in a project, as an admin of her own organization. */
   const askForEverything = (project: string) =>
     Promise.all([
-      ask("eve", `/projects/${project}/api/project`),
-      ask("eve", `/projects/${project}/api/runs`),
-      ask("eve", `/projects/${project}/api/runs/${run.id}`),
-      ask("eve", `/projects/${project}/api/pictures/${image}`),
-      ask("eve", `/projects/${project}/api/previews/${image}`),
-      ask("eve", `/projects/${project}/api/components`),
-      ask("eve", `/projects/${project}/api/accessibility`),
-      ask("eve", `/projects/${project}/api/search?q=button`),
-      ask("eve", `/projects/${project}/api/nothing`),
-      send("eve", `/projects/${project}/api/runs/${run.id}/review`, "POST", { verdicts: {}, acceptedIssues: {} }),
-      send("eve", `/projects/${project}/api/runs/${run.id}/review`, "DELETE"),
-      send("eve", `/projects/${project}/api/runs/${run.id}/conversations`, "POST", { text: "Not yours" }),
-      send("eve", `/projects/${project}/api/runs/${run.id}/flaky-stories`, "PUT", { storyIds: [], isFlaky: true })
+      ask("eve", `/api/projects/${project}/project`),
+      ask("eve", `/api/projects/${project}/runs`),
+      ask("eve", `/api/projects/${project}/runs/${run.id}`),
+      ask("eve", `/api/projects/${project}/pictures/${image}`),
+      ask("eve", `/api/projects/${project}/previews/${image}`),
+      ask("eve", `/api/projects/${project}/components`),
+      ask("eve", `/api/projects/${project}/accessibility`),
+      ask("eve", `/api/projects/${project}/search?q=button`),
+      ask("eve", `/api/projects/${project}/nothing`),
+      send("eve", `/api/projects/${project}/runs/${run.id}/review`, "POST", { verdicts: {}, acceptedIssues: {} }),
+      send("eve", `/api/projects/${project}/runs/${run.id}/review`, "DELETE"),
+      send("eve", `/api/projects/${project}/runs/${run.id}/conversations`, "POST", { text: "Not yours" }),
+      send("eve", `/api/projects/${project}/runs/${run.id}/flaky-stories`, "PUT", { storyIds: [], isFlaky: true })
     ])
 
   it.each(["shop", "plans", "nowhere"])("answers as if there was no such project: %s", async (name) => {
@@ -501,13 +542,13 @@ describe("in another organization", () => {
   })
 
   it.each([
-    (own: string, other: string) => `/projects/${own}/../${other}/api/runs/${run.id}`,
-    (own: string, other: string) => `/projects/${own}/api/../../${other}/api/runs/${run.id}`,
-    (own: string, other: string) => `/projects/${own}/api/runs/..%2F..%2F..%2F${other}%2Fruns%2F${run.id}`,
-    (own: string, other: string) => `/projects/${own}%2F..%2F${other}/api/runs/${run.id}`,
-    (own: string, other: string) => `/projects/${own}/projects/${other}/api/runs/${run.id}`,
-    (_own: string, other: string) => `//projects/${other}/api/runs/${run.id}`,
-    (_own: string, other: string) => `/projects/${other.toUpperCase()}/api/runs/${run.id}`
+    (own: string, other: string) => `/api/projects/${own}/../${other}/runs/${run.id}`,
+    (own: string, other: string) => `/api/projects/${own}/../../projects/${other}/runs/${run.id}`,
+    (own: string, other: string) => `/api/projects/${own}/runs/..%2F..%2F..%2F${other}%2Fruns%2F${run.id}`,
+    (own: string, other: string) => `/api/projects/${own}%2F..%2F${other}/runs/${run.id}`,
+    (own: string, other: string) => `/api/projects/${own}/projects/${other}/runs/${run.id}`,
+    (_own: string, other: string) => `//api/projects/${other}/runs/${run.id}`,
+    (_own: string, other: string) => `/api/projects/${other.toUpperCase()}/runs/${run.id}`
   ])("gets nothing by a detour through its own project", async (toPath) => {
     const answer = await ask("eve", toPath(rival, shop))
 
@@ -554,7 +595,7 @@ describe("what people from outside learn about others", () => {
 
   const filesOf = (project: string) => runsIn(projectObjects(r2Binding(bucket), { organization: contoso, project }))
 
-  const read = (name: string, path: string) => ask(name, `/projects/${plans}/api${path}`)
+  const read = (name: string, path: string) => ask(name, `/api/projects/${plans}${path}`)
 
   /** Every address that shows something, from the code that answers them. So a new one is in here, too. */
   async function listAddresses(): Promise<readonly string[]> {
@@ -679,7 +720,7 @@ describe("what people from outside learn about others", () => {
     )
     rights.set("kim at git/shop", CAN_PUSH)
 
-    const readRun = async (name: string) => (await ask(name, `/projects/${shop}/api/runs/${run.id}`)).json()
+    const readRun = async (name: string) => (await ask(name, `/api/projects/${shop}/runs/${run.id}`)).json()
 
     expect(await readRun("kim")).toMatchObject({ author: { name: "nora", email: null } })
     expect(await readRun("cleo")).toMatchObject({ author: { id: nora.email, ...nora } })
@@ -723,7 +764,7 @@ describe("what people from outside learn about others", () => {
   })
 
   it("stays in the saved runs when they change one", async () => {
-    const path = `/projects/${plans}/api/runs/${run.id}/review`
+    const path = `/api/projects/${plans}/runs/${run.id}/review`
     const refused = await send("kim", path, "DELETE")
     expect(refused.status).toBe(422)
     expect((await refused.json()).message).toBe("nora reviewed this run last, so only they can take that review back.")
@@ -742,7 +783,7 @@ describe("what people from outside learn about others", () => {
 
   it("leaves a note to whoever wrote it when they answer it", async () => {
     await hire("nora", contoso, "admin")
-    const path = `/projects/${plans}/api/runs/${run.id}/conversations/review/messages`
+    const path = `/api/projects/${plans}/runs/${run.id}/conversations/review/messages`
     const answer = { text: "Thanks!", mentions: [], pictures: [] }
     expect((await send("kim", path, "POST", answer)).status).toBe(200)
 
@@ -829,7 +870,7 @@ describe("someone from outside who works in the repository", () => {
   })
 
   it("isn't named as someone to ask for an approval once they are removed", async () => {
-    const readNames = async () => (await ask("cleo", `/projects/${shop}/api/approvers`)).json()
+    const readNames = async () => (await ask("cleo", `/api/projects/${shop}/approvers`)).json()
     await approve("bob", shop)
 
     expect(await readNames()).toEqual([
@@ -908,7 +949,7 @@ describe("someone who loses their access", () => {
 describe("someone who has signed in with an invitation", () => {
   /** WorkOS already counts them as working there then. */
   async function inviteAndSignIn(name: string, role: Role) {
-    const answer = await send("ada", `/projects/${shop}/api/organization/people`, "POST", {
+    const answer = await send("ada", `/api/projects/${shop}/organization/people`, "POST", {
       emails: [emailOf(name)],
       role,
       teamIds: [],
@@ -928,8 +969,8 @@ describe("someone who has signed in with an invitation", () => {
   /** Every address that says something about the organization. The two lists only leave it out. */
   async function look(name: string) {
     const inProject = ["runs", "project", "organization", "organization/people", "organization/projects", "teams"]
-    const pages = await Promise.all(inProject.map((page) => ask(name, `/projects/${shop}/api/${page}`)))
-    const settings = await ask(name, `/projects/${shop}/api/project/details`)
+    const pages = await Promise.all(inProject.map((page) => ask(name, `/api/projects/${shop}/${page}`)))
+    const settings = await ask(name, `/api/projects/${shop}/project/details`)
     const [list, options] = await Promise.all(["/api/projects", "/api/new-project"].map((path) => ask(name, path)))
     const { organizations } = await options!.json()
 
@@ -945,7 +986,7 @@ describe("someone who has signed in with an invitation", () => {
 
     expect(await look("kim")).toEqual({ pages: [404, 404, 404, 404, 404, 404, 404], listed: 0, canCreateIn: [] })
     expect(await approve("kim", shop)).toBe(404)
-    expect((await send("kim", `/projects/${shop}/api/organization/people`, "POST")).status).toBe(404)
+    expect((await send("kim", `/api/projects/${shop}/organization/people`, "POST")).status).toBe(404)
 
     expect((await send("kim", `/api/invitations/${token}/accept`, "POST")).status).toBe(200)
 
@@ -969,7 +1010,7 @@ describe("someone who has signed in with an invitation", () => {
     await inviteAndSignIn("kim", "viewer")
 
     expect(await open("kim", shop)).toBe(200)
-    expect((await ask("kim", `/projects/${shop}/api/organization/people`)).status).toBe(404)
+    expect((await ask("kim", `/api/projects/${shop}/organization/people`)).status).toBe(404)
   })
 })
 
@@ -1020,8 +1061,8 @@ describe("the list of projects", () => {
   it("shows each project as its own page does, and marks the open one", async () => {
     await approve("bob", shop)
 
-    const [organization] = await read("ada", `/projects/${shop}/api/projects`)
-    const [project] = (await read("ada", `/projects/${shop}/api/projects?text=git/shop`))[0].projects
+    const [organization] = await read("ada", `/api/projects/${shop}/projects`)
+    const [project] = (await read("ada", `/api/projects/${shop}/projects?text=git/shop`))[0].projects
 
     expect(organization).toMatchObject({ id: contoso, name: "Contoso", canCreate: true, teams: [] })
     expect(organization.projects.map(({ id, isOpen }: ProjectSummary) => [id, isOpen])).toEqual([
@@ -1045,7 +1086,7 @@ describe("the list of projects", () => {
         [...projects, ...teams.flatMap((team) => team.projects)].map(({ id }) => id)
       )
 
-    for (const path of ["/api/projects", `/projects/${shop}/api/projects`, `/projects/${rival}/api/projects`]) {
+    for (const path of ["/api/projects", `/api/projects/${shop}/projects`, `/api/projects/${rival}/projects`]) {
       expect(await idsFor("cleo", path)).toEqual([shop])
       expect(await idsFor("eve", path)).toEqual([rival])
       expect(await idsFor("kim", path)).toEqual([])
@@ -1088,7 +1129,7 @@ describe("how a project is doing", () => {
 
   /** Opens the list of runs, and waits for what goes on after the answer. */
   async function readRuns(name: string, project: string): Promise<string> {
-    const list = await (await ask(name, `/projects/${project}/api/runs`)).text()
+    const list = await (await ask(name, `/api/projects/${project}/runs`)).text()
     await Promise.all(later.splice(0))
 
     return list
@@ -1115,7 +1156,7 @@ describe("how a project is doing", () => {
     await readRuns("ada", plans)
     const [picture] = (await records.findState(plans))!.pictures
 
-    expect(picture!.url).toMatch(`/projects/${plans}/api/pictures/`)
+    expect(picture!.url).toMatch(`/api/projects/${plans}/pictures/`)
     expect((await ask("ada", picture!.url)).status).toBe(200)
     expect((await ask("cleo", picture!.url)).status).toBe(404)
   })
@@ -1134,11 +1175,11 @@ describe("how a project is doing", () => {
     const results = run.results.map((result) => ({ ...result, outcome }))
     await runsIn(objects).saveRun({ ...run, id: "late-picture", results })
 
-    expect(await readRuns("cleo", shop)).not.toContain(`/api/pictures/${late}`)
+    expect(await readRuns("cleo", shop)).not.toContain(`/api/projects/${shop}/pictures/${late}`)
 
     await imagesIn(objects).write(late, picture)
     await readRuns("cleo", shop)
-    expect(await readRuns("cleo", shop)).toContain(`/api/pictures/${late}`)
+    expect(await readRuns("cleo", shop)).toContain(`/api/projects/${shop}/pictures/${late}`)
   })
 
   it("is only worked out again when the list of runs says something else", async () => {
@@ -1293,7 +1334,7 @@ describe("how a project is doing", () => {
     const isSaved = Promise.withResolvers<void>()
     vi.spyOn(records, "saveState").mockReturnValue(isSaved.promise)
 
-    expect((await ask("cleo", `/projects/${shop}/api/runs`)).status).toBe(200)
+    expect((await ask("cleo", `/api/projects/${shop}/runs`)).status).toBe(200)
     isSaved.resolve()
   })
 
@@ -1332,9 +1373,9 @@ it("looks for the runs while it finds out what someone may do, and tells nobody 
     return working.findGrants(...asked)
   })
 
-  const answer = await ask("cleo", `/projects/${shop}/api/runs`)
+  const answer = await ask("cleo", `/api/projects/${shop}/runs`)
   await Promise.all(later.splice(0))
-  const refused = await ask("eve", `/projects/${shop}/api/runs`)
+  const refused = await ask("eve", `/api/projects/${shop}/runs`)
 
   // The runs that it looked for in vain still get their rows, because someone else can wait for those.
   expect(later).toHaveLength(2)
@@ -1372,8 +1413,8 @@ it("shows the pictures and signs of a pull request's comment under the project's
 })
 
 describe("the settings of a project", () => {
-  const change = (name: string, body: ProjectChange) => send(name, `/projects/${shop}/api/project`, "PATCH", body)
-  const readName = async () => (await (await ask("ada", `/projects/${shop}/api/project`)).json()).name
+  const change = (name: string, body: ProjectChange) => send(name, `/api/projects/${shop}/project`, "PATCH", body)
+  const readName = async () => (await (await ask("ada", `/api/projects/${shop}/project`)).json()).name
 
   it("change what the project is called, on its own pages too", async () => {
     expect(await readName()).toBe("shop")
@@ -1387,7 +1428,7 @@ describe("the settings of a project", () => {
   })
 
   it("take no change from another website", async () => {
-    const path = `/projects/${shop}/api/project`
+    const path = `/api/projects/${shop}/project`
     const answer = await ask("ada", path, { method: "PATCH", body: JSON.stringify({ name: "Taken" }) })
 
     expect(answer.status).toBe(403)

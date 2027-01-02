@@ -2,7 +2,7 @@ import { expect, it } from "vite-plus/test"
 import { createKeyStore, prepareProject } from "./fixtures/dashboard.ts"
 import { listRuns, type RunsFlags } from "./runs.ts"
 
-const RUNS = "/projects/shop/api/runs"
+const RUNS = "/api/projects/shop/runs"
 const USUAL = "state=review&state=capturing&state=approved&state=rejected&state=unchanged&state=closed&state=failed"
 const now = () => new Date("2026-03-02T12:00:00Z")
 
@@ -169,14 +169,14 @@ it("takes another project by its name or ID", async () => {
   const { dashboard, read } = await prepare()
   const docs = { id: "docs1", name: "Docs", folder: "" }
   dashboard.lists.set("/api/projects?text=docs", [{ name: "Contoso", projects: [docs], teams: [] }])
-  dashboard.lists.set(`/projects/docs1/api/runs?limit=20&${USUAL}`, [run("review", "New page", 3)])
+  dashboard.lists.set(`/api/projects/docs1/runs?limit=20&${USUAL}`, [run("review", "New page", 3)])
 
   const text = await read({ project: "docs" })
   expect(text).toContain("New page")
   expect(text).toContain("refracto status --run 3 --project docs")
 
   dashboard.lists.set("/api/projects?text=docs1", [])
-  dashboard.answers.set("/projects/docs1/api/project", { body: { name: "Docs" } })
+  dashboard.answers.set("/api/projects/docs1/project", { body: { name: "Docs" } })
   expect(await read({ project: "docs1" })).toContain("New page")
 
   dashboard.lists.set("/api/projects?text=nothing", [])

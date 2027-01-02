@@ -239,17 +239,17 @@ it("removes someone, or takes their invitation back", async () => {
 
 it("says it when the dashboard can't do something yet, or refuses it", async () => {
   const { dashboard, keys } = await prepare()
-  const address = "/projects/shop/api/organization/people"
+  const address = "/api/projects/shop/organization/people"
   const people = { organization: "Contoso", people: [], canChange: false }
   dashboard.answers.set(address, { body: people })
-  dashboard.answers.set("/projects/shop/api/teams", { status: 403, body: { message: "Only admins can do this." } })
+  dashboard.answers.set("/api/projects/shop/teams", { status: 403, body: { message: "Only admins can do this." } })
 
   await expect(createTeam("Apps", {}, keys)).rejects.toMatchObject({
     code: "notAllowed",
     message: "Only admins can do this."
   })
 
-  dashboard.answers.set("/projects/shop/api/teams", { status: 404, body: { message: "No." } })
+  dashboard.answers.set("/api/projects/shop/teams", { status: 404, body: { message: "No." } })
   await expect(listTeams({}, keys)).rejects.toThrow("you aren't in the organization of Shop")
 })
 
@@ -300,7 +300,7 @@ it("asks a person, and only does it for a yes", async () => {
 
 it("shows a guest who else can open the project", async () => {
   const { dashboard, parts, read } = await prepare()
-  const path = "/projects/shop/api"
+  const path = "/api/projects/shop"
   dashboard.answers.set(`${path}/organization/people`, { status: 404, body: { message: "Nothing is here." } })
   dashboard.answers.set(`${path}/people?text=al`, {
     body: { people: [{ id: "alex", name: "Alex Kim", email: null }], groups: [], count: 1 }

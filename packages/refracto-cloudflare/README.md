@@ -37,11 +37,11 @@ the review app, both Worker entry points and the `r2`, `r2Binding` and `storyboo
 ## Publish through the dashboard
 
 Use the [two GitHub workflows](../refracto/action/README.md#a-dashboard-for-your-team) with the dashboard's HTTPS
-address. The existing dashboard Worker handles publication at `/api/publish` or `/projects/<id>/api/publish`. It writes
-through its R2 binding. The customer repository needs no storage keys. The dashboard stores approved baseline snapshots
-in the project’s R2 prefix. Approve a fresh main run after deployment. Publishing Storybook works without a farm.
-Configure a lifecycle rule for expired objects under each project’s `access/uploads/` prefix. Session credentials expire
-after 30 minutes. Keep `access/upload` intact.
+address. The dashboard Worker handles the [project API](../refracto/docs/project-api.md) under `/api/projects/<id>`. It
+writes through its R2 binding. The customer repository needs no storage keys. The dashboard stores approved baseline
+snapshots in the project’s R2 prefix. Approve a fresh main run after deployment. Publishing Storybook works without a
+farm. Configure a lifecycle rule for expired objects under each project’s `access/uploads/` prefix. Session credentials
+expire after 30 minutes. Keep `access/upload` intact.
 
 Deploy the dashboard before switching the publishing workflow. In single-project mode set `REPOSITORY_ID` to the numeric
 GitHub repository ID to pin the repository across name reuse. Shared dashboards use the ID stored for each project. The
@@ -49,8 +49,8 @@ repository folder must match the project. For the repository root use `.` in the
 
 For `capture-on: github`, deploy only the dashboard and storage. For the default (`refracto`), also set the dashboard's
 `FARM_ADDRESS` to the HTTPS origin of the [farm](#capture-on-a-farm). A self-hosted farm can also be selected with its
-HTTPS origin directly. Configure the project and repository on that farm. The dashboard's `/api/capture` route supplies
-the project identifiers after checking GitHub identity. It cannot write runs.
+HTTPS origin directly. Configure the project and repository on that farm. The dashboard's `GET /capture-config` resource
+supplies the project identifiers after checking GitHub identity. It cannot write runs.
 
 See [PR storage and compression](retention.md) for the latest Storybook, review history and maintenance settings.
 

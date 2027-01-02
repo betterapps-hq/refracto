@@ -20,8 +20,8 @@ it("puts the project in front of a picture's address", async () => {
   await blobs.write("wide", PNG.sync.write(new PNG({ width: 1280, height: 8 })))
 
   expect(await createPictureFinder(blobs, "/projects/shop").find("wide", "#fff")).toMatchObject({
-    url: "/projects/shop/api/pictures/wide",
-    previewUrl: "/projects/shop/api/previews/wide"
+    url: "/api/projects/shop/pictures/wide",
+    previewUrl: "/api/projects/shop/previews/wide"
   })
 })
 

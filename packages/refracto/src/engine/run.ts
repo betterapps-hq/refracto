@@ -1,11 +1,10 @@
 import { once, chunk } from "es-toolkit"
 import { DEFAULT_CHECKS, type Checks } from "../checks.ts"
-import type { BaselineManifest, BaselineScope } from "../contracts/baselines.ts"
+import type { BaselineScope } from "../contracts/baselines.ts"
 import type { BlobStore } from "../contracts/blobStore.ts"
 import { browserForMode, selectedBrowsers } from "../contracts/browserModes.ts"
 import type { BrowserCounts, CaptureFarm, FarmSession } from "../contracts/captureFarm.ts"
 import type { CaptureModes } from "../contracts/captureMode.ts"
-import { parseKey } from "../contracts/captureMode.ts"
 import type { CaptureRunner } from "../contracts/captureRunner.ts"
 import type { RecordStore } from "../contracts/recordStore.ts"
 import type { Author, RunRecord, StoryIdentity, StoryResult } from "../contracts/runRecord.ts"
@@ -30,6 +29,7 @@ import { isAgreedChange, findKnownUnstable } from "./knownUnstable.ts"
 import { openLocalCrew } from "./localCrew.ts"
 import { publishMeasuredRun } from "./measurePictures.ts"
 import { pickNamedStories } from "./namedStories.ts"
+import { findRemovedStories } from "./removedStories.ts"
 import { selectRenderer, verifyRenderer } from "./rendererManifest.ts"
 import { leaveOutDetails, listPassedRules } from "./reviewDetails.ts"
 import { createRunId, takePart, type RunPart } from "./runParts.ts"
@@ -406,31 +406,4 @@ async function readFiles(files: ReadonlySet<string>, buildDir: string) {
   }
 
   return hashes
-}
-
-function* findRemovedStories(manifest: BaselineManifest | null, plan: readonly StoryIdentity[]) {
-  const planned = new Set(plan.map(({ key }) => key))
-
-  const entries = manifest?.entries ?? {}
-
-  for (const key in entries) {
-    if (Object.hasOwn(entries, key) && !planned.has(key)) {
-      const baseline = entries[key]!
-      const { storyId, mode } = parseKey(key)
-      yield {
-        key,
-        storyId,
-        title: storyId,
-        name: "",
-        mode,
-        file: null,
-        hasTest: false,
-        durationMs: 0,
-        baseline,
-        acceptedViolations: baseline.violations,
-        outcome: { status: "removed" },
-        decisions: { image: null, violations: null }
-      } satisfies StoryResult
-    }
-  }
 }

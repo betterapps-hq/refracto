@@ -1,0 +1,2406 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "Refracto capture farm",
+    "version": "latest"
+  },
+  "servers": [
+    {
+      "url": "/{organization}/{project}",
+      "variables": {
+        "organization": {
+          "default": "organization"
+        },
+        "project": {
+          "default": "project"
+        }
+      }
+    }
+  ],
+  "paths": {
+    "/image-inventory": {
+      "post": {
+        "summary": "Look up stored images",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "maxItems": 8192,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Look up stored images",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/objects/{key}": {
+      "get": {
+        "summary": "Read a farm object",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Range",
+            "in": "header",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Read a farm object",
+            "content": {
+              "application/octet-stream": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      },
+      "head": {
+        "summary": "Check for a farm object",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Check for a farm object"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      },
+      "put": {
+        "summary": "Store a farm object",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/octet-stream": {
+              "schema": {
+                "type": "string",
+                "format": "binary"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Store a farm object"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/publish": {
+      "post": {
+        "summary": "Publish measured results",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/gzip": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "x-decompressed-schema": {
+                  "type": "array",
+                  "prefixItems": [
+                    {
+                      "$ref": "#/components/schemas/runrecord-RunRecord"
+                    },
+                    {
+                      "type": "array",
+                      "items": {
+                        "type": "array",
+                        "items": {
+                          "$ref": "#/components/schemas/runrecord-StoryResult"
+                        }
+                      }
+                    }
+                  ],
+                  "minItems": 2,
+                  "maxItems": 2
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Publish measured results"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          },
+          "413": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/renderer": {
+      "get": {
+        "summary": "Read the deployed renderer",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": "Read the deployed renderer",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "digest": {
+                      "type": "string",
+                      "pattern": "^sha256:[a-f0-9]{64}$"
+                    },
+                    "rendererId": {
+                      "type": "string",
+                      "minLength": 1
+                    },
+                    "environment": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string",
+                          "pattern": "^[\\w.-]+$"
+                        },
+                        "os": {
+                          "type": "string",
+                          "enum": [
+                            "windows",
+                            "linux",
+                            "macos"
+                          ]
+                        },
+                        "browser": {
+                          "type": "string",
+                          "enum": [
+                            "chromium",
+                            "firefox",
+                            "webkit",
+                            "edge"
+                          ]
+                        },
+                        "browserVersion": {
+                          "type": "string"
+                        },
+                        "browsers": {
+                          "minItems": 2,
+                          "maxItems": 4,
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "id": {
+                                "type": "string",
+                                "pattern": "^[\\w.-]+$"
+                              },
+                              "os": {
+                                "type": "string",
+                                "enum": [
+                                  "windows",
+                                  "linux",
+                                  "macos"
+                                ]
+                              },
+                              "browser": {
+                                "type": "string",
+                                "enum": [
+                                  "chromium",
+                                  "firefox",
+                                  "webkit",
+                                  "edge"
+                                ]
+                              },
+                              "browserVersion": {
+                                "type": "string"
+                              }
+                            },
+                            "required": [
+                              "id",
+                              "os",
+                              "browser",
+                              "browserVersion"
+                            ]
+                          }
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "os",
+                        "browser",
+                        "browserVersion"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "digest",
+                    "rendererId",
+                    "environment"
+                  ]
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/retire": {
+      "post": {
+        "summary": "Retire images",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "maxItems": 8192,
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "pattern": "^[a-f0-9]{64}$"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Retire images"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs": {
+      "post": {
+        "summary": "Start the capture workers",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "allOf": [
+                  {
+                    "$ref": "#/components/schemas/RunPlan"
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "program": {
+                        "type": "string",
+                        "pattern": "^[a-f0-9]{64}$"
+                      }
+                    },
+                    "required": [
+                      "program"
+                    ]
+                  }
+                ]
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Start the capture workers",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "machines": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "machines"
+                  ]
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs/{runId}/alive": {
+      "post": {
+        "summary": "Keep a run alive",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Keep a run alive"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs/{runId}/answers": {
+      "get": {
+        "summary": "Stream worker answers",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "minimum": 0
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Stream worker answers",
+            "content": {
+              "application/gzip": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary",
+                  "x-decompressed-schema": {
+                    "$ref": "#/components/schemas/AnswerLine"
+                  }
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs/{runId}/close": {
+      "post": {
+        "summary": "Stop a run",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Stop a run"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs/{runId}/machine": {
+      "get": {
+        "summary": "Wait for a worker",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Wait for a worker",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "string"
+                }
+              }
+            }
+          },
+          "204": {
+            "description": "Accepted"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs/{runId}/preparation": {
+      "put": {
+        "summary": "Supply the capture inputs",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Arrival"
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Supply the capture inputs"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
+    "/runs/{runId}/tasks": {
+      "put": {
+        "summary": "Queue a batch of tasks",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/gzip": {
+              "schema": {
+                "type": "string",
+                "format": "binary",
+                "x-decompressed-schema": {
+                  "$ref": "#/components/schemas/TaskBatch"
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "204": {
+            "description": "Queue a batch of tasks"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "securitySchemes": {
+      "bearer": {
+        "type": "http",
+        "scheme": "bearer"
+      }
+    },
+    "schemas": {
+      "runrecord-RunRecord": {
+        "type": "object",
+        "properties": {
+          "formatVersion": {
+            "type": "number",
+            "const": 1
+          },
+          "id": {
+            "type": "string"
+          },
+          "project": {
+            "type": "string"
+          },
+          "branch": {
+            "type": "string"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "title": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "What the commit is about, or the title of the pull request that it merges. Null outside a git repository."
+          },
+          "author": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-Author"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Who wrote the commit."
+          },
+          "pullRequest": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-PullRequestLink"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The one that the branch is in. Only a run in the dashboard knows it."
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "captureMs": {
+            "type": "number",
+            "description": "From the start until every result was ready. Closing the browsers afterward isn't included."
+          },
+          "workers": {
+            "type": "number"
+          },
+          "environment": {
+            "$ref": "#/components/schemas/baselines-CaptureEnvironment"
+          },
+          "modes": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/capturemode-CaptureMode"
+            }
+          },
+          "externalHosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Hosts outside the Storybook that stories loaded files from."
+          },
+          "unreachableHosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The ones among them that a file didn't load from, or not in time, so some stories may be missing a font or an image."
+          },
+          "onlyStories": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The names of the stories that someone asked for, when the run captured only those. It then says nothing about the rest of the project, and never counts as a run of it."
+          },
+          "results": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/runrecord-StoryResult"
+            }
+          },
+          "pictureSizes": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "prefixItems": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "number"
+                }
+              ],
+              "items": false,
+              "minItems": 2,
+              "maxItems": 2
+            },
+            "description": "Older runs don't have it. A review reads the size from the picture itself when it isn't here."
+          },
+          "missingPictures": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The pictures that weren't in the blob store when the run was saved, so a review doesn't look for them."
+          },
+          "passedRules": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/runrecord-RuleDetails"
+            },
+            "description": "The rules that stories in this run pass. A rule that a story brings itself isn't here."
+          },
+          "earlyApprovals": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/runrecord-RunReview"
+            },
+            "description": "Approvals of a project's first pictures that left something open, the oldest first. They aren't the review, which only comes once nothing is open."
+          },
+          "isClosed": {
+            "type": "boolean",
+            "description": "Whether its pull request was merged or closed before anyone answered the run, so nobody has to review it anymore."
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-RunReview"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Null until someone submits a review, and while a required reviewer hasn't answered."
+          },
+          "answers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/runrecord-RunAnswer"
+            },
+            "description": "What each person said, the last one at the end. Only where several people can review a run."
+          },
+          "beforeReview": {
+            "$ref": "#/components/schemas/runrecord-BeforeReview",
+            "description": "Only while there is a review that its reviewer can take back."
+          },
+          "decisionCommits": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The commits that brought decisions about this run to its branch. Taking a review back isn't one of them."
+          }
+        },
+        "required": [
+          "formatVersion",
+          "id",
+          "project",
+          "branch",
+          "commit",
+          "title",
+          "author",
+          "startedAt",
+          "captureMs",
+          "workers",
+          "environment",
+          "modes",
+          "externalHosts",
+          "unreachableHosts",
+          "results",
+          "review"
+        ]
+      },
+      "runrecord-Author": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "email": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "email"
+        ]
+      },
+      "runrecord-PullRequestLink": {
+        "type": "object",
+        "properties": {
+          "number": {
+            "type": "number"
+          },
+          "url": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "url",
+          "title"
+        ]
+      },
+      "baselines-CaptureEnvironment": {
+        "type": "object",
+        "properties": {
+          "browsers": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/baselines-BrowserEnvironment"
+            },
+            "description": "For a run with several browsers, the individual environments in a stable order."
+          },
+          "id": {
+            "type": "string"
+          },
+          "os": {
+            "$ref": "#/components/schemas/capturerunner-OperatingSystem"
+          },
+          "browser": {
+            "type": "string",
+            "enum": [
+              "chromium",
+              "edge",
+              "firefox",
+              "webkit"
+            ]
+          },
+          "browserVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "os",
+          "browser",
+          "browserVersion"
+        ]
+      },
+      "baselines-BrowserEnvironment": {
+        "description": "Where a capture ran. Two machines share an ID only when they draw the test page identically.",
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "os": {
+            "$ref": "#/components/schemas/capturerunner-OperatingSystem"
+          },
+          "browser": {
+            "type": "string",
+            "enum": [
+              "chromium",
+              "edge",
+              "firefox",
+              "webkit"
+            ]
+          },
+          "browserVersion": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "os",
+          "browser",
+          "browserVersion"
+        ]
+      },
+      "capturerunner-OperatingSystem": {
+        "type": "string",
+        "enum": [
+          "linux",
+          "macos",
+          "windows"
+        ]
+      },
+      "capturemode-CaptureMode": {
+        "description": "A named way to render every story.",
+        "type": "object",
+        "properties": {
+          "viewport": {
+            "$ref": "#/components/schemas/capturemode-Viewport",
+            "description": "A story that chooses its own screen in Storybook, with the global `viewport`, gets that one instead."
+          },
+          "colorScheme": {
+            "type": "string",
+            "enum": [
+              "dark",
+              "light"
+            ]
+          },
+          "globals": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Storybook globals, such as `{ theme: \"dark\" }`."
+          },
+          "accessibility": {
+            "type": "boolean",
+            "description": "Set to false to skip accessibility checks in this mode."
+          }
+        },
+        "required": [
+          "viewport"
+        ]
+      },
+      "capturemode-Viewport": {
+        "description": "How large the window is that a story is drawn in.",
+        "type": "object",
+        "properties": {
+          "width": {
+            "type": "number"
+          },
+          "height": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "width",
+          "height"
+        ]
+      },
+      "runrecord-StoryResult": {
+        "type": "object",
+        "properties": {
+          "durationMs": {
+            "type": "number"
+          },
+          "viewport": {
+            "$ref": "#/components/schemas/capturemode-Viewport",
+            "description": "Only for a story that chose another screen than the one of its mode."
+          },
+          "unchangedSince": {
+            "type": "string",
+            "description": "The commit whose run captured this story, when this run didn't. Nothing that the story loads has changed since, so the result is from that run."
+          },
+          "baseline": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/baselines-BaselineEntry"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "The baseline this result was compared with."
+          },
+          "acceptedViolations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "The number of failing elements for each rule that was accepted before this run, here or in another environment."
+          },
+          "isFlaky": {
+            "type": "boolean",
+            "description": "Someone marked the story as flaky, in the baselines or since this run."
+          },
+          "outcome": {
+            "$ref": "#/components/schemas/runrecord-StoryOutcome"
+          },
+          "decisions": {
+            "type": "object",
+            "properties": {
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "accepted",
+                  "rejected",
+                  null
+                ]
+              },
+              "violations": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "accepted",
+                  "rejected",
+                  null
+                ]
+              },
+              "failure": {
+                "type": "string",
+                "const": "accepted",
+                "description": "Set once the baselines say how the story fails now, or that it no longer does."
+              }
+            },
+            "required": [
+              "image",
+              "violations"
+            ]
+          },
+          "heldApprovals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "image",
+                "violations"
+              ]
+            },
+            "description": "What was accepted but isn't in the baselines yet, because the review rejected something else."
+          },
+          "ignoreReasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Why someone ignores each new violation, by rule."
+          },
+          "key": {
+            "type": "string",
+            "description": "The story ID and mode, for example `button--primary/dark-mobile@chrome`."
+          },
+          "storyId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "mode": {
+            "type": "string"
+          },
+          "file": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "The file that defines the story, relative to the project's folder, or null when it's unknown."
+          },
+          "hasTest": {
+            "type": "boolean",
+            "description": "Whether the story has a play function."
+          }
+        },
+        "required": [
+          "durationMs",
+          "baseline",
+          "acceptedViolations",
+          "outcome",
+          "decisions",
+          "key",
+          "storyId",
+          "title",
+          "name",
+          "mode",
+          "file",
+          "hasTest"
+        ]
+      },
+      "baselines-BaselineEntry": {
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "description": "Hash of the approved image, or null when nobody has approved one."
+          },
+          "ignored": {
+            "$ref": "#/components/schemas/ignoredelements-IgnoredElements",
+            "description": "Only for an approved image with marked elements."
+          },
+          "violations": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "number"
+            },
+            "description": "The number of failing elements accepted for each accessibility rule."
+          },
+          "failure": {
+            "$ref": "#/components/schemas/baselines-RecordedFailure",
+            "description": "Only for a story that already fails on the main branch. The same failure doesn't block other branches."
+          },
+          "flaky": {
+            "type": "boolean",
+            "const": true,
+            "description": "Only for a story that someone marked as flaky. A changed picture or a failure in it doesn't block a merge."
+          }
+        },
+        "required": [
+          "image",
+          "violations"
+        ]
+      },
+      "ignoredelements-IgnoredElements": {
+        "description": "The elements that a story marks because their content changes by itself. Nothing in them counts as a change.",
+        "type": "object",
+        "properties": {
+          "areas": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/runrecord-Box"
+            },
+            "description": "The parts of the story's image that they cover."
+          },
+          "image": {
+            "type": "string",
+            "description": "Hash of the same image without them. This is the one that gets compared. When they made the page larger, it only has the size that the page has without them, so an area can lie outside it."
+          }
+        },
+        "required": [
+          "areas",
+          "image"
+        ]
+      },
+      "runrecord-Box": {
+        "description": "A rectangle on a screenshot in CSS pixels: left, top, width, and height.",
+        "type": "array",
+        "prefixItems": [
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          },
+          {
+            "type": "number"
+          }
+        ],
+        "items": false,
+        "minItems": 4,
+        "maxItems": 4
+      },
+      "baselines-RecordedFailure": {
+        "description": "How a story already fails on the main branch.",
+        "type": "object",
+        "properties": {
+          "reason": {
+            "$ref": "#/components/schemas/runrecord-FailureReason"
+          },
+          "message": {
+            "type": "string",
+            "description": "The error, without details that differ from run to run."
+          }
+        },
+        "required": [
+          "reason",
+          "message"
+        ]
+      },
+      "runrecord-FailureReason": {
+        "type": "string",
+        "enum": [
+          "browser",
+          "missing",
+          "play",
+          "render",
+          "timeout"
+        ]
+      },
+      "runrecord-StoryOutcome": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "captured"
+              },
+              "pictureSize": {
+                "$ref": "#/components/schemas/capturemode-Viewport",
+                "description": "Pixel dimensions of the named image, measured before upload."
+              },
+              "visual": {
+                "$ref": "#/components/schemas/runrecord-VisualResult"
+              },
+              "accessibility": {
+                "$ref": "#/components/schemas/runrecord-AccessibilityResult"
+              },
+              "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/runrecord-Box"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The part of the image that the story draws on, or null when it draws nothing. The rest of the page is empty."
+              },
+              "ignored": {
+                "$ref": "#/components/schemas/ignoredelements-IgnoredElements",
+                "description": "Only for a story that marks elements. The areas are places on the image in `visual`."
+              },
+              "test": {
+                "$ref": "#/components/schemas/testrecord-TestRecord",
+                "description": "Left out when nobody has to look at the story, and in older runs."
+              }
+            },
+            "required": [
+              "status",
+              "visual",
+              "accessibility",
+              "content"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "failed"
+              },
+              "pictureSize": {
+                "$ref": "#/components/schemas/capturemode-Viewport"
+              },
+              "reason": {
+                "$ref": "#/components/schemas/runrecord-FailureReason"
+              },
+              "message": {
+                "type": "string"
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "description": "What the page looked like at that moment, or null when it couldn't answer."
+              },
+              "content": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/runrecord-Box"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ]
+              },
+              "isKnown": {
+                "type": "boolean",
+                "description": "The baselines say that the story already fails this way on the main branch. Older runs don't say."
+              },
+              "hasEarlierBaseline": {
+                "type": "boolean",
+                "description": "An earlier environment has something approved for the story, although this one doesn't. Older runs don't say."
+              },
+              "test": {
+                "$ref": "#/components/schemas/testrecord-TestRecord",
+                "description": "Set when the story's test had started. Older runs don't have it."
+              }
+            },
+            "required": [
+              "status",
+              "reason",
+              "message",
+              "image",
+              "content"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "removed"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        ]
+      },
+      "runrecord-VisualResult": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "unchanged"
+              },
+              "image": {
+                "type": "string"
+              },
+              "unstable": {
+                "type": "boolean"
+              }
+            },
+            "required": [
+              "status",
+              "image",
+              "unstable"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "changed"
+              },
+              "image": {
+                "type": "string"
+              },
+              "baseline": {
+                "type": "string"
+              },
+              "comparison": {
+                "$ref": "#/components/schemas/runrecord-ImageComparison"
+              },
+              "unstable": {
+                "type": "boolean"
+              },
+              "unstableInRun": {
+                "type": "string",
+                "description": "The ID of the earlier run that found the story unstable, when the captures in this run agreed."
+              }
+            },
+            "required": [
+              "status",
+              "image",
+              "baseline",
+              "comparison",
+              "unstable"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "new"
+              },
+              "image": {
+                "type": "string"
+              },
+              "previous": {
+                "type": [
+                  "object",
+                  "null"
+                ],
+                "properties": {
+                  "environment": {
+                    "$ref": "#/components/schemas/baselines-CaptureEnvironment"
+                  },
+                  "image": {
+                    "type": "string"
+                  },
+                  "ignored": {
+                    "$ref": "#/components/schemas/ignoredelements-IgnoredElements"
+                  },
+                  "comparison": {
+                    "$ref": "#/components/schemas/runrecord-ImageComparison"
+                  }
+                },
+                "required": [
+                  "environment",
+                  "image",
+                  "comparison"
+                ]
+              },
+              "unstable": {
+                "type": "boolean",
+                "description": "Two captures in a row disagreed with each other. Runs saved before new stories were captured twice don't say."
+              }
+            },
+            "required": [
+              "status",
+              "image",
+              "previous"
+            ]
+          }
+        ]
+      },
+      "runrecord-ImageComparison": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "same"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "different"
+              },
+              "differentPixels": {
+                "type": "number"
+              },
+              "totalPixels": {
+                "type": "number"
+              },
+              "sizeChanged": {
+                "type": "boolean"
+              },
+              "areas": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/runrecord-Box"
+                },
+                "description": "The parts of the image that differ. Together they cover every different pixel."
+              },
+              "ignoredAreas": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/components/schemas/runrecord-Box"
+                },
+                "description": "Original mask when the display groups a large number of ignored areas."
+              }
+            },
+            "required": [
+              "status",
+              "differentPixels",
+              "totalPixels",
+              "sizeChanged",
+              "areas"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "unavailable"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          }
+        ]
+      },
+      "runrecord-AccessibilityResult": {
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "checked"
+              },
+              "reused": {
+                "type": "boolean",
+                "description": "Nothing axe reads had changed, so an earlier result was used."
+              },
+              "strict": {
+                "type": "boolean",
+                "description": "The story sets `a11y.test` to \"error\", so accepted violations fail too."
+              },
+              "violations": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "rule": {
+                      "type": "string"
+                    },
+                    "impact": {
+                      "type": "string"
+                    },
+                    "help": {
+                      "type": "string"
+                    },
+                    "helpUrl": {
+                      "type": "string"
+                    },
+                    "tags": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "description": "Axe's own labels, such as `wcag143` for WCAG criterion 1.4.3."
+                    },
+                    "elements": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/runrecord-ViolationElement"
+                      }
+                    },
+                    "isNew": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "rule",
+                    "impact",
+                    "help",
+                    "helpUrl",
+                    "tags",
+                    "elements",
+                    "isNew"
+                  ]
+                }
+              },
+              "passes": {
+                "type": "object",
+                "additionalProperties": {
+                  "type": "number"
+                },
+                "description": "The rules that nothing on the page breaks, with the number of elements each one looked at. Left out when nobody has to look at the story, and in older runs."
+              }
+            },
+            "required": [
+              "status",
+              "reused",
+              "strict",
+              "violations"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "off"
+              }
+            },
+            "required": [
+              "status"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "status": {
+                "type": "string",
+                "const": "failed"
+              },
+              "message": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "status",
+              "message"
+            ]
+          }
+        ]
+      },
+      "runrecord-ViolationElement": {
+        "type": "object",
+        "properties": {
+          "target": {
+            "type": "string"
+          },
+          "html": {
+            "type": "string"
+          },
+          "message": {
+            "type": "string",
+            "description": "What axe found on this element."
+          },
+          "box": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-Box"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "Where it is on the screenshot, or null when it isn't visible."
+          },
+          "contrast": {
+            "type": [
+              "object",
+              "null"
+            ],
+            "properties": {
+              "ratio": {
+                "type": "number"
+              },
+              "required": {
+                "type": "string"
+              },
+              "foreground": {
+                "type": "string"
+              },
+              "background": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "ratio",
+              "required",
+              "foreground",
+              "background"
+            ],
+            "description": "What axe measured, for the color contrast rules."
+          }
+        },
+        "required": [
+          "target",
+          "html",
+          "message",
+          "box",
+          "contrast"
+        ]
+      },
+      "testrecord-TestRecord": {
+        "description": "What a story's play function did, step by step.",
+        "type": "object",
+        "properties": {
+          "durationMs": {
+            "type": "number",
+            "description": "From the start of the test until its last step."
+          },
+          "renderMs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "How long the story took to render, or null when it's unknown."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/testrecord-TestStep"
+            },
+            "description": "In the order they ran. A step inside another one comes right after it."
+          },
+          "leftOut": {
+            "type": "number",
+            "description": "How many steps passed before the first one here, when there were too many to keep."
+          },
+          "isUnfinished": {
+            "type": "boolean",
+            "const": true,
+            "description": "Set when the test was still running as the story failed. Its steps can all have passed."
+          },
+          "failure": {
+            "$ref": "#/components/schemas/testrecord-TestFailure",
+            "description": "Set when the test ended with an error. One that ran out of time has none."
+          }
+        },
+        "required": [
+          "durationMs",
+          "renderMs",
+          "steps"
+        ]
+      },
+      "testrecord-TestStep": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "depth": {
+            "type": "number",
+            "description": "How many steps it is inside of. Left out for none."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "failed",
+              "passed",
+              "skipped"
+            ],
+            "description": "A skipped step never ran, because the test failed before it."
+          },
+          "durationMs": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "Null when the step didn't finish."
+          }
+        },
+        "required": [
+          "name",
+          "status",
+          "durationMs"
+        ]
+      },
+      "testrecord-TestFailure": {
+        "description": "Why a test failed, besides the message that the result already has.",
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "string",
+            "description": "The kind of error, such as `AssertionError`."
+          },
+          "expected": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "received": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "stack": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Where the error comes from, the innermost place first."
+          },
+          "line": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "The line of the story's file, or null when it's unknown."
+          }
+        },
+        "required": [
+          "error",
+          "expected",
+          "received",
+          "stack",
+          "line"
+        ]
+      },
+      "runrecord-RuleDetails": {
+        "description": "What axe says about a rule, once for every story that passes it.",
+        "type": "object",
+        "properties": {
+          "help": {
+            "type": "string"
+          },
+          "tags": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "Axe's own labels, such as `wcag143` for WCAG criterion 1.4.3."
+          }
+        },
+        "required": [
+          "help",
+          "tags"
+        ]
+      },
+      "runrecord-RunReview": {
+        "description": "What a person sent when they finished reviewing a run.",
+        "type": "object",
+        "properties": {
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-Author"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "reviewer",
+          "submittedAt",
+          "note"
+        ]
+      },
+      "runrecord-RunAnswer": {
+        "description": "What one person said about a run that several people can review.",
+        "type": "object",
+        "properties": {
+          "personId": {
+            "type": "string",
+            "description": "Their account, because an address can change."
+          },
+          "verdict": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "enum": [
+              "approved",
+              "rejected",
+              null
+            ],
+            "description": "Null while they haven't decided on everything."
+          },
+          "isOpinion": {
+            "type": "boolean",
+            "const": true,
+            "description": "Whether an optional reviewer asked for changes. That holds nothing up, so the pictures don't know about it."
+          },
+          "decisions": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/runrecord-OwnDecisions"
+            },
+            "description": "What they decided themself, by the key of each result. The run's results say what comes out of everyone's decisions."
+          },
+          "reviewer": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-Author"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "submittedAt": {
+            "type": "string"
+          },
+          "note": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "personId",
+          "verdict",
+          "decisions",
+          "reviewer",
+          "submittedAt",
+          "note"
+        ]
+      },
+      "runrecord-OwnDecisions": {
+        "description": "What one person decided about a result.",
+        "type": "object",
+        "properties": {
+          "image": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "violations": {
+            "type": "string",
+            "enum": [
+              "accepted",
+              "rejected"
+            ]
+          },
+          "failure": {
+            "type": "string",
+            "const": "accepted",
+            "description": "Only in the first run of a project, where the way that a story fails can be recorded."
+          },
+          "ignoreReasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Why they ignore each new violation, by rule."
+          }
+        }
+      },
+      "runrecord-BeforeReview": {
+        "description": "How a run was before someone reviewed it, so that they can take the review back.",
+        "type": "object",
+        "properties": {
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/runrecord-RunReview"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "description": "What someone else had sent before."
+          },
+          "results": {
+            "type": "object",
+            "additionalProperties": {
+              "$ref": "#/components/schemas/runrecord-StoryDecisions"
+            },
+            "description": "Only the results that the review changed, by key."
+          },
+          "personId": {
+            "type": "string",
+            "description": "Whose answer it was, when several people can review the run."
+          },
+          "answer": {
+            "$ref": "#/components/schemas/runrecord-RunAnswer",
+            "description": "What the same person had answered before. Someone else can have answered in between."
+          },
+          "unowned": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "image",
+                  "violations"
+                ]
+              }
+            },
+            "description": "What was approved without anyone's answer, such as before several people could review the run."
+          }
+        },
+        "required": [
+          "review",
+          "results"
+        ]
+      },
+      "runrecord-StoryDecisions": {
+        "description": "What a story's result says about decisions.",
+        "type": "object",
+        "properties": {
+          "decisions": {
+            "type": "object",
+            "properties": {
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "accepted",
+                  "rejected",
+                  null
+                ]
+              },
+              "violations": {
+                "type": [
+                  "string",
+                  "null"
+                ],
+                "enum": [
+                  "accepted",
+                  "rejected",
+                  null
+                ]
+              },
+              "failure": {
+                "type": "string",
+                "const": "accepted",
+                "description": "Set once the baselines say how the story fails now, or that it no longer does."
+              }
+            },
+            "required": [
+              "image",
+              "violations"
+            ]
+          },
+          "heldApprovals": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "enum": [
+                "image",
+                "violations"
+              ]
+            },
+            "description": "What was accepted but isn't in the baselines yet, because the review rejected something else."
+          },
+          "ignoreReasons": {
+            "type": "object",
+            "additionalProperties": {
+              "type": "string"
+            },
+            "description": "Why someone ignores each new violation, by rule."
+          }
+        },
+        "required": [
+          "decisions"
+        ]
+      },
+      "RunPlan": {
+        "type": "object",
+        "properties": {
+          "browserCounts": {
+            "type": "object",
+            "properties": {
+              "chromium": {
+                "type": "number"
+              },
+              "edge": {
+                "type": "number"
+              },
+              "firefox": {
+                "type": "number"
+              },
+              "webkit": {
+                "type": "number"
+              }
+            }
+          },
+          "targetMs": {
+            "type": "number",
+            "description": "How long the run should take at most, from the finished Storybook to the last answer."
+          },
+          "machines": {
+            "type": "number",
+            "description": "The most machines that it gets, even if it then takes longer."
+          },
+          "isPartial": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "targetMs",
+          "machines",
+          "isPartial"
+        ]
+      },
+      "Arrival": {
+        "description": "The Storybook of this run.",
+        "type": "object",
+        "properties": {
+          "spentMs": {
+            "type": "number",
+            "description": "How much of the run's time was over when it had arrived. An older version didn't say."
+          },
+          "files": {
+            "type": "string",
+            "description": "The name of the stored files."
+          },
+          "later": {
+            "type": "string",
+            "description": "The name of those that hardly any machine needs. They can still be on their way."
+          },
+          "settings": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "files",
+          "later",
+          "settings"
+        ]
+      },
+      "TaskBatch": {
+        "description": "Some tasks of a run, or all of them.",
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "number",
+            "description": "How many came before. The same batch can come again, because the answer to it got lost."
+          },
+          "tasks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedTask"
+            }
+          },
+          "isLast": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "from",
+          "tasks",
+          "isLast"
+        ]
+      },
+      "NamedTask": {
+        "description": "What someone wants to have done.",
+        "type": "object",
+        "properties": {
+          "isNew": {
+            "type": "boolean",
+            "description": "Whether it is more work than usual, because nobody has approved what the story looks like."
+          },
+          "browser": {
+            "type": "string",
+            "enum": [
+              "chromium",
+              "edge",
+              "firefox",
+              "webkit"
+            ]
+          },
+          "name": {
+            "type": "string",
+            "description": "Stays the same from run to run."
+          },
+          "text": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "text"
+        ]
+      },
+      "AnswerLine": {
+        "description": "One line of the answers that go back to where the run was started.",
+        "anyOf": [
+          {
+            "type": "object",
+            "properties": {
+              "answer": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "answer"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "problem": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "problem"
+            ]
+          },
+          {
+            "type": "object",
+            "properties": {
+              "isFinished": {
+                "type": "boolean",
+                "const": true
+              }
+            },
+            "required": [
+              "isFinished"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

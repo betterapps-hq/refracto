@@ -270,3 +270,30 @@ type CheckedPart = WithoutOptional<z.output<typeof part>> extends WithoutOptiona
  * dropped, because a pull request can come with a newer Refracto than the one that saves its run.
  */
 export const partSchema: z.ZodType<CheckedPart> = part
+
+const pullRequest = z
+  .object({ number: z.int().positive(), title: z.string(), url: z.url({ protocol: /^https?$/ }) })
+  .nullable()
+  .optional()
+
+export const publishedRun = part.shape.run.extend({
+  pullRequest,
+  pictureSizes: z.record(image, z.tuple([z.int().positive(), z.int().positive()])).optional(),
+  missingPictures: z.array(image).optional()
+})
+
+export const progressSchema = publishedRun
+  .pick({
+    id: true,
+    project: true,
+    branch: true,
+    commit: true,
+    title: true,
+    author: true,
+    pullRequest: true,
+    startedAt: true
+  })
+  .extend({
+    isUploadingStorybook: z.boolean(),
+    hasStopped: z.boolean()
+  })

@@ -68,8 +68,8 @@ export function createPictureFinder(blobs: BlobStore, address = ""): PictureFind
   }
 
   const describe = (hash: string, size: Size, background: string): Picture => ({
-    url: `${address}/api/pictures/${hash}`,
-    ...(blobs.previews && size.width > PREVIEW_WIDTH && { previewUrl: `${address}${PREVIEWS}${hash}` }),
+    url: `/api${address}/pictures/${hash}`,
+    ...(blobs.previews && size.width > PREVIEW_WIDTH && { previewUrl: `/api${address}${PREVIEWS}${hash}` }),
     ...size,
     scale: 1,
     background

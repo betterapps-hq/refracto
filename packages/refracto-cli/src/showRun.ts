@@ -6,7 +6,6 @@ import { plural } from "@better-apps/refracto/plural"
 import type { ReportProgress } from "@better-apps/refracto/project"
 import { headOf, readSlices } from "@better-apps/refracto/slicedRun"
 import { gatherNotes } from "./output.ts"
-import { hasQuestions } from "./reviewQueue.ts"
 import { STATE_ORDER, type StoryState } from "./screens/drawResult.ts"
 import {
   countStoriesInStrip,
@@ -248,14 +247,12 @@ async function viewFinishedRun(slices: SlicedRun, captureNote: string | null) {
   let pictures = 0
   let stories = 0
   let hasOpen = false
-  let hasSteps = false
   const counts: Partial<Record<StoryState, number>> = {}
 
   for await (const [slice] of readSlices(slices)) {
     facts.add(slice)
     const view = viewRun(slice)
     hasOpen ||= view.open.length > 0
-    hasSteps ||= hasQuestions(slice)
 
     for (const state of STATE_ORDER) {
       const amount = view.counts[state]
@@ -295,20 +292,14 @@ async function viewFinishedRun(slices: SlicedRun, captureNote: string | null) {
     ms: performance.now(),
     counts,
     notes: notes.filter((note) => note !== null),
-    next: findNextCommands(run, hasOpen, hasSteps)
+    next: findNextCommands(run, hasOpen)
   }
 }
 
-function findNextCommands(run: RunRecord, hasOpen: boolean, hasSteps: boolean): NextCommand[] {
+function findNextCommands(run: RunRecord, hasOpen: boolean): NextCommand[] {
   if (!hasOpen) {
     return run.onlyStories ? [{ command: "refracto runs start", reason: "Check every story" }] : []
   }
 
-  return [
-    // A failed story needs a fix before review.
-    hasSteps
-      ? { command: "refracto open", reason: "Go through them" }
-      : { command: "refracto status", reason: "See what is wrong" },
-    { command: "refracto open", reason: "See them in the browser" }
-  ]
+  return []
 }

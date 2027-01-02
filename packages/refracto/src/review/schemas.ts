@@ -255,3 +255,9 @@ export const ruleSchema = z.object({
 
 /** Null marks all of them as read. */
 export const readNoticesSchema = z.object({ id: z.string().min(1).nullable() })
+
+export const branchSchema = z.object({ branch: z.string().min(1) })
+export const flakyStoriesSchema = z.object({ storyIds: z.array(z.string()), isFlaky: z.boolean() })
+export const invitationEmailSchema = z.object({ email: z.email() })
+export const removeReviewersSchema = reviewersSchema.pick({ personIds: true })
+export const ruleChangeSchema = ruleSchema.partial()

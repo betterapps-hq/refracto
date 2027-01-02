@@ -5,6 +5,7 @@ import type { RepositoryHost } from "@better-apps/refracto/contracts/repositoryH
 import { azureDelivery, azureConnection } from "@better-apps/refracto/project/azureDelivery"
 import { publishing } from "@better-apps/refracto/project/publishing"
 import { accessByRepository } from "./accessByRepository.ts"
+import { azureJobs } from "./azureJobs.ts"
 import { azureProjects } from "./azureProjects.ts"
 import { comments } from "./comments.ts"
 import { offerConnection, withConnectedAccounts } from "./connectedAccounts.ts"
@@ -115,21 +116,32 @@ interface RequestContext {
   waitUntil(work: Promise<void>): void
 }
 
-let answer: Answer | undefined
+type Dashboard = ReturnType<typeof answerBoth>
+
+let connected: Dashboard | undefined
 
 /** The hosted dashboard, as a Cloudflare Worker. */
 export default {
   async fetch(request: Request, environment: Environment, context: RequestContext): Promise<Response> {
-    answer ??= connect(environment) ?? undefined
+    connected ??= connect(environment) ?? undefined
 
-    return answer
-      ? answer(request, (work) => context.waitUntil(work))
+    return connected
+      ? connected.answer(request, (work) => context.waitUntil(work))
       : new Response(listMissing(environment), { status: 503 })
+  },
+  async scheduled(_event: { cron: string }, environment: Environment) {
+    connected ??= connect(environment) ?? undefined
+
+    if (!connected) {
+      throw new Error(listMissing(environment))
+    }
+
+    await connected.resume()
   }
 }
 
 /** Returns null when a setting is missing. */
-function connect(environment: Environment): Answer | null {
+function connect(environment: Environment): Dashboard | null {
   if (!hasAll(environment, SETTINGS)) {
     return null
   }
@@ -155,7 +167,7 @@ function hasAll<Name extends keyof Environment>(
   return names.every((name) => environment[name])
 }
 
-function connectOneProject(environment: Settings & OneProjectSettings): Answer {
+function connectOneProject(environment: Settings & OneProjectSettings): Dashboard {
   const { ADDRESS: address, SIGN_IN_SECRET: secret, PROJECT_ID: id, REPOSITORY: repository } = environment
   const place = { organization: environment.ORGANIZATION, project: id }
   const host = githubHost()
@@ -207,7 +219,9 @@ function connectOneProject(environment: Settings & OneProjectSettings): Answer {
     host.checkProof
   )
 
-  return answerBoth(site, dashboard, publish, delivery?.answer)
+  return answerBoth(site, dashboard, publish, r2Binding(environment.BUCKET), async (asked) =>
+    asked === id ? (delivery ?? null) : null
+  )
 }
 
 /** Azure projects use organization grants and receive builds through a service hook. No user repository tokens. */
@@ -227,7 +241,7 @@ const azureHost: RepositoryHost = {
   repositories: unavailable
 }
 
-function connectOrganizations(environment: Environment & Settings & OrganizationsSettings): Answer {
+function connectOrganizations(environment: Environment & Settings & OrganizationsSettings): Dashboard {
   const { ADDRESS: address, SIGN_IN_SECRET: secret, PROJECT_ID: firstProject } = environment
   const github = githubHost()
   const workos = connectWorkos({ clientId: environment.WORKOS_CLIENT_ID, apiKey: environment.WORKOS_API_KEY })
@@ -373,7 +387,7 @@ function connectOrganizations(environment: Environment & Settings & Organization
     github.checkProof
   )
 
-  return answerBoth(site, dashboard, publish, projects.answerAzure)
+  return answerBoth(site, dashboard, publish, objects, projects.findAzure)
 }
 
 function openSite(environment: Settings, findProject: StorybookSiteOptions["findProject"]): StorybookSite {
@@ -386,14 +400,46 @@ function openSite(environment: Settings, findProject: StorybookSiteOptions["find
   })
 }
 
-const answerBoth =
-  (
-    site: StorybookSite,
-    dashboard: Answer,
-    publish: ReturnType<typeof publishing>,
-    azure?: ReturnType<typeof azureDelivery>["answer"]
-  ): Answer =>
-  async (request, doLater) =>
-    site.isAt(new URL(request.url))
-      ? site.answer(request)
-      : ((await azure?.(request)) ?? (await publish(request)) ?? dashboard(request, doLater))
+function answerBoth(
+  site: StorybookSite,
+  dashboard: Answer,
+  publish: ReturnType<typeof publishing>,
+  objects: ReturnType<typeof r2Binding>,
+  findAzure: (id: string) => Promise<ReturnType<typeof azureDelivery> | null>
+) {
+  const jobs = azureJobs(objects, async (id, build) => {
+    const delivery = await findAzure(id)
+
+    if (delivery) {
+      await delivery.processBuild(build)
+    }
+  })
+
+  const answer: Answer = async (request, doLater) => {
+    const url = new URL(request.url)
+
+    if (site.isAt(url)) {
+      return site.answer(request)
+    }
+
+    const id = /^\/api\/projects\/([a-z0-9]{1,20})\/azure-devops\/builds(?:\/|$)/.exec(url.pathname)?.[1]
+
+    if (id) {
+      const delivery = await findAzure(id)
+
+      if (!delivery) {
+        return new Response(null, { status: 404 })
+      }
+
+      const response = await delivery.answer(request, (build) => jobs.enqueue(id, build, doLater))
+
+      if (response) {
+        return response
+      }
+    }
+
+    return (await publish(request)) ?? dashboard(request, doLater)
+  }
+
+  return { answer, resume: jobs.resume }
+}

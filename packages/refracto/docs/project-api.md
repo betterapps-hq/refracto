@@ -41,8 +41,8 @@ Publishing the stable Storybook creates no comparison run.
 
 Configure the [Azure service hook](../action/azure/review.md) to send a build completion event to
 `POST /api/projects/{projectId}/azure-devops/builds`. Authenticate with HTTP Basic using the dashboard's hook
-credentials. Only the build ID is used to retrieve the PR and artifact from Azure. A successful import returns
-`{ "runId": "..." }`. A failed build returns a null run ID. Superseded builds return 204. Retry a 503 with
-the same event. Dashboard review and withdrawal use the run resources above.
+credentials. Only the build ID is used to retrieve the PR and artifact from Azure. The dashboard returns 202 once it saves the job.
+Retry a 503 with the same event. The dashboard checks the current PR before importing a build. It ignores superseded
+builds and reports failed builds directly on the PR. Dashboard review and withdrawal use the run resources above.
 
 Use `GET /api/projects/{projectId}/azure-devops/builds/{buildId}` to redirect to the published review. It returns 404 until the dashboard has imported the report. Normal dashboard permissions apply to the review.

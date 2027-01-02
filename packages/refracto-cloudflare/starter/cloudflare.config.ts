@@ -1,4 +1,4 @@
-import { bindings, defineConfig } from "cf/config"
+import { bindings, defineConfig, triggers } from "cf/config"
 
 // Change these names and addresses before deploying. Use a different site for untrusted Storybook code.
 const dashboard = "review.example.com"
@@ -11,6 +11,7 @@ export default defineConfig({
     compatibilityDate: "2026-12-25",
     compatibilityFlags: ["nodejs_compat"],
     domains: [dashboard],
+    triggers: [triggers.scheduled({ schedule: "* * * * *" })],
     workersDev: true,
     previewUrls: false,
     placement: { region: "aws:us-east-1" },

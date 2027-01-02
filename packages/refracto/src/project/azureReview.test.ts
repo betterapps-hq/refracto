@@ -335,23 +335,31 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
     dashboardUrl: "https://example.org/projects/shop"
   })
 
+  const enqueue = vi.fn<(build: number) => Promise<void>>().mockResolvedValue(undefined)
+
   const send = (key = "hook") =>
     delivery.answer(
       new Request("https://example.org/api/projects/shop/azure-devops/builds", {
         method: "POST",
         headers: { authorization: "Basic " + Buffer.from("refracto:" + key).toString("base64") },
         body: JSON.stringify({ eventType: "build.complete", resource: { id: 15 } })
-      })
+      }),
+      enqueue
     )
 
   expect((await send("wrong"))?.status).toBe(401)
+  expect(enqueue).not.toHaveBeenCalled()
+  enqueue.mockRejectedValueOnce(new Error("unavailable"))
+  expect((await send())?.status).toBe(503)
+  expect((await send())?.status).toBe(202)
+  expect(enqueue).toHaveBeenLastCalledWith(15)
   expect(comments).toEqual([])
   await imagesIn(objects).write(hashBytes(original), original)
   await storedBaselines(objects).updateBaselines(report, [
     { key: "button--primary/default", from: null, to: { image: hashBytes(original), violations: {} } }
   ])
-  expect((await send())?.status).toBe(200)
-  expect((await send())?.status).toBe(200)
+  await delivery.processBuild(15)
+  await delivery.processBuild(15)
   expect(comments).toHaveLength(1)
   expect(readStatuses().review).toContain("pending")
   expect(current.thread).toBe("active")
@@ -377,7 +385,12 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
     results: [{ outcome: { visual: { status: "changed" } } }]
   })
   expect(current.target).toBe("https://example.org/projects/shop/runs/" + saved!.id)
-  const link = await delivery.answer(new Request("https://example.org/api/projects/shop/azure-devops/builds/15"))
+
+  const link = await delivery.answer(
+    new Request("https://example.org/api/projects/shop/azure-devops/builds/15"),
+    enqueue
+  )
+
   expect(link?.headers.get("location")).toBe("https://example.org/projects/shop/runs/" + saved!.id)
 
   const watched = watchRuns(records, (id) => delivery.publishReviewStatus(records, id))
@@ -410,7 +423,7 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
   expect(comments[0]).toContain(">View run in Refracto</a>")
   expect(comments[0]).not.toContain("/comment/pictures/")
   expect(readStatuses().review).toContain("success")
-  expect((await send())?.status).toBe(200)
+  await delivery.processBuild(15)
   expect(readStatuses().review).toContain("success")
   const withdrawn = await handleReviewRequest(source, new Request(url, { method: "DELETE" }))
   expect(withdrawn.ok).toBe(true)
@@ -419,7 +432,7 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
   expect(readStatuses().review).toContain("pending")
   expect(comments).toHaveLength(1)
   current.latest = 16
-  expect((await send())?.status).toBe(204)
+  await delivery.processBuild(15)
   await expect(delivery.publishReviewStatus(records, saved!.id)).rejects.toThrow("newer Azure")
 })
 
@@ -493,8 +506,38 @@ it("rejects incomplete archives and reuses imported screenshots across retries",
   artifact.png = Buffer.from(zipSync({ [asset]: Buffer.from("wrong") }))
   await expect(capture()).rejects.toThrow("Invalid or oversized")
   expect(await objects.has(manifestKey("run"))).toBe(false)
-  artifact.png = Buffer.from(zipSync({ [asset]: content }))
+  const files = Array.from({ length: 12 }, (_, i) => Buffer.from("story-" + i))
+  Object.assign(storybook, Object.fromEntries(files.map((data, i) => [i + ".js", hashBytes(data)])))
+  artifact.png = Buffer.from(
+    zipSync({
+      [asset]: content,
+      ...Object.fromEntries(files.map((data) => ["candidate/storybook/" + hashBytes(data), data]))
+    })
+  )
+  let writing = 0
+  let peak = 0
+  let outstanding: number | undefined
+  const write = objects.write.bind(objects)
+  objects.write = async (key, bytes, options) => {
+    if (key.startsWith(ASSETS)) {
+      writing++
+      peak = Math.max(peak, writing)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+      writing--
+    }
+
+    if (key === manifestKey("run")) {
+      outstanding = writing
+    }
+
+    return write(key, bytes, options)
+  }
+
   await capture()
+  expect(outstanding).toBe(0)
+  expect(peak).toBeGreaterThan(1)
+  expect(peak).toBeLessThanOrEqual(4)
+  expect(await objects.list(ASSETS, 100)).toHaveLength(13)
   expect(await objects.has(manifestKey("run"))).toBe(true)
   expect(await objects.has(ASSETS + hash)).toBe(true)
   expect(current.downloads).toBe(4)

@@ -28,7 +28,8 @@ export async function azureCapture(
   build: Build,
   id: string,
   project: string,
-  artifact: string
+  artifact: string,
+  checkLease?: () => void
 ): Promise<RunRecord> {
   const files = await azureArtifact(build, build.buildId, artifact)
   const raw: unknown = JSON.parse(await files.report())
@@ -73,8 +74,8 @@ export async function azureCapture(
 
   const missing: string[] = []
 
-  for (const hash of required) {
-    if (!(await has(hash))) {
+  for await (const hash of mapAhead(required, async (hash) => ((await has(hash)) ? null : hash))) {
+    if (hash) {
       missing.push(hash)
     }
   }
@@ -187,7 +188,7 @@ export async function azureCapture(
     const missingAssets = wanted.filter((hash) => !existing.has(ASSETS + hash))
     let size = 0
 
-    for await (const { hash, bytes } of files.assets(missingAssets)) {
+    const saveAsset = async ({ hash, bytes }: { hash: string; bytes: Buffer }) => {
       size += bytes.length
 
       if (hashBytes(bytes) !== hash || size > 256 * 1024 * 1024) {
@@ -201,10 +202,14 @@ export async function azureCapture(
       })
     }
 
+    // Leave connections for the ZIP stream and lease renewal. Never publish a partial preview.
+    await collect(mapAhead(files.assets(missingAssets), saveAsset, 4))
+
     await objects.write(manifestKey(id), Buffer.from(JSON.stringify(storybook)), {
       contentType: "application/json",
       createOnly: true
     })
+    checkLease?.()
     await publishPreview(objects, build.number, id)
   }
 

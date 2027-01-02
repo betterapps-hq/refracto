@@ -126,8 +126,7 @@ export function publishingRoutes(read: ReadExport) {
     ...session,
     auth: "hook",
     body: input(azureEvent),
-    response: input(z.object({ runId: z.string().nullable() })),
-    extra: [204],
+    status: 202,
     errors: [503]
   })
 

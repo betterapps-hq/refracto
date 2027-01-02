@@ -11,6 +11,9 @@ import { z } from 'zod';
 // @public
 const _default: {
     fetch(request: Request, environment: Environment, context: RequestContext): Promise<Response>;
+    scheduled(_event: {
+        cron: string;
+    }, environment: Environment): Promise<void>;
 };
 export default _default;
 

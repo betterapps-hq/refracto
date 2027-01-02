@@ -1,0 +1,7 @@
+{
+  "type": "minor",
+  "comment": "Accept Azure build notifications asynchronously and upload Storybook assets concurrently.",
+  "packageName": "@better-apps/refracto",
+  "email": "ajcraswell@gmail.com",
+  "dependentChangeType": "none"
+}

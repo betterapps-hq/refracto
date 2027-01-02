@@ -1038,7 +1038,7 @@ Any repository calls the check with one `uses:` line. [Its README](../action/REA
   `chromaui/action`. `packages/refracto/action/publishAction.ts` does this. A change to the workflow alone also needs a
   change file for `@better-apps/refracto`, or no release picks it up.
 - **One machine does everything for up to 400 pictures.** Starting others takes up to 47 seconds, however many there are. So
-  a larger run gets a machine for every 150 pictures, up to 16. `refracto ci parts` decides this.
+  a larger run gets a machine for every 150 pictures, subject to the configured job limit. `refracto ci parts` decides this.
 - **Nothing is stored outside of the CI service.** Its cache keeps the installed packages, the approved pictures, and the
   main branch's results. The main branch never starts from the results. It does start with the approved pictures, because
   nothing draws one anymore when a small change to its story [passed](#what-a-projects-runs-let-pass). Before it saves them,

@@ -73,9 +73,13 @@ function document(name: string, routes: Operation[], schemas: Record<string, Jso
       ...Object.entries(route.headers ?? {}).map(([key, schema]) => ({ name: key, in: "header", schema }))
     ]
 
-    const security = { hook: [{ azureHook: [] }], either: [session, bearer], bearer: [bearer], session: [session] }[
-      route.auth ?? "session"
-    ]
+    const security = {
+      public: [],
+      hook: [{ azureHook: [] }],
+      either: [session, bearer],
+      bearer: [bearer],
+      session: [session]
+    }[route.auth ?? "session"]
 
     const body = route.body && content(route.body, route.media)
 

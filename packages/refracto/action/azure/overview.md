@@ -54,9 +54,10 @@ optional step after the named task. Anyone with access to the artifact can view 
 
 ## Split hundreds of screenshots across agents
 
-Build Storybook once and give each matrix job the same files. This npm example uses three agents with two browsers each.
-Lower `maxParallel` or `workers` to fit your available jobs and memory. With a single parallel job, Azure queues the
-parts. A single capture usually finishes sooner on that plan because it installs dependencies once.
+Build Storybook once. The planning step chooses how many agents to use. Scaling is enabled by default with no configured
+cap. Set `scale: false` for one capture agent or `maxParallel: "3"` to plan at most three. This reduces setup minutes
+and leaves capacity for other pipelines. Set `workers` separately for browser concurrency within each job. With one
+available slot, use a single capture task to avoid repeated setup.
 
 ```yaml
 pool:
@@ -70,17 +71,20 @@ jobs:
           version: "26.x"
       - script: npm ci
       - script: npm run build:storybook
+      - task: RefractoDev@0
+        name: plan
+        inputs:
+          plan: true
+          storybookDir: storybook-static
+          scale: true
+          # maxParallel: "3"
       - publish: storybook-static
         artifact: storybook
 
   - job: Capture
     dependsOn: Build
     strategy:
-      maxParallel: 3
-      matrix:
-        first: { partIndex: "1" }
-        second: { partIndex: "2" }
-        third: { partIndex: "3" }
+      matrix: $[ dependencies.Build.outputs['plan.matrix'] ]
     steps:
       - task: UseNode@1
         inputs:
@@ -95,7 +99,7 @@ jobs:
         name: capture
         inputs:
           storybookDir: storybook-static
-          part: $(partIndex)/3
+          part: $(part)
           workers: "2"
       - publish: $(capture.resultsDirectory)
         artifact: part-$(partIndex)
@@ -115,6 +119,7 @@ jobs:
         name: refracto
         inputs:
           partsDirectory: parts
+          # projectUrl: https://app.refracto.dev/projects/<projectId>
       - publish: $(refracto.resultsDirectory)
         artifact: refracto
 ```

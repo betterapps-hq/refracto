@@ -777,6 +777,50 @@
         }
       }
     },
+    "/projects/{projectId}/azure-devops/builds/{buildId}": {
+      "get": {
+        "summary": "Open the published Azure review",
+        "security": [],
+        "parameters": [
+          {
+            "name": "projectId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "buildId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "302": {
+            "description": "Open the published Azure review"
+          },
+          "400": {
+            "description": "Request failed"
+          },
+          "401": {
+            "description": "Request failed"
+          },
+          "403": {
+            "description": "Request failed"
+          },
+          "404": {
+            "description": "Request failed"
+          },
+          "409": {
+            "description": "Request failed"
+          }
+        }
+      }
+    },
     "/projects/{projectId}/baselines": {
       "get": {
         "summary": "Read approved snapshots",

@@ -1,7 +1,8 @@
+import { runAddress } from "@better-apps/refracto/reviewAddress"
 import { defineCommand as defineGroup } from "citty"
 import { defineCommand } from "../defineCommand.ts"
 import { openProject } from "../openProject.ts"
-import { printJson } from "../output.ts"
+import { print, printJson } from "../output.ts"
 import { showProgress } from "../showProgress.ts"
 import { run as capture } from "./capture.ts"
 
@@ -68,6 +69,8 @@ export const ci = defineGroup({
 
         if (json) {
           printJson({ run })
+        } else if (process.env.REFRACTO_ADDRESS) {
+          print("Review on the dashboard: " + runAddress(process.env.REFRACTO_ADDRESS.replace(/\/$/, ""), run))
         }
       }
     })

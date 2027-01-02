@@ -505,8 +505,9 @@ export function openProject(options: ProjectOptions): ProjectPages {
       {
         ...source,
         ...findPeople?.(reviewer, describePerson(reviewer)),
-        ...manualRuns({ project, repository, host, access, runs, describeAuthor: view.describeAuthor }, reviewer),
-        ...projectChecks({ id, project, repository, folder, host, access }, reviewer),
+        ...(!options.publishReviewStatus &&
+          manualRuns({ project, repository, host, access, runs, describeAuthor: view.describeAuthor }, reviewer)),
+        ...(!options.publishReviewStatus && projectChecks({ id, project, repository, folder, host, access }, reviewer)),
         loadRun: (id) => loadOpen(() => source.loadRun(id)),
         loadRunOverview: (id) => loadOpen(() => source.loadRunOverview(id)),
         loadSavedRun,
@@ -540,7 +541,7 @@ export function openProject(options: ProjectOptions): ProjectPages {
         // Without an organization, someone set the project up by hand, and its workflow says nothing about this
         // address.
         loadLastSteps: async () =>
-          audience && view.briefs
+          !options.publishReviewStatus && audience && view.briefs
             ? readLastSteps({ address, repository, folder, host, access, audience, briefs: view.briefs }, reviewer)
             : null
       },

@@ -49,7 +49,7 @@ export interface Operation {
   extra?: number[]
   required?: string[]
   headers?: Record<string, JsonSchema>
-  auth?: "bearer" | "either" | "hook"
+  auth?: "bearer" | "either" | "hook" | "public"
 }
 
 /** Read the actual ts-pattern routes, Zod request parsers and the types the handlers serialize. */

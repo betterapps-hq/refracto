@@ -304,6 +304,9 @@ it("imports the verified build, recomputes a forged unchanged verdict and keeps 
     pullRequest: { number: 7 },
     results: [{ outcome: { visual: { status: "changed" } } }]
   })
+  const link = await delivery.answer(new Request("https://example.org/api/projects/shop/azure-devops/builds/15"))
+  expect(link?.headers.get("location")).toBe("https://example.org/projects/shop/runs/" + saved!.id)
+
   const watched = watchRuns(records, (id) => delivery.publishReviewStatus(records, id))
 
   const source = createLocalSource({

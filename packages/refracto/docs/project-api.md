@@ -44,3 +44,5 @@ Configure the [Azure service hook](../action/azure/review.md) to send a build co
 credentials. Only the build ID is used to retrieve the PR and artifact from Azure. A successful import returns
 `{ "runId": "..." }`. A failed build returns a null run ID. Superseded builds return 204. Retry a 503 with
 the same event. Dashboard review and withdrawal use the run resources above.
+
+Use `GET /api/projects/{projectId}/azure-devops/builds/{buildId}` to redirect to the published review. It returns 404 until the dashboard has imported the report. Normal dashboard permissions apply to the review.

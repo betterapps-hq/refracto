@@ -1,6 +1,7 @@
 import { githubAccounts } from "@better-apps/refracto/adapters/github/accounts"
 import { githubHost } from "@better-apps/refracto/adapters/github/host"
 import { projectObjects } from "@better-apps/refracto/adapters/projectObjects"
+import type { RepositoryHost } from "@better-apps/refracto/contracts/repositoryHost"
 import { azureDelivery, azureConnection } from "@better-apps/refracto/project/azureDelivery"
 import { publishing } from "@better-apps/refracto/project/publishing"
 import { accessByRepository } from "./accessByRepository.ts"
@@ -208,6 +209,23 @@ function connectOneProject(environment: Settings & OneProjectSettings): Answer {
   return answerBoth(site, dashboard, publish, delivery?.answer)
 }
 
+/** Azure projects use organization grants and receive builds through a service hook. No user repository tokens. */
+const unavailable = (): never => {
+  throw new Error("Manage this repository in Azure DevOps.")
+}
+
+const azureHost: RepositoryHost = {
+  name: "Azure DevOps",
+  address: "dev.azure.com",
+  readAccess: async () => null,
+  checkProof: async () => null,
+  findPullRequests: async () => new Map(),
+  files: unavailable,
+  proposals: unavailable,
+  workflowRuns: unavailable,
+  repositories: unavailable
+}
+
 function connectOrganizations(environment: Environment & Settings & OrganizationsSettings): Answer {
   const { ADDRESS: address, SIGN_IN_SECRET: secret, PROJECT_ID: firstProject } = environment
   const github = githubHost()
@@ -235,6 +253,10 @@ function connectOrganizations(environment: Environment & Settings & Organization
     : undefined
 
   const azure = environment.AZURE_DEVOPS && azureConnection(environment.AZURE_DEVOPS)
+
+  if (azure) {
+    hosts.set(azureHost.address, azureHost)
+  }
 
   const projects = hostedProjects({
     ...(azure && { azure: { ...azure, dashboardUrl: address + "/projects/" + azure.projectId } }),

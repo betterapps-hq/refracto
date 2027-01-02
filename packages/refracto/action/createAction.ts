@@ -1,7 +1,7 @@
 import { parse, stringify } from "yaml"
 import { z } from "zod"
 
-const input = z.object({ description: z.string(), default: z.string() })
+const input = z.object({ description: z.string(), default: z.union([z.string(), z.boolean()]) })
 const environment = z.record(z.string(), z.union([z.string(), z.number()]))
 
 const step = z.looseObject({
@@ -43,7 +43,9 @@ export function createAction(source: string): string {
       author: "Better Apps",
       description: "Compare Storybook screenshots with approved baselines and review changes in pull requests.",
       branding: { icon: "camera", color: "blue" },
-      inputs: on.workflow_call.inputs,
+      inputs: Object.fromEntries(
+        Object.entries(on.workflow_call.inputs).filter(([key]) => key !== "scale" && key !== "max-parallel")
+      ),
       runs: { using: "composite", steps: capture }
     },
     { aliasDuplicateObjects: false, lineWidth: 0 }

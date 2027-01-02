@@ -112,7 +112,7 @@ it("shows how far a run is, and then only its result", async () => {
   })
 
   expect(read()).toMatch(/^\n +.*Contoso web UI +user\/lydia\/buttons\n\n.*2 pictures of 2 stories/)
-  expect(read()).toContain("refracto open")
+  expect(read()).not.toContain("refracto open")
   expect(read()).not.toContain("Taking pictures")
 })
 

@@ -56,7 +56,8 @@ update. Withdraw the approval and check that the status returns to pending. Push
 for the new iteration. A failed build or missing artifact must keep the PR blocked.
 
 If delivery fails, check the service hook history and retry the same build event. Replaying it uses the saved review. A
-superseded build cannot approve a later iteration. Only the dashboard writes PR status and updates its own comment.
+superseded build cannot approve a later iteration. Only the dashboard writes PR status and updates its own comment. Set
+the task’s `projectUrl` to the dashboard project address to print a link that opens this exact review after publication.
 
 ## Plan for large reports
 

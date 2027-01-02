@@ -2,7 +2,7 @@
   "manifestVersion": 1,
   "id": "refracto-dev",
   "publisher": "BetterApps",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "name": "Refracto Visual Testing (Dev)",
   "description": "Capture Storybook screenshots and check accessibility in Azure Pipelines.",
   "public": false,

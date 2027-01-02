@@ -62,6 +62,11 @@ personal access token or storage keys.
 
 ## Reusable workflow for parallel GitHub runners
 
+Scaling is on by default. Set `scale: false` under `with` to use one capture runner. Set `max-parallel: "3"` to use at
+most three per project. With no cap, Refracto sizes the matrix from the workload within GitHub’s 256-job limit. Smaller
+plans reduce duplicate setup time and leave more agents available for other builds. The composite Action always uses the
+caller’s job. These options only affect runner-based capture.
+
 For self-hosting without a worker farm, use the reusable workflow with your own dashboard.
 
 ```yaml

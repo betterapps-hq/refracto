@@ -15,7 +15,7 @@ it.each([
   [400, 1],
   [401, 3],
   [1200, 8],
-  [100_000, 16]
+  [100_000, 667]
 ])("divides %i captures between %i machines", (captures, machines) => {
   const parts = divideRun(captures)
 

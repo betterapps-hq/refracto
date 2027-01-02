@@ -82,7 +82,13 @@ export function hostedProjects(options: HostedProjectsOptions) {
 
     const files = projectObjects(objects, place)
     const azure = options.azure
-    const delivery = azure?.projectId === project.id ? azureDelivery({ ...azure, objects: files }) : undefined
+
+    const delivery =
+      azure?.projectId === project.id &&
+      project.host === "dev.azure.com" &&
+      project.repositoryId === azure.project.repository
+        ? azureDelivery({ ...azure, objects: files })
+        : undefined
 
     return openProject({
       ...(delivery && { publishReviewStatus: delivery.publishReviewStatus }),
@@ -137,13 +143,18 @@ export function hostedProjects(options: HostedProjectsOptions) {
     async answerAzure(this: void, request: Request) {
       const azure = options.azure
 
-      if (!azure || new URL(request.url).pathname !== "/api/projects/" + azure.projectId + "/azure-devops/builds") {
+      if (!azure || !new URL(request.url).pathname.startsWith("/api/projects/" + azure.projectId + "/azure-devops/")) {
         return null
       }
 
       const project = await findProject(azure.projectId)
 
-      if (!project || !hosts.has(project.host)) {
+      if (
+        !project ||
+        project.host !== "dev.azure.com" ||
+        project.repositoryId !== azure.project.repository ||
+        !hosts.has(project.host)
+      ) {
         return new Response(null, { status: 404 })
       }
 

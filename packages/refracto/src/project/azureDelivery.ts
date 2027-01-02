@@ -6,6 +6,7 @@ import type { ObjectStore } from "../contracts/objectStore.ts"
 import type { RunStore } from "../contracts/recordStore.ts"
 import { isOnMain } from "../engine/mainBranch.ts"
 import { createRunId } from "../engine/runParts.ts"
+import { runAddress } from "../reviewAddress.ts"
 import { azureCapture } from "./azureCapture.ts"
 import { azureReview, azureReviewPublisher } from "./azureReview.ts"
 
@@ -28,6 +29,7 @@ const connection = z.object({
 export const azureEvent = z.object({ eventType: z.literal("build.complete"), resource: z.object({ id }) })
 const origin = z.object({ buildId: id, number: id, iteration: id, commit: required, mergeCommit: required })
 const bindingKey = (run: string) => "azure-builds/" + run + ".json"
+const linkKey = (id: number) => "azure-links/" + id + ".txt"
 const json = { contentType: "application/json" }
 const lease = z.object({ owner: z.uuid(), until: z.number() })
 
@@ -132,6 +134,10 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
         }
       }
 
+      await objects.write(linkKey(buildId), new TextEncoder().encode(run), {
+        contentType: "text/plain",
+        createOnly: true
+      })
       await publish(records, run)
 
       return run
@@ -139,7 +145,24 @@ export function azureDelivery({ project, projectId, objects, artifact, dashboard
   }
 
   async function answer(request: Request) {
-    if (new URL(request.url).pathname !== path) {
+    const pathname = new URL(request.url).pathname
+
+    // The task knows its build ID before Azure sends the build-completed event.
+    if (request.method === "GET" && pathname.startsWith(path + "/") && dashboardUrl) {
+      const build = pathname.slice(path.length + 1)
+      const saved = /^[1-9]\d{0,12}$/.test(build) ? await objects.read(linkKey(Number(build))) : null
+
+      if (!saved) {
+        return new Response(
+          "This build has no published review yet. Check the pull request after the pipeline finishes.",
+          { status: 404, headers: { "cache-control": "no-store" } }
+        )
+      }
+
+      return Response.redirect(runAddress(dashboardUrl, new TextDecoder().decode(saved.bytes)), 302)
+    }
+
+    if (pathname !== path) {
       return null
     }
 

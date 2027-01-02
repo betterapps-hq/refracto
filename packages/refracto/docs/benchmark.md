@@ -245,7 +245,7 @@ machines help.
 | Containers on one machine | One | Nothing. With the same number of workers, two containers took 3% longer and four 6% to 8%, with up to 1 GB more memory |
 | Comparisons | They have threads of their own | Nothing. Refracto recognizes an unchanged picture by its hash, so comparing all 281 took less than a second |
 | Accessibility checks | On the open page, right after the picture | Little. Pull requests reuse most results, which saves more than dividing them |
-| Machines | One for up to 400 pictures, then one for every 150, up to 16 | The most, for a large Storybook |
+| Machines | One for up to 400 pictures, then one for every 150 unless capped | The most, for a large Storybook |
 
 Starting more machines on GitHub took 29 to 47 seconds in three runs, and that is the same for two as for ten. One machine
 captures about 3 pictures a second. From those two numbers:

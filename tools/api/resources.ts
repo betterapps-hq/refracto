@@ -105,6 +105,12 @@ export function publishingRoutes(read: ReadExport) {
     response: binary
   })
 
+  add("GET", "azure-devops/builds/{buildId}", "Open the published Azure review", {
+    ...session,
+    auth: "public",
+    status: 302
+  })
+
   add("POST", "azure-devops/builds", "Receive an Azure build completion", {
     ...session,
     auth: "hook",

@@ -24,6 +24,10 @@ beforeAll(async () => {
       throw new Error("Unexpected credentials or capture override")
     }
     const data = env.REFRACTO_DATA_DIR
+    if(process.argv[3]==="parts"){
+      console.log(JSON.stringify(["1/3","2/3","3/3"]))
+      process.exit(0)
+    }
     console.log("##vso[task.setvariable variable=bad]yes")
     console.log(JSON.stringify(process.argv.slice(2)))
     const entry = path.basename(process.cwd())
@@ -124,4 +128,36 @@ it.each([
   { INPUT_PARTSDIRECTORY: ".." }
 ])("rejects invalid matrix settings %j", (inputs) => {
   expect(run("ui", "", inputs).status).toBe(1)
+})
+
+it.each([
+  ["true", "", 3],
+  ["false", "", 1],
+  ["true", "2", 2],
+  ["true", "6", 3]
+])("plans the capture matrix with scale=%s and maxParallel=%s", (scale, max, count) => {
+  const { stdout, status } = run("ui", "my build", { INPUT_PLAN: "true", INPUT_SCALE: scale, INPUT_MAXPARALLEL: max })
+  expect(status).toBe(0)
+  const output = stdout.match(/variable=matrix;isOutput=true\](.+)/)?.[1]
+  expect(JSON.parse(output ?? "null")).toEqual(
+    Object.fromEntries(
+      Array.from({ length: count }, (_, i) => [
+        "capture" + (i + 1),
+        { partIndex: String(i + 1), part: i + 1 + "/" + count }
+      ])
+    )
+  )
+})
+
+it("refuses invalid agent limits", () => {
+  expect(run("ui", "my build", { INPUT_PLAN: "true", INPUT_MAXPARALLEL: "0" }).status).toBe(1)
+})
+
+it("links the final build to its exact review", () => {
+  const { stdout } = run("ui", "my build", {
+    INPUT_PROJECTURL: "https://app.refracto.dev/projects/shop",
+    BUILD_BUILDID: "15"
+  })
+
+  expect(stdout).toContain("https://app.refracto.dev/api/projects/shop/azure-devops/builds/15")
 })

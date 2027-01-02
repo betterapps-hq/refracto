@@ -15,6 +15,10 @@ import { createInterface } from "node:readline"
 
 // The agent interprets logging commands even when they occur in a story title or build log.
 function log(text) {
+  if (text === "Run refracto open to go through the results.") {
+    return
+  }
+
   process.stdout.write(text.replaceAll(/##(vso)?\[/gi, "# #$1[") + "\n")
 }
 
@@ -29,7 +33,7 @@ function inside(root, directory) {
   return resolved
 }
 
-function invoke(cwd, data, args) {
+function invoke(cwd, data, args, stdout = log) {
   const require = createRequire(path.join(cwd, "package.json"))
   const manifest = require.resolve("@better-apps/refracto-cli/package.json")
   const cli = path.resolve(path.dirname(manifest), require(manifest).bin.refracto)
@@ -50,7 +54,7 @@ function invoke(cwd, data, args) {
   const child = spawn("node", [cli, "ci", ...args], { cwd, env, stdio: ["ignore", "pipe", "pipe"] })
 
   for (const input of [child.stdout, child.stderr]) {
-    createInterface({ input }).on("line", log)
+    createInterface({ input }).on("line", input === child.stdout ? stdout : log)
   }
 
   return new Promise((resolve, reject) => {
@@ -64,6 +68,71 @@ function expose(output) {
   process.stdout.write("##vso[task.setvariable variable=resultsDirectory;isOutput=true]" + escaped + "\n")
 }
 
+function reviewLink() {
+  const address = process.env.INPUT_PROJECTURL?.trim()
+  const build = process.env.BUILD_BUILDID
+
+  if (!address || !build) {
+    return
+  }
+
+  const url = new URL(address)
+
+  if (
+    url.protocol !== "https:" ||
+    url.username ||
+    url.password ||
+    url.search ||
+    url.hash ||
+    !/^\/projects\/[a-z0-9]{1,20}\/?$/.test(url.pathname) ||
+    !/^[1-9]\d*$/.test(build)
+  ) {
+    throw new Error("Use an HTTPS dashboard project URL ending in /projects/<projectId>.")
+  }
+
+  log(
+    "Review after publication: " +
+      url.origin +
+      "/api" +
+      url.pathname.replace(/\/$/, "") +
+      "/azure-devops/builds/" +
+      build
+  )
+}
+
+async function plan(cwd, data, args) {
+  const scale = (process.env.INPUT_SCALE || "true").toLowerCase()
+  const max = process.env.INPUT_MAXPARALLEL?.trim()
+
+  if (!["true", "false"].includes(scale) || (max && (!/^[1-9]\d*$/.test(max) || !Number.isSafeInteger(Number(max))))) {
+    throw new Error("Set scale to true or false and maxParallel to a positive integer or leave it empty.")
+  }
+
+  let count = 1
+
+  if (scale === "true" && max !== "1") {
+    const lines = []
+    const code = await invoke(cwd, data, ["parts", ...args], (line) => lines.push(line))
+    const parts = code === 0 && lines.length === 1 ? JSON.parse(lines[0]) : null
+
+    if (!Array.isArray(parts) || !parts.length || !parts.every((part, i) => part === i + 1 + "/" + parts.length)) {
+      throw new Error("Refracto couldn't plan the capture jobs.")
+    }
+
+    count = Math.min(parts.length, max ? Number(max) : parts.length)
+  }
+
+  const matrix = Object.fromEntries(
+    Array.from({ length: count }, (_, i) => [
+      "capture" + (i + 1),
+      { partIndex: String(i + 1), part: i + 1 + "/" + count }
+    ])
+  )
+
+  process.stdout.write("##vso[task.setvariable variable=matrix;isOutput=true]" + JSON.stringify(matrix) + "\n")
+  log("Planned capture jobs: " + count)
+}
+
 async function run() {
   const root = realpathSync(process.env.BUILD_SOURCESDIRECTORY)
   const cwd = inside(root, path.resolve(root, process.env.INPUT_FOLDER || "."))
@@ -73,6 +142,16 @@ async function run() {
   const part = process.env.INPUT_PART?.trim()
   const workers = process.env.INPUT_WORKERS?.trim()
   const parts = process.env.INPUT_PARTSDIRECTORY?.trim()
+
+  if (process.env.INPUT_PLAN?.toLowerCase() === "true") {
+    if (!prebuilt || parts || workers || part) {
+      throw new Error("Use plan with a prebuilt Storybook and no capture or merge options.")
+    }
+
+    await plan(cwd, data, args)
+
+    return
+  }
 
   if (parts && (prebuilt || part || workers)) {
     throw new Error("Use partsDirectory on its own in the merge job.")
@@ -165,6 +244,7 @@ async function run() {
   }
 
   log("Screenshots captured: " + results.length + ". The trusted publisher checks the approved baselines.")
+  reviewLink()
 }
 
 try {

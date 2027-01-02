@@ -967,8 +967,9 @@ with [`@better-apps/refracto-container`](../refracto-container/README.md).
 [Refracto Visual Testing](action/README.md) checks pull requests on GitHub. By default, `refracto init` adds the Action
 to a job that coordinates the worker farm. For
 [self-hosted setup](../refracto-cli/README.md#add-refracto-to-a-repository), choose GitHub Actions or pass
-`--capture-on github`. This adds the reusable workflow, which can split large builds across up to 16 runners. Both
-accept [a prebuilt Storybook](action/README.md#use-a-prebuilt-storybook).
+`--capture-on github`. This adds the reusable workflow, which can split large builds across runners. Set `scale: false`
+for one runner or `max-parallel: "3"` for up to three. Both accept
+[a prebuilt Storybook](action/README.md#use-a-prebuilt-storybook).
 
 In this repository, `.github/workflows/refracto.yml` calls the same workflow for every package that has a
 `refracto.config.ts` when it, or something it depends on, changes. Run it on `main` once after you add a package, so

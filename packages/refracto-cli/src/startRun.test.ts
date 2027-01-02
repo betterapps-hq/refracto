@@ -1,9 +1,12 @@
 import type { RunAgainResult, SetupPullRequest, StartRunResult } from "@better-apps/refracto/review/model"
 import { NotStartedError } from "@better-apps/refracto/review/notStartedError"
-import { expect, it } from "vite-plus/test"
+import { expect, it, vi } from "vite-plus/test"
 import { prepareProject } from "./fixtures/dashboard.ts"
 import { createOrganization } from "./fixtures/organization.ts"
 import { allowStarting, runAgain, startRun } from "./startRun.ts"
+
+// Each CLI invocation queries a real Git checkout, which can take several seconds on Windows.
+vi.setConfig({ testTimeout: 30_000 })
 
 const PULL_REQUEST = { title: "Let people start Refracto by hand", number: 7, url: "https://github.com/contoso/shop/7" }
 const OLD_RUN = "2026-03-02T10-00-00-5123-1Z"

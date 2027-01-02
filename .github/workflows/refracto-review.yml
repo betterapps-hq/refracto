@@ -56,8 +56,12 @@ on:
         type: string
         default: ""
 
-# Inherit the caller's read permissions. Farm callers also grant id-token: write.
+# Only workflows can read repository variables. The composite Action inherits these values from its caller's env.
+env:
+  REFRACTO_ARTIFACT_DAYS: ${{ vars.REFRACTO_ARTIFACT_DAYS }}
+  REFRACTO_VERIFIED_DAYS: ${{ vars.REFRACTO_VERIFIED_DAYS }}
 
+# Inherit the caller's read permissions. Farm callers also grant id-token: write.
 jobs:
   capture:
     name: Capture
@@ -341,9 +345,6 @@ jobs:
       - name: Read artifact lifetimes
         id: retention
         working-directory: ${{ inputs.folder }}
-        env:
-          REFRACTO_ARTIFACT_DAYS: ${{ vars.REFRACTO_ARTIFACT_DAYS }}
-          REFRACTO_VERIFIED_DAYS: ${{ vars.REFRACTO_VERIFIED_DAYS }}
         run: |
           policy=$(refracto ci retention --json)
           jq -r 'to_entries[] | "\(.key)=\(.value)"' <<< "$policy" >> "$GITHUB_OUTPUT"

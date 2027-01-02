@@ -1,7 +1,0 @@
-{
-  "type": "minor",
-  "comment": "Use managed capture and attach Storybook previews to Azure Repos reviews.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

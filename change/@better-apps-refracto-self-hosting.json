@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Use the remote browser for capture settings so managed and GitHub-hosted captures do not need a local Playwright installation.",
-  "packageName": "@better-apps/refracto",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "patch"
-}

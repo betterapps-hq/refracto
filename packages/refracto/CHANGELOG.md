@@ -1,8 +1,19 @@
 # Change Log - @better-apps/refracto
 
-<!-- This log was last generated on Fri, 01 Jan 2027 21:24:22 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 02:29:14 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.2.2
+
+Sat, 02 Jan 2027 02:29:14 GMT
+
+### Patches
+
+- Check each pull request in its original repository during storage cleanup. (ajcraswell@gmail.com)
+- Centralize retention limits for PR reviews, previews and GitHub artifacts. (ajcraswell@gmail.com)
+- Use the remote browser for capture settings so managed and GitHub-hosted captures do not need a local Playwright installation. (ajcraswell@gmail.com)
+- Read artifact retention overrides from the calling workflow so the composite GitHub Action can start. (ajcraswell@gmail.com)
 
 ## 0.2.1
 

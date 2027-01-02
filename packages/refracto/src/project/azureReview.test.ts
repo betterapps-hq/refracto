@@ -5,6 +5,7 @@ import { z } from "zod"
 import { readAzureBuild } from "../adapters/azure/build.ts"
 import { azurePullRequests } from "../adapters/azure/pullRequests.ts"
 import { imagesIn, runsIn, watchRuns } from "../adapters/objectStorage.ts"
+import { pack } from "../adapters/packedObjects.ts"
 import { describeReview } from "../adapters/reviewComment.ts"
 import { ASSETS, manifestKey } from "../adapters/storybookKeys.ts"
 import { testPullRequests } from "../contract-tests/pullRequestsContract.ts"
@@ -506,7 +507,11 @@ it("rejects incomplete archives and reuses imported screenshots across retries",
   artifact.png = Buffer.from(zipSync({ [asset]: Buffer.from("wrong") }))
   await expect(capture()).rejects.toThrow("Invalid or oversized")
   expect(await objects.has(manifestKey("run"))).toBe(false)
-  const files = Array.from({ length: 12 }, (_, i) => Buffer.from("story-" + i))
+
+  const files = Array.from({ length: 12 }, (_, i) =>
+    Buffer.from("export default " + JSON.stringify("story".repeat(500) + i))
+  )
+
   Object.assign(storybook, Object.fromEntries(files.map((data, i) => [i + ".js", hashBytes(data)])))
   artifact.png = Buffer.from(
     zipSync({
@@ -514,6 +519,7 @@ it("rejects incomplete archives and reuses imported screenshots across retries",
       ...Object.fromEntries(files.map((data) => ["candidate/storybook/" + hashBytes(data), data]))
     })
   )
+  const compressed = new Set<string>()
   let writing = 0
   let peak = 0
   let outstanding: number | undefined
@@ -521,6 +527,11 @@ it("rejects incomplete archives and reuses imported screenshots across retries",
   objects.write = async (key, bytes, options) => {
     if (key.startsWith(ASSETS)) {
       writing++
+
+      if ((await pack(bytes, options)).metadata?.refracto === "gzip") {
+        compressed.add(key)
+      }
+
       peak = Math.max(peak, writing)
       await new Promise((resolve) => setTimeout(resolve, 0))
       writing--
@@ -534,6 +545,7 @@ it("rejects incomplete archives and reuses imported screenshots across retries",
   }
 
   await capture()
+  expect(compressed).toEqual(new Set(files.map((file) => ASSETS + hashBytes(file))))
   expect(outstanding).toBe(0)
   expect(peak).toBeGreaterThan(1)
   expect(peak).toBeLessThanOrEqual(4)

@@ -31,7 +31,8 @@ const run = "2026-12-01T10-15-20-123-1Z"
 const publisher = { host: "github.com", path: "ada/shop", id: "74" }
 
 function connect() {
-  const bucket = r2Binding(memoryBucket())
+  const raw = memoryBucket()
+  const bucket = r2Binding(raw)
 
   const answer = publishing(
     "https://app.example",
@@ -41,13 +42,13 @@ function connect() {
     async (token, audience) => (token === "valid" && audience === address ? publisher : null)
   )
 
-  return { answer, objects: projectFiles(bucket, target) }
+  return { answer, raw, objects: projectFiles(bucket, target) }
 }
 
 afterEach(() => vi.unstubAllGlobals())
 
 it("publishes and reopens a run, images and Storybook using only a GitHub proof", async () => {
-  const { answer, objects } = connect()
+  const { answer, raw, objects } = connect()
   vi.stubGlobal("fetch", async (url: URL, init: RequestInit) => {
     expect(url.pathname.startsWith("/api/projects/shop/")).toBe(true)
     expect(url.searchParams.has("key")).toBe(false)
@@ -63,6 +64,8 @@ it("publishes and reopens a run, images and Storybook using only a GitHub proof"
   const folder = await createTemporaryFolder()
   await writeFile(path.join(folder, "package.json"), '{"name":"shop"}')
   await writeFile(path.join(folder, "index.html"), "<h1>Hello</h1>")
+  const script = "export const message = " + JSON.stringify("hello".repeat(500))
+  await writeFile(path.join(folder, "main.js"), script)
   const config = await loadConfig(folder)
   config.records.publishReview = async () => true
   const remote = dashboardPublisher(address, target.folder, run, async () => "valid")(config)
@@ -76,6 +79,11 @@ it("publishes and reopens a run, images and Storybook using only a GitHub proof"
   expect((await remote.blobs.inventory?.())?.(hash)).toBe(true)
   await remote.storybooks?.save(run, folder, 42)
   expect(await storybooksIn(objects).has(run)).toBe(true)
+  const asset = "storybook-assets/" + hashBytes(script)
+  const stored = await raw.get("team/shop/" + asset)
+  expect(stored?.customMetadata).toEqual({ refracto: "gzip" })
+  expect((await stored!.arrayBuffer()).byteLength).toBeLessThan(script.length)
+  expect(new TextDecoder().decode((await objects.read(asset))?.bytes)).toBe(script)
   expect(await objects.has("published-storybooks/42/" + run)).toBe(true)
 
   const result = createResult({

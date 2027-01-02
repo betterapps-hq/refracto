@@ -10,6 +10,7 @@ import type { DeletableObjects } from "../contracts/objectStore.ts"
 import type { StoryResult, RunRecord, VisualResult } from "../contracts/runRecord.ts"
 import { imagePresence } from "../engine/blobs.ts"
 import { compareText } from "../engine/capturePlan.ts"
+import { contentTypeOf } from "../engine/contentTypes.ts"
 import { measurePngs } from "../engine/imageComparison.ts"
 import { measurePictures, pictureMeasurements } from "../engine/measurePictures.ts"
 import { findRemovedStories } from "../engine/removedStories.ts"
@@ -183,9 +184,9 @@ export async function azureCapture(
     }
 
     // Fetch only files referenced by this build. Verify every byte before publishing its manifest.
-    const wanted = [...new Set(Object.values(storybook))]
+    const types = new Map(Object.entries(storybook).map(([name, hash]) => [hash, contentTypeOf(name)]))
     const existing = new Set((await objects.list(ASSETS, Number.MAX_SAFE_INTEGER)).map((item) => item.key))
-    const missingAssets = wanted.filter((hash) => !existing.has(ASSETS + hash))
+    const missingAssets = [...types.keys()].filter((hash) => !existing.has(ASSETS + hash))
     let size = 0
 
     const saveAsset = async ({ hash, bytes }: { hash: string; bytes: Buffer }) => {
@@ -196,7 +197,7 @@ export async function azureCapture(
       }
 
       await objects.write(ASSETS + hash, bytes, {
-        contentType: "application/octet-stream",
+        contentType: types.get(hash)!,
         createOnly: true,
         isImmutable: true
       })

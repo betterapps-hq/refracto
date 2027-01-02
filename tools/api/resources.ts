@@ -103,7 +103,7 @@ export function publishingRoutes(read: ReadExport) {
   })
   add("PUT", "storybook/assets/{hash}", "Upload an asset with a CI proof or upload session", {
     body: binary,
-    media: bytes,
+    media: "*/*",
     required: [],
     status: 201,
     extra: [204]

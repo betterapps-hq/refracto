@@ -25,6 +25,13 @@ const CONTENT_TYPES = new Map(
   } satisfies Record<string, string>)
 )
 
+const mediaTypes = new Map([...CONTENT_TYPES.values()].map((type) => [type.split(";")[0]!, type]))
+
+/** The upload header is a storage hint. Serve each asset by its path in the manifest. */
+export function assetContentType(header: string | null): string {
+  return mediaTypes.get(header?.split(";")[0]?.trim().toLowerCase() ?? "") ?? "application/octet-stream"
+}
+
 /** Finds the type a browser expects for a file. A path without an extension is a page. */
 export function contentTypeOf(pathname: string): string {
   return CONTENT_TYPES.get(path.extname(pathname) || ".html") ?? "application/octet-stream"

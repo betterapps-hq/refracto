@@ -23,6 +23,12 @@ Capture jobs can read capture settings, baseline snapshots and individual images
 | HEAD, PUT | `/runs/{id}/storybook` | Check or publish a run's Storybook manifest. |
 | PUT | `/pull-requests/{number}/storybook` | Select the current preview with a JSON body such as `{"runId":"..."}`. |
 
+Send each Storybook asset with its file media type and the SHA-256 hash of the original bytes. Azure imports infer the
+type from the manifest. The dashboard checks the hash before storage. The shared storage codec uses gzip for immutable
+text, JSON and SVG files of at least 1 KiB when it saves more than 128 bytes. Store the returned `refracto=gzip`
+custom metadata with the object and decode it before serving the file. The manifest and deduplication keys always use
+the original hash.
+
 Run transfers use `application/x-ndjson`. Send a run header with an empty results array, then run slices in story key
 order, then a final line such as `{"count":42}` with the total result count. The dashboard validates incoming slices,
 creates its own indexes and returns 201 with the run location. CI cannot submit approval decisions in this stream.

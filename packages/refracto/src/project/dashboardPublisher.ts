@@ -4,6 +4,7 @@ import { uploadBuild } from "../adapters/storybookUpload.ts"
 import type { ImageStore } from "../contracts/blobStore.ts"
 import type { RunStore } from "../contracts/recordStore.ts"
 import type { StartedRun } from "../contracts/startedRun.ts"
+import { contentTypeOf } from "../engine/contentTypes.ts"
 import { proveRun } from "../farm/proveRun.ts"
 import { isWebp, pictureType } from "../pngSize.ts"
 import { dashboardAddress, projectApi } from "../reviewAddress.ts"
@@ -242,7 +243,7 @@ export function dashboardPublisher(address: string, folder: string, run: string,
       {
         name,
         listAssets: () => list("storybook/assets"),
-        putAsset: (hash, bytes) => put("storybook/assets/" + hash, bytes, "application/octet-stream"),
+        putAsset: (hash, bytes, file) => put("storybook/assets/" + hash, bytes, contentTypeOf(file)),
         putManifest: (id, bytes) => put(runPath(id) + "/storybook", bytes, "application/json"),
         has: async (id) => Boolean(await request(runPath(id) + "/storybook", { method: "HEAD" }))
       },

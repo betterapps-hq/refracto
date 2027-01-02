@@ -2,6 +2,7 @@ import { mkdtempDisposable } from "node:fs/promises"
 import { tmpdir } from "node:os"
 import path from "node:path"
 import { uploadBuild } from "../adapters/storybookUpload.ts"
+import { contentTypeOf } from "../engine/contentTypes.ts"
 import { projectApi, storybookAddress } from "../reviewAddress.ts"
 import { buildStorybook } from "./buildStorybook.ts"
 import type { ReportProgress } from "./progress.ts"
@@ -45,7 +46,7 @@ export async function publishStorybook(
     name: "Storybook",
     listAssets: async () => [],
     has: async () => false,
-    putAsset: (hash, bytes) => put("/assets/" + hash, bytes, "application/octet-stream"),
+    putAsset: (hash, bytes, file) => put("/assets/" + hash, bytes, contentTypeOf(file)),
     putManifest: (_id, bytes) => put("", bytes, "application/json")
   }).save("production", buildDir)
 

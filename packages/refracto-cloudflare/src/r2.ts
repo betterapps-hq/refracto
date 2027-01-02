@@ -9,8 +9,8 @@ import {
   S3Client,
   S3ServiceException
 } from "@aws-sdk/client-s3"
+import { pack, unpack } from "@better-apps/refracto/adapters/packedObjects"
 import type { DeletableObjects, ObjectVersion } from "@better-apps/refracto/contracts/objectStore"
-import { pack, unpack } from "./packedObjects.ts"
 
 const VERSION_CHANGED = 412
 
@@ -103,8 +103,9 @@ export function r2({ accountId, bucket, accessKeyId, secretAccessKey, ...options
         throw error
       }
     },
-    async write(key, bytes, { contentType, isImmutable, replaces, createOnly }) {
-      const packed = isImmutable ? await pack(bytes, contentType) : { bytes, metadata: undefined }
+    async write(key, bytes, options) {
+      const { contentType, isImmutable, replaces, createOnly } = options
+      const packed = await pack(bytes, options)
 
       try {
         await client.send(

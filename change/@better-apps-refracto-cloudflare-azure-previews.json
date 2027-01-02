@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Allow Azure Repos to display public Refracto comment images.",
-  "packageName": "@better-apps/refracto-cloudflare",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

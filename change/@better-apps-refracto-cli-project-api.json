@@ -1,7 +1,0 @@
-{
-  "type": "minor",
-  "comment": "Use the new project API for Storybook uploads, reviews and project commands. Requires the matching dashboard.",
-  "packageName": "@better-apps/refracto-cli",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

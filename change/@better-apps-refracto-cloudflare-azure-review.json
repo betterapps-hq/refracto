@@ -1,7 +1,0 @@
-{
-  "type": "patch",
-  "comment": "Import Azure build artifacts through an authenticated service hook and update the PR status and comment when a review changes.",
-  "packageName": "@better-apps/refracto-cloudflare",
-  "email": "ajcraswell@gmail.com",
-  "dependentChangeType": "none"
-}

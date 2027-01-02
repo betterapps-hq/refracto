@@ -1,8 +1,17 @@
 # Change Log - @better-apps/refracto-cli
 
-<!-- This log was last generated on Sat, 02 Jan 2027 02:29:14 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 11:10:12 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.3.0
+
+Sat, 02 Jan 2027 11:10:12 GMT
+
+### Minor changes
+
+- Use the new project API for Storybook uploads, reviews and project commands. Requires the matching dashboard. (ajcraswell@gmail.com)
+- Bump @better-apps/refracto to v0.3.0
 
 ## 0.2.2
 

@@ -2,6 +2,35 @@
   "name": "@better-apps/refracto",
   "entries": [
     {
+      "date": "Sat, 02 Jan 2027 11:10:12 GMT",
+      "version": "0.3.0",
+      "tag": "@better-apps/refracto_v0.3.0",
+      "comments": {
+        "patch": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "0c438dd7e43c99187c33d8a0f131a8fae0e0e645",
+            "comment": "Add an Azure Repos review publisher that checks the build and pull request iteration before posting a status and updating one comment."
+          },
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "9d61e2580daab61c698fdbadedaaf169de14a550",
+            "comment": "Show side-by-side screenshot previews and a linked review card in Azure Repos pull requests."
+          }
+        ],
+        "minor": [
+          {
+            "author": "ajcraswell@gmail.com",
+            "package": "@better-apps/refracto",
+            "commit": "0c438dd7e43c99187c33d8a0f131a8fae0e0e645",
+            "comment": "Publish runs, images and Storybooks through the new project API. Upgrade the dashboard and CLI together."
+          }
+        ]
+      }
+    },
+    {
       "date": "Sat, 02 Jan 2027 02:29:14 GMT",
       "version": "0.2.2",
       "tag": "@better-apps/refracto_v0.2.2",

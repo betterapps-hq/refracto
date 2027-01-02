@@ -1,8 +1,21 @@
 # Change Log - @better-apps/refracto
 
-<!-- This log was last generated on Sat, 02 Jan 2027 02:29:14 GMT and should not be manually modified. -->
+<!-- This log was last generated on Sat, 02 Jan 2027 11:10:12 GMT and should not be manually modified. -->
 
 <!-- Start content -->
+
+## 0.3.0
+
+Sat, 02 Jan 2027 11:10:12 GMT
+
+### Minor changes
+
+- Publish runs, images and Storybooks through the new project API. Upgrade the dashboard and CLI together. (ajcraswell@gmail.com)
+
+### Patches
+
+- Add an Azure Repos review publisher that checks the build and pull request iteration before posting a status and updating one comment. (ajcraswell@gmail.com)
+- Show side-by-side screenshot previews and a linked review card in Azure Repos pull requests. (ajcraswell@gmail.com)
 
 ## 0.2.2
 
